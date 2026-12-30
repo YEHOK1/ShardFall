@@ -472,11 +472,11 @@ const graves=(g,m)=>scatter(g,m,260,i=>{const [a,b]=spot(12),h=12+rnd()*10;retur
 graves(new THREE.BoxGeometry(1,1,.45),green(0xffffff));graves(new THREE.CylinderGeometry(.5,1,1,4),green(0xffffff))}
 for(const [a,b] of [...BRIDGES.flatMap(x=>[-112,112].flatMap(z=>[[x-62,H/2+z],[x+62,H/2+z]])),...BASES.flatMap(([x,y])=>[[x-90,y-40],[x+90,y-40]])]){rod(S,new V(a,0,b),new V(a,34,b),1.8,dark);M(S,'ball',mat(0xffa030,0,.3,1),a,37,b,4);M(S,'gem',dark,a,44,b,6,4,6);LAMPS.push([a,b])}
 function build(e){const g=new THREE.Group(),b=new THREE.Group();g.add(b);g.legs=[];const isB=brood(e.own),col=HEX[e.own],paintM=mat(col,.6,.35),lit=mat(col,0,.3,1),hull=mat(isB?0x14161a:0x4a4640,.85,.28),r=e.r;
-const leg=(px,pz,y,ox,oz)=>{const l=new THREE.Group();l.position.set(px,y,pz);const knee=new V(ox*.6,4,oz*.6),foot=new V(ox,-y,oz);rod(l,new V(),knee,2.4,hull);rod(l,knee,foot,1.8,dark);M(l,'ball',hull,knee.x,knee.y,knee.z,3);M(l,'ball',dark,foot.x,foot.y+1,foot.z,3,1.5,3);b.add(l);g.legs.push(l)};
+const leg=(px,pz,y,ox,oz)=>{const l=new THREE.Group();l.position.set(px,y,pz);const knee=new V(ox*.6,4,oz*.6),foot=new V(ox,-y,oz);l.userData.knee=knee;rod(l,new V(),knee,2.4,hull);rod(l,knee,foot,1.8,dark);M(l,'ball',hull,knee.x,knee.y,knee.z,3);M(l,'ball',dark,foot.x,foot.y+1,foot.z,3,1.5,3);b.add(l);g.legs.push(l)};
 const gun=(z,y,len,th)=>{rod(b,new V(2,y,z),new V(len,y,z),th,dark);M(b,'ball',lit,len,y,z,th*.8)};
 const t=e.type;
 const bone=mat(0xbdb3a0,.1,.6),steel=mat(0xb8bcc6,.95,.2),coat=mat(0x2a1a1c,.1,.85),acid=mat(0x8cff4a,0,.3,1);
-const armor=mat(0x3a4238,.5,.55),hunter=k=>{const q=new THREE.Group();q.scale.setScalar(k);b.add(q);for(const z of[-4,4]){const l=new THREE.Group();l.position.set(0,14,z);rod(l,new V(),new V(3,-7,0),3,armor);rod(l,new V(3,-7,0),new V(0,-14,0),2.6,dark);M(l,'box',dark,2,-13,0,8,3,4);q.add(l);g.legs.push(l)}
+const armor=mat(0x3a4238,.5,.55),hunter=k=>{const q=new THREE.Group();q.scale.setScalar(k);b.add(q);for(const z of[-4,4]){const l=new THREE.Group();l.position.set(0,14,z);l.userData.knee=new V(3,-7,0);rod(l,new V(),new V(3,-7,0),3,armor);rod(l,new V(3,-7,0),new V(0,-14,0),2.6,dark);M(l,'box',dark,2,-13,0,8,3,4);q.add(l);g.legs.push(l)}
 M(q,'ball',armor,0,21,0,6,9,7);M(q,'box',dark,-7,23,0,6,12,10);M(q,'cyl',steel,-9,30,0,3,7,3).rotation.x=Math.PI/2;for(const z of[-8,8]){M(q,'ball',paintM,0,27,z,4.5,3.5,4);rod(q,new V(0,26,z),new V(9,21,z*.4),2,armor)}
 M(q,'ball',armor,1,34,0,4.8);M(q,'box',lit,5,34,0,1.5,1.5,5);M(q,'box',dark,12,22,2,18,4,3);rod(q,new V(19,23,2),new V(30,23,2),1,steel)};
 if(isB&&(t=='t'||t=='s')){const k=t=='s'?1.7:1,shell=mat(0x2c2320,.55,.4),q=new THREE.Group();q.scale.setScalar(k);b.add(q);for(const [u,v] of[[1,1],[1,-1],[-1,1],[-1,-1]])leg(u*5*k,v*4*k,13*k,u*7*k,v*9*k);
@@ -536,8 +536,8 @@ function effects(dt){const near=(a,b)=>Math.max(0,1-Math.hypot(a-cam.x,b-cam.y)/
 for(const b of booms)if(!b.seen){b.seen=1;sfx(b.r>=30?'boom':'die',hear(b.x,b.y)*(b.r>=30?1:.6),.12);burst(b.x,10,b.y,Math.min(30,b.r/3|0),0xffa040,b.r*2);if(b.r>=30){decal(b.x,b.y,b.r*.7,0x0c0906);shake=Math.min(14,shake+b.r*.09*near(b.x,b.y))}}
 for(const h of shots)if(!h.seen){h.seen=1;shotSound(h.a);burst(h.b.x,h.b.type=='w'?48:16,h.b.y,3,brood(h.b.own)?0x9dff5a:h.b.sp?0xff3020:0xffd080,70)}
 const alive=new Set(E);for(const [e,g] of meshes)if(!alive.has(e)){meshes.delete(e);if(e.hp>0){S.remove(g);continue}corpses.push({g,e,t:0});sfx(e.sp?'die':'boom',hear(e.x,e.y),.1);if(e.sp){decal(e.x,e.y,e.r*1.7,brood(e.own)?0x203508:0x2a0604);burst(e.x,14,e.y,10,brood(e.own)?0x9dff5a:0xff4020,90)}else{burst(e.x,30,e.y,40,0xffc060,200);shake=Math.min(16,shake+10*near(e.x,e.y))}}
-while(corpses.length>45)S.remove(corpses.shift().g);
-corpses=corpses.filter(c=>{c.t+=dt;const g=c.g;if(c.e.sp){const k=Math.min(1,c.t*3.5);g.body.rotation.x=k*k*1.5*(c.e.r%2?1:-1);g.position.y=Math.max(0,(c.e.type=='l'?95:c.e.type=='w'?48:0)*(1-c.t*1.6))-Math.max(0,c.t-2.5)*9}else{g.position.y=-c.t*c.t*5;g.rotation.z=c.t*.07}if(c.t<4)return true;S.remove(g);return false});
+while(corpses.length>28)S.remove(corpses.shift().g);
+corpses=corpses.filter(c=>{if(c.e.sp){if(corpsePose(c,dt))return true}else{c.t+=dt;c.g.position.y=-c.t*c.t*5;c.g.rotation.z=c.t*.07;if(c.t<4)return true}S.remove(c.g);return false});
 for(let i=0;i<320;i++){const p=parts[i];if(!p)continue;p.l-=dt;p.vy-=320*dt;p.x+=p.vx*dt;p.y=Math.max(1,p.y+p.vy*dt);p.z+=p.vz*dt;od.position.set(p.x,p.y,p.z);const k=p.l>0?1.3+p.l*2:0;od.scale.set(k,k,k);od.updateMatrix();sparks.setMatrixAt(i,od.matrix);if(p.l<=0)parts[i]=null}
 sparks.instanceMatrix.needsUpdate=true;shake*=Math.exp(-dt*7)}
 const meshes=new Map(),gems=new Map(),gems2=new Map(),fauna=new Map(),fx=new Map();
@@ -811,6 +811,7 @@ u.move=(e.walk||0)!==u.walk?.15:Math.max(0,u.move-dt);u.walk=e.walk||0;const mov
 let turn=(e.a||0)-u.a;turn=Math.atan2(Math.sin(turn),Math.cos(turn));u.a+=e===pov?turn:turn*Math.min(1,dt*12);
 if(e.hp<u.hp-.5&&u.hit<=0)u.hit=.18;u.hp=e.hp;u.hit=Math.max(0,u.hit-dt);
 for(let i=0;i<g.legs.length;i++){const l=g.legs[i];if(l.userData.y0===undefined)l.userData.y0=l.position.y;l.position.y=l.userData.y0+(HD&&moving?Math.max(0,Math.cos(u.walk+(i==1||i==2?3.14:0)))*e.r*.13:0)}
+walkLegs(g,u.walk,moving);
 if(!HD){g.body.rotation.x=g.body.rotation.z=0;g.body.position.y=0;continue}
 g.body.rotation.y=-u.a;g.body.rotation.z=moving?-.05:0;g.body.rotation.x=u.hit>0?Math.sin(u.hit*55)*.09:0;
 g.body.position.y=air?Math.sin(clock*4+e.x*.1)*1.4:moving?Math.abs(Math.sin(u.walk))*e.r*.09:Math.sin(clock*2.2+e.x*.1)*.35}}
@@ -868,7 +869,7 @@ const chain=(p,a,c,sag,m)=>{let q=a;for(let i=1;i<=4;i++){const f=i/4,n=v(a.x+(c
 
 // ---- armoured humanoid ----
 function soldier(k,kind){const q=group(0,0,0);q.scale.set(k,k,kind=='s'?k*1.22:k);
-for(const s of[-1,1]){const l=new THREE.Group();l.position.set(0,17,s*3.8);q.add(l);g.legs.push(l);
+for(const s of[-1,1]){const l=new THREE.Group();l.position.set(0,17,s*3.8);l.userData.knee=v(1.4,-7.8,s*.5);q.add(l);g.legs.push(l);
  orb(l,under,0,0,0,2.6);limb(l,v(0,0,0),v(1.4,-7.6,s*.5),2.7,under);
  seg(l,v(.9,-1,s*.6),v(2,-6.6,s*.8),4.4,4.2,armor);box(l,team,2.2,-3.2,s*2.4,2.6,4.6,1.6);
  orb(l,steel,1.5,-7.8,s*.5,2);box(l,plate,3,-7.6,s*.5,2.2,3.4,3.6);
@@ -924,7 +925,7 @@ if(kind=='r'){for(const s of[-1,1]){wing(q,steel,[[0,-1],[13,-.4],[18,1.6],[10,1
 
 // ---- jointed creature leg ----
 function claw(px,pz,hip,ox,oz,th,m){const l=new THREE.Group();l.position.set(px,hip,pz);b.add(l);g.legs.push(l);
-const knee=v(ox*.5,hip*.35,oz*.62),ank=v(ox*.92,-hip*.55,oz*.96),foot=v(ox*1.08,-hip+1,oz);
+const knee=v(ox*.5,hip*.35,oz*.62),ank=v(ox*.92,-hip*.55,oz*.96),foot=v(ox*1.08,-hip+1,oz);l.userData.knee=knee;
 orb(l,m,0,0,0,th*1.25);limb(l,v(0,0,0),knee,th,m);orb(l,bone,knee.x,knee.y,knee.z,th*.8);limb(l,v(knee.x*.18,knee.y*.18,knee.z*.18),v(knee.x*.82,knee.y*.82,knee.z*.82),th*1.35,team);spike(l,knee,v(knee.x*1.25,knee.y+th*2.4,knee.z*1.25),th*.55,bone);
 limb(l,knee,ank,th*.8,under);limb(l,ank,foot,th*.55,m);for(const d of[-1,0,1])spike(l,v(foot.x,foot.y,foot.z),v(foot.x+th*1.9,foot.y-1,foot.z+d*th*1.2),th*.34,bone)}
 function beast(k,skinCol,opt={}){const skin=mat(skinCol,.2,.6),shell=mat(opt.shell||0x57545c,.4,.55),h=14*k;
@@ -972,7 +973,7 @@ wing(b,team,[[.3*k,0],[-.2*k,.34*k],[-.55*k,0],[-.2*k,-.34*k]],.05*k,p0.x,p0.y,0
 
 // ---- armoured walker leg ----
 function mech(px,pz,hip,ox,oz,w){const l=new THREE.Group();l.position.set(px,hip,pz);b.add(l);g.legs.push(l);
-const knee=v(ox*.45,-hip*.3,oz*.75),ank=v(ox*.85,-hip*.82,oz),foot=v(ox,-hip+w*.4,oz);
+const knee=v(ox*.45,-hip*.3,oz*.75),ank=v(ox*.85,-hip*.82,oz),foot=v(ox,-hip+w*.4,oz);l.userData.knee=knee;
 drum(l,steel,0,0,0,w*.8,w*1.5,'x');limb(l,v(0,0,0),knee,w*.55,under);seg(l,v(0,0,0),knee,w*1.3,w*1.15,armor,.72);
 drum(l,steel,knee.x,knee.y,knee.z,w*.62,w*1.6,'x');box(l,team,knee.x+w*.5,knee.y,knee.z,w*.9,w*1.5,w*1.25);
 limb(l,knee,ank,w*.45,under);seg(l,knee,ank,w*1.05,w,plate,.66);limb(l,v(knee.x-w*.8,knee.y,knee.z),v(ank.x-w*.6,ank.y+w,ank.z),w*.17,steel);
@@ -1799,12 +1800,12 @@ function release(s){const t=LOAD[s.n++];const live=E.filter(bots);
  for(let i=0;i<30;i++){const a=Math.random()*6.283,d=15+Math.random()*75,x=s.x+Math.cos(a)*d,y=s.y+Math.sin(a)*d;if(blocked(x,y,r))continue;
   const e=add(t,9,x,y);e.post={x:s.x,y:s.y};e.a=a;booms.push({x,y,t:0,r:r*2});sfx('cannon',.5,.2);return}}
 function dropStep(dt){
- if((wait-=dt)<=WARN){wait+=EVERY;launch()}
+ if((wait-=dt)<=WARN){wait+=EVERY;if(mode!='surv'||sv.wave>=7)launch()}
  for(const s of ships){s.t+=dt;if(s.e&&s.e.hp<=0){s.dead=1;wreck(s);continue}
   if(!s.e&&!s.left&&s.t>=0&&s.t<STAY)s.e=add('S',9,s.x,s.y);
   if(s.e&&s.t>=STAY){E=E.filter(q=>q!==s.e);s.e=null;s.left=1}
   if(s.left&&s.t<STAY)s.left=0;
-  while(!s.left&&s.t<STAY&&s.n<LOAD.length&&s.t>=s.n*PACE)release(s)}
+  while(!s.left&&s.t<STAY&&s.n<(mode=='surv'?(level=='hard'?5:3):LOAD.length)&&s.t>=s.n*PACE)release(s)}
  ships=ships.filter(s=>!s.dead&&s.t<STAY+3);
  if((think-=dt)>0)return;think=.5;
  // robots hunt anything that comes near their landing zone, and hold it otherwise
@@ -1818,7 +1819,7 @@ window.SF_DROP={clock:()=>Math.max(0,Math.ceil(wait-(wait>EVERY?EVERY:0))),ships
 const steel=()=>mat(0x555b66,.7,.35),black=()=>mat(0x1b1c22,.6,.45),rust=()=>mat(0x8a4a2c,.4,.6),eye=()=>mat(0xff3a22,0,.3,1),core=()=>mat(0x55e0ff,0,.3,1);
 function robot(e){const g=new THREE.Group(),b=new THREE.Group(),hull=new THREE.Group();g.add(b);b.add(hull);g.body=b;g.legs=[];
  const s=steel(),k=black(),u=rust(),red=eye(),V3=(x,y,z)=>new V(x,y,z);
- const leg=(px,py,pz,kx,ky,kz,fx,fz,th)=>{const l=new THREE.Group();l.position.set(px,py,pz);b.add(l);g.legs.push(l);const knee=V3(kx,ky,kz),foot=V3(fx,-py+1,fz);rod(l,V3(0,0,0),knee,th,s);rod(l,knee,foot,th*.7,k);M(l,'ball',u,kx,ky,kz,th*1.25);M(l,'ball',s,fx,-py+1.2,fz,th*1.5,th*.6,th*1.2)};
+ const leg=(px,py,pz,kx,ky,kz,fx,fz,th)=>{const l=new THREE.Group();l.position.set(px,py,pz);b.add(l);g.legs.push(l);const knee=V3(kx,ky,kz),foot=V3(fx,-py+1,fz);l.userData.knee=knee;rod(l,V3(0,0,0),knee,th,s);rod(l,knee,foot,th*.7,k);M(l,'ball',u,kx,ky,kz,th*1.25);M(l,'ball',s,fx,-py+1.2,fz,th*1.5,th*.6,th*1.2)};
  const t=e.type;
  if(t=='M'){for(const [a,d] of[[1,1],[1,-1],[-1,1],[-1,-1]])leg(a*3,9,d*3,a*6,5,d*6,a*10,d*10,1.1);
   M(hull,'ball',s,0,10,0,7,5,6);M(hull,'ball',k,-3,13,0,4.5,3,4);M(hull,'ball',red,6,11,0,2.2);for(const d of[-1,1]){rod(hull,V3(3,8,d*3),V3(13,7,d*3),.8,k);rod(hull,V3(-4,13,d*3),V3(-8,20,d*5),.45,u)}}
@@ -1830,7 +1831,7 @@ function robot(e){const g=new THREE.Group(),b=new THREE.Group(),hull=new THREE.G
   M(hull,'ball',k,0,34,0,20,11,18);M(hull,'ball',s,-2,43,0,17,12,15);M(hull,'cyl',u,-2,54,0,9,7,9);M(hull,'ball',red,15,44,0,4.2);M(hull,'ball',core(),0,59,0,5);
   M(hull,'cyl',k,20,54,0,5,22,5).rotation.z=1.5708;for(const x of[24,31])M(hull,'ring',s,x,54,0,5.4).rotation.y=1.5708;M(hull,'ball',red,32,54,0,2.6);
   for(const d of[-1,1]){M(hull,'ball',s,0,46,d*18,8,6,7);rod(hull,V3(2,46,d*22),V3(22,42,d*22),2.2,k);rod(hull,V3(-12,48,d*9),V3(-24,66,d*15),1,u);for(let i=0;i<3;i++)M(hull,'gem',u,-10+i*8,53-i,d*9,2,5,2)}}
- S.add(g);bake(hull,['bot',t].join('|'));return g}
+ jointLegs(g);S.add(g);bake(hull,['bot',t].join('|'));return g}
 const oldBuild=build;build=function(e){return'MNP'.includes(e.type)?robot(e):oldBuild(e)};
 
 // the ship itself: a flying machine with engine pods, searchlight and landing beam
@@ -1929,7 +1930,7 @@ function broodCreature(t,own,g,b,T){
  const v=(x,y,z)=>new V(x,y,z),ball=(p,m,x,y,z,sx,sy=sx,sz=sx)=>M(p,'ball',m,x,y,z,sx,sy,sz);
  const limb=(p,p0,c,p1,r0,r1,m,n=6)=>{let q=p0;for(let i=1;i<=n;i++){const k=i/n,u=1-k,pt=v(u*u*p0.x+2*u*k*c.x+k*k*p1.x,u*u*p0.y+2*u*k*c.y+k*k*p1.y,u*u*p0.z+2*u*k*c.z+k*k*p1.z),w=r0+(r1-r0)*k;rod(p,q,pt,w,m);if(i<n)ball(p,m,pt.x,pt.y,pt.z,w*1.08);q=pt}};
  /* a jointed insect leg that swings with the walk cycle */
- const leg=(x,y,z,fx,fz,w,kh=.35)=>{const l=new THREE.Group();l.position.set(x,y,z);const knee=v(fx*.45,y*kh,fz*.7),foot=v(fx,1-y,fz);rod(l,v(0,0,0),knee,w,chit);ball(l,flesh,knee.x,knee.y,knee.z,w*1.35);rod(l,knee,foot,w*.7,chit);limb(l,foot,v(foot.x+w*1.5,foot.y,foot.z),v(foot.x+w*2.6,foot.y-1,foot.z),w*.7,.2,bone,2);b.add(l);g.legs.push(l)};
+ const leg=(x,y,z,fx,fz,w,kh=.35)=>{const l=new THREE.Group();l.position.set(x,y,z);const knee=v(fx*.45,y*kh,fz*.7),foot=v(fx,1-y,fz);l.userData.knee=knee;rod(l,v(0,0,0),knee,w,chit);ball(l,flesh,knee.x,knee.y,knee.z,w*1.35);rod(l,knee,foot,w*.7,chit);limb(l,foot,v(foot.x+w*1.5,foot.y,foot.z),v(foot.x+w*2.6,foot.y-1,foot.z),w*.7,.2,bone,2);b.add(l);g.legs.push(l)};
  const legs=(pairs,x0,dx,y,z,reach,w,kh)=>{for(let i=0;i<pairs;i++)for(const s of[-1,1])leg(x0+i*dx,y,s*z,(i-(pairs-1)/2)*reach*.7,s*reach,w,kh)};
  const eyes=(x,y,z,s)=>{for(const d of[-1,1]){ball(b,glow,x,y,d*z,s);ball(b,glow,x-s,y+s*1.6,d*z*.6,s*.6)}};
  const jaws=(x,y,s)=>{for(const d of[-1,1])limb(b,v(x,y,d*s),v(x+s*2.2,y-s*.4,d*s*1.5),v(x+s*2.4,y-s,d*s*.2),s*.34,.25,bone,4)};
@@ -1955,29 +1956,63 @@ function broodCreature(t,own,g,b,T){
  else{for(const s of[-1,1]){leg(-10,26,s*10,-14,s*14,4,.5);leg(7,26,s*9,12,s*11,3.6,.5);leg(-2,26,s*12,-1,s*19,3.2,.5)}ball(b,flesh,-20,26,0,17,12,13);for(let i=0;i<5;i++)sac(b,-24+Math.cos(i*1.3)*10,35,Math.sin(i*1.3)*10,4);limb(b,v(-6,28,0),v(-2,46,0),v(8,52,0),10,7,dk,6);ball(b,chit,13,58,0,9,9,8);eyes(20,60,4,1.7);jaws(20,53,5);for(let i=-3;i<=3;i++)limb(b,v(10,64,i*3.5),v(-2,82,i*9),v(12,84-Math.abs(i)*4,i*11),2.6,.3,bone,6);for(const s of[-1,1]){limb(b,v(2,46,s*11),v(14,66,s*30),v(34,44,s*20),4.5,2.6,chit,7);limb(b,v(34,44,s*20),v(50,34,s*14),v(56,16,s*5),2.8,.3,bone,6)}spikes(3,-28,8,37,18,3)}}
 const BROODU=new Set('hpmwxfjrivzqklnc'.split(''));
 {const old=model;model=function(e){if(!BROODU.has(e.type)||!brood(e.own))return old(e);const g=new THREE.Group(),b=new THREE.Group();g.add(b);g.legs=[];g.body=b;broodCreature(e.type,e.own,g,b,{THREE,mat,M,rod,V,HEX,LIT});return g}}
+/* ---------- jointed legs: split each at the knee into thigh and shin ---------- */
+function jointLegs(g){for(const l of g.legs||[]){const k=l.userData&&l.userData.knee;if(!k||l.userData.shin||!Array.isArray(l.children))continue;
+ const parts=l.children.slice();let foot=null;for(const q of parts)if(!foot||q.position.y<foot.y)foot=q.position;if(!foot)continue;foot={x:foot.x,y:foot.y,z:foot.z};
+ // distance from a point to a bone
+ const off=(p,ax,ay,az,bx,by,bz)=>{const dx=bx-ax,dy=by-ay,dz=bz-az,t=Math.max(0,Math.min(1,((p.x-ax)*dx+(p.y-ay)*dy+(p.z-az)*dz)/(dx*dx+dy*dy+dz*dz||1)));return Math.hypot(p.x-ax-dx*t,p.y-ay-dy*t,p.z-az-dz*t)};
+ const shin=new THREE.Group();shin.position.set(k.x,k.y,k.z);
+ for(const q of parts){const p=q.position;if(off(p,k.x,k.y,k.z,foot.x,foot.y,foot.z)<off(p,0,0,0,k.x,k.y,k.z)-.05){l.remove(q);p.x-=k.x;p.y-=k.y;p.z-=k.z;shin.add(q)}}
+ l.add(shin);l.userData.shin=shin;l.userData.side=k.z<0?-1:1;l.userData.bug=k.y>-2}}
+const legPhase=i=>(((i>>1)+i)%2)*Math.PI;
+function walkLegs(g,walk,moving){for(let i=0;i<g.legs.length;i++){const l=g.legs[i],u=l.userData,sh=u.shin;if(!sh)continue;const ph=walk+legPhase(i),lift=moving?Math.max(0,Math.cos(ph)):0,swing=moving?Math.sin(ph):0;
+ if(u.bug){l.rotation.z=swing*.34;l.rotation.x=-u.side*lift*.22;sh.rotation.x=-u.side*lift*.45;sh.rotation.z=-swing*.12}
+ else{l.rotation.z=swing*.45+lift*.12;sh.rotation.z=-lift*.95-(moving?.08:0)}}}
+/* ---------- deaths: stagger, buckle, fall, twitch, then sink ---------- */
+function corpsePose(c,dt){c.t+=dt;const g=c.g,e=c.e,b=g.body||g,legs=g.legs||[];
+ if(!c.init){c.init=1;c.alt=g.position.y;c.side=Math.random()<.5?-1:1;c.slow=Math.max(.55,Math.min(1.5,e.r/16));c.machine=bloodOf(e)==3;c.air=c.alt>8;let h=0;for(const l of legs)h+=l.userData.y0!==undefined?l.userData.y0:l.position.y;c.hip=legs.length?h/legs.length:e.r*.5;c.vy=0;c.landed=!c.air;if(b.rotation)b.rotation.order='YXZ'}
+ const sink=Math.max(0,c.t-4)*7;
+ // flyers tumble out of the sky before they fold up
+ if(!c.landed){c.vy+=260*dt;c.alt=Math.max(0,c.alt-c.vy*dt);g.position.y=c.alt;b.rotation.z-=dt*2.4*c.side;b.rotation.x+=dt*3.2*c.side;if(c.alt<=0){c.landed=1;c.t0=c.t;burst(e.x,6,e.y,16,c.machine?0xffc060:0x9dff5a,110);booms.push({x:e.x,y:e.y,t:0,r:e.r*1.6})}return c.t<6}
+ const t=c.t-(c.t0||0),k=Math.min(1,t/(.75*c.slow)),fall=k<.35?0:((k-.35)/.65)**2,buckle=Math.min(1,k/.6),twitch=t<2.2&&k>=1?Math.sin(t*(c.machine?47:31))*.16*(1-t/2.2)**2*(c.machine&&(t*7|0)%2?0:1):0;
+ const biped=legs.length>0&&legs.length<=2,bounce=k>=1?Math.max(0,Math.sin((t-.75*c.slow)*11))*e.r*.1*Math.max(0,1-(t-.75*c.slow)*2.4):0;
+ for(let i=0;i<legs.length;i++){const l=legs[i],u=l.userData,sh=u.shin,j=twitch*(i%2?1:-1);if(!sh){l.rotation.z=buckle*(i%2?.9:-.9)+j;continue}
+  if(u.bug){l.rotation.x=-u.side*buckle*.55+j;sh.rotation.x=u.side*buckle*.9+j*1.6;l.rotation.z=buckle*(i%3-1)*.3}
+  else{l.rotation.z=buckle*(i?.9:.45)-fall*.5+j;sh.rotation.z=-buckle*(i?1.7:1.2)+fall*.8+j*1.5}}
+ if(!c.air&&b.position){if(biped){// knees give way, then the body topples
+   b.rotation.z=(k<.2?.18*(k/.2):.18-fall*1.66)*c.side;b.position.y=-buckle*c.hip*.45*(1-fall)+fall*e.r*.35+bounce}
+  else if(legs.length){b.rotation.x=fall*.6*c.side;b.rotation.z=buckle*.12*(e.r%2?1:-1);b.position.y=-buckle*c.hip*.55+bounce}
+  else{b.rotation.x=fall*1.35*c.side;b.position.y=bounce}}
+ if(c.machine&&t<1.8&&Math.random()<dt*9)burst(e.x+(Math.random()-.5)*e.r,e.r*.7,e.y+(Math.random()-.5)*e.r,4,0xffd070,80);
+ g.position.y=-sink;return c.t<6}
+{const old=model;model=function(e){const g=old(e);try{jointLegs(g)}catch(err){console.error(err)}return g}}
 /* ---------- survival mode: hold the base against escalating waves ---------- */
 const sv={wave:0,next:45,queue:[],gap:0,think:0,cleared:true,best:0};
 try{sv.best=+localStorage.getItem('sf_surv')||0}catch(e){}
-// every enemy type, unlocked a tier per wave; true means it fights for the rival faction, false means wildlife or machine
-const TIERS=[['a','t'],['E'],['M','s'],['b','f','j'],['F','x','N'],['r','m','w'],['d','q','i'],['G','v','z'],['P','k','l','n','c']],RIVAL=new Set('tsfjxrmwqivzklnc'.split(''));
+// every enemy type still appears, but the heavy ones arrive one at a time
+const TIERS=[[1,['a','t']],[2,['E']],[3,['M']],[5,['s','b','j']],[6,['f','F']],[8,['x','N','r']],[9,['m','w']],[11,['d','q']],[13,['i','G']],[14,['v','z']],[16,['P']],[17,['c']],[19,['k']],[21,['l']],[23,['n']]],RIVAL=new Set('tsfjxrmwqivzklnc'.split(''));
 const BOSS=[['G','The Sky Tyrant'],['P','The Iron Colossus'],['n','The Old Beast'],['d','The Devourer'],['k','The Walking Cathedral']];
-const DIFFS={easy:.7,normal:1,hard:1.4},LIVE=typeof matchMedia=='function'&&(matchMedia('(pointer:coarse)')||{}).matches?34:55,COST={a:1,t:1,E:1,M:1.5,s:2,j:2,f:2,b:3,F:3,x:2,N:4,r:3,m:4,w:3,d:8,q:5,i:7,G:9,v:4,z:6,P:12,k:14,l:12,n:14,c:10};
-function svPlan(n){const k=DIFFS[level]||1,open=TIERS.slice(0,n).flat(),fresh=TIERS[Math.min(n,TIERS.length)-1],list=[];let budget=(6+n*4.5)*k;
- for(const t of fresh)if(n<=TIERS.length){list.push(t);budget-=COST[t]}
- while(budget>0&&list.length<90){const t=open[Math.random()*open.length|0];if(COST[t]>budget+2)continue;list.push(t);budget-=COST[t]}
+// size, toughness and hit strength of waves; time before wave 1 and between waves; pay; starting help
+const SVD={easy:{k:.55,hp:.65,dmg:.55,first:90,rest:40,pay:1.7,gold:900,towers:2,heal:.25},normal:{k:.75,hp:.8,dmg:.75,first:75,rest:32,pay:1.35,gold:500,towers:1,heal:.15},hard:{k:1.05,hp:1,dmg:1,first:55,rest:24,pay:1,gold:200,towers:0,heal:.05}};
+const svd=()=>SVD[level]||SVD.normal,LIVE=typeof matchMedia=='function'&&(matchMedia('(pointer:coarse)')||{}).matches?34:55,COST={a:1,t:1,E:1,M:1.5,s:2,j:2,f:2,b:3,F:3,x:2,N:4,r:3,m:4,w:3,d:8,q:5,i:7,G:9,v:4,z:6,P:12,k:14,l:12,n:14,c:10};
+function svPlan(n){const open=TIERS.filter(t=>n>=t[0]).flatMap(t=>t[1]),fresh=(TIERS.find(t=>t[0]==n)||[0,[]])[1],list=[];let budget=(5+n*2.6)*svd().k*(n%10?1:.5),heavy=0;
+ const limit=1+(n/10|0),add_=t=>{if(COST[t]>=10)heavy++;list.push(t);budget-=COST[t]};
+ // each newly unlocked enemy shows up once
+ for(const t of fresh)add_(t);
+ for(let i=0;i<300&&budget>0&&list.length<70;i++){const t=open[Math.random()*open.length|0];if(COST[t]>budget+1||(COST[t]>=10&&heavy>=limit))continue;add_(t)}
  if(n%10==0)list.unshift('BOSS');return list}
 function svSpot(a,r){const h=hive(0);for(let i=0;i<60;i++){const q=a+(Math.random()-.5)*(.5+i*.08),d=760+Math.random()*180-i*5,x=Math.max(60,Math.min(W-60,h.x+Math.cos(q)*d)),y=Math.max(60,Math.min(H-60,h.y+Math.sin(q)*d));if(!blocked(x,y,r+4)&&Math.hypot(x-h.x,y-h.y)>420)return{x,y}}return{x:W/2,y:H/2}}
 function svSpawn(t,dir){const h=hive(0);if(!h)return;let boss=null;if(t=='BOSS'){boss=BOSS[(sv.wave/10-1)%BOSS.length];t=boss[0]}
- const p=svSpot(dir,D[t].r*(boss?1.8:1)),e=add(t,RIVAL.has(t)?1:9,p.x,p.y),grow=1+.045*(sv.wave-1);
- e.wv=1;e.max=e.hp=e.max*grow;if(e.dmg)e.dmg*=1+.025*(sv.wave-1);
- if(boss){const tier=sv.wave/10;e.boss=1.9;e.bossName=boss[1];e.r*=1.8;e.max=e.hp=e.max*(3+2*tier);if(e.dmg)e.dmg*=1.6;if(e.rng)e.rng+=30;banner('Boss wave '+sv.wave,boss[1],'#ff5a3a');sfx(brood(e.own)?'broar':'horn',1,1)}
+ const p=svSpot(dir,D[t].r*(boss?1.8:1)),e=add(t,RIVAL.has(t)?1:9,p.x,p.y),grow=svd().hp*(1+.025*(sv.wave-1));
+ e.wv=1;e.max=e.hp=e.max*grow;if(e.dmg)e.dmg*=svd().dmg*(1+.012*(sv.wave-1));
+ if(boss){const tier=sv.wave/10;e.boss=1.9;e.bossName=boss[1];e.r*=1.8;e.max=e.hp=e.max*(1.4+.9*tier);if(e.dmg)e.dmg*=1.2;if(e.rng)e.rng+=30;banner('Boss wave '+sv.wave,boss[1],'#ff5a3a');sfx(brood(e.own)?'broar':'horn',1,1)}
  const g={x:h.x,y:h.y};if(e.own==9){e.home=g;e.post=g}else{e.atk=true;e.am=true;e.dest={...g}}}
 function svStep(dt){const h=hive(0);if(!h)return;
  const alive=E.filter(e=>e.wv&&e.hp>0);
- if(!sv.queue.length&&!alive.length&&!sv.cleared){sv.cleared=true;sv.next=18;const pay=150+sv.wave*25;money+=pay;aether+=10+sv.wave*3;say('Wave '+sv.wave+' cleared! +'+pay+' bloodstone');sfx('pickup',.9,.1);
+ if(!sv.queue.length&&!alive.length&&!sv.cleared){sv.cleared=true;sv.next=svd().rest;const pay=Math.round((220+sv.wave*35)*svd().pay);money+=pay;h.hp=Math.min(h.max,h.hp+h.max*svd().heal);aether+=10+sv.wave*3;say('Wave '+sv.wave+' cleared! +'+pay+' bloodstone');sfx('pickup',.9,.1);
   if(sv.wave>sv.best){sv.best=sv.wave;try{localStorage.setItem('sf_surv',sv.best)}catch(e){}}}
- // the next wave comes after a breather, or on top of this one if it drags on
- if((sv.next-=dt)<=0){sv.wave++;sv.queue=svPlan(sv.wave);sv.next=75;sv.cleared=false;sv.dir=Math.random()*6.283;if(sv.wave%10){say('Wave '+sv.wave+' is coming');banner('Wave '+sv.wave,'Hold the base','#ffb04a');sfx('horn',.9,1)}}
+ // the next wave waits until this one is beaten; a very long stall sends it anyway
+ if((sv.next-=dt)<=0){sv.wave++;sv.queue=svPlan(sv.wave);sv.next=150;sv.cleared=false;sv.dir=Math.random()*6.283;if(sv.wave%10){say('Wave '+sv.wave+' is coming');banner('Wave '+sv.wave,'Hold the base','#ffb04a');sfx('horn',.9,1)}}
  if(sv.queue.length&&(sv.gap-=dt)<=0&&alive.length<LIVE){sv.gap=.35;svSpawn(sv.queue.shift(),sv.dir+(Math.random()<.3&&sv.wave>5?3.14:0))}
  if((sv.think-=dt)>0)return;sv.think=1;
  for(const e of alive){const moved=Math.hypot(e.x-(e.lx||0),e.y-(e.ly||0));e.lx=e.x;e.ly=e.y;
@@ -1989,7 +2024,10 @@ function svStep(dt){const h=hive(0);if(!h)return;
  for(const e of bosses)if(e.hp<=0){for(const [k,n] of[['gold',800],['moon',150],['rage',0],['heal',0]])loot.push({x:e.x+(Math.random()-.5)*90,y:e.y+(Math.random()-.5)*90,k,n,t:60});say(e.bossName+' has fallen! Grab the loot')}
  svStep(dt)}}
 {const old=reset;reset=function(){sv.wave=0;sv.next=45;sv.queue=[];sv.cleared=true;sv.gap=sv.think=0;old()}}
-{const old=begin;begin=function(l){old(l);if(mode=='surv')say('Survival: first wave in 45 seconds. Build your defences!')}}
+{const old=begin;begin=function(l){old(l);if(mode!='surv')return;const d=svd(),h=hive(0);sv.next=d.first;money+=d.gold;
+ // free watchtowers to start with on the gentler settings
+ for(let i=0;i<d.towers&&h;i++){const p=siteNear(h,'spire',90,170);if(p)add('spire',0,...p)}
+ say('Survival: first wave in '+d.first+' seconds. Build your defences!')}}
 {const old=build;build=function(e){const g=old(e);if(e.boss&&g&&g.scale)g.scale.setScalar(e.boss);return g}}
 /* ---------- frame-rate governor: resolution stays put, effects give way instead ---------- */
 const gov={t:0,n:0,prev:0,level:0};
