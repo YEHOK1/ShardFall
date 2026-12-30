@@ -1851,11 +1851,11 @@ function ranges(){if(ranged||!wld.ridges.length)return;ranged=true;
   mesh.geometry.dispose();mesh.geometry=rawGeo(pos,col)})}
 const prior=gfxFrame;gfxFrame=function(dt){prior(dt);try{uGrit.value=HD?1:0;grit();arm();rocks();ranges();shadows()}catch(e){console.error(e)}};
 }catch(e){console.error(e)}})();
-/* ---------- alien drop ships: every 2 minutes, one per active player, each unloading robots ---------- */
+/* ---------- alien drop ships: every 5 minutes, one per active player, each unloading robots ---------- */
 (()=>{
 D.M={hp:120,r:9,sp:100,dmg:10,rng:90,cd:.7};D.N={hp:450,r:15,sp:70,dmg:26,rng:150,cd:1};D.P={hp:1600,r:26,sp:42,dmg:80,rng:200,cd:2.2};
 D.S={hp:1800,r:34};PRIZE.M=['gold',50];PRIZE.N=['gold',120];PRIZE.P=['gold',350];
-const EVERY=120,WARN=6,STAY=30,PACE=3.5,LOAD=['M','N','M','P','M','N'],CAP=36,bots=e=>e.own==9&&!e.wv&&'MNP'.includes(e.type);
+const EVERY=300,WARN=6,STAY=30,PACE=3.5,LOAD=['M','N','M','P','M','N'],CAP=36,bots=e=>e.own==9&&!e.wv&&'MNP'.includes(e.type);
 let wait=EVERY,ships=[],think=0;
 function zone(){const hives=E.filter(e=>e.type=='hive'),mine=E.filter(e=>e.own!=9);let any=null;
  for(let i=0;i<160;i++){const x=150+Math.random()*(W-300),y=150+Math.random()*(H-300),p={x,y};
