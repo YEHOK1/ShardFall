@@ -2490,12 +2490,12 @@ function setUltra(v){if(v&&(!post||SF_SAFE||GFXERR))return say('Ultra graphics a
  if(v){if(!HD)setHD(true);postOff=false;slowFor=0;if(R.shadowMap&&!R.shadowMap.enabled){R.shadowMap.enabled=true;if(S.traverse)S.traverse(o=>{if(o.material)o.material.needsUpdate=true})}}
  else{postOff=phone()||postOff;gov.t=gov.n=gov.level=0}
  applyUltra();$('hd').textContent=v?'Ultra':HD?'HD on':'HD off'}
-/* the button steps through HD off, HD on and Ultra */
-$('hd').onclick=()=>{if(GFXERR)return say('HD graphics are not available on this device');if(ultra){setUltra(false);setHD(false);say('HD graphics off')}else if(!HD){setHD(true);say('HD graphics on')}else{setUltra(true);if(ultra)say('Ultra graphics on. Check FPS: it costs speed and battery.')}};
+/* the button switches HD on and off; the Ultra step was removed because it cost too much speed for too little */
+$('hd').onclick=()=>{if(GFXERR)return say('HD graphics are not available on this device');setHD(!HD);say(HD?'HD graphics on':'HD graphics off')};
 {const old=govern;govern=function(){if(ultra){gov.prev=performance.now();return}old()}}
 {const old=renderScene;renderScene=function(){old();if(ultra&&(postOff||!HD)){setUltra(false);say('Ultra was too heavy for this device, so it was turned off')}}}
 {const old=gfxFrame;gfxFrame=function(dt){old(dt);if(!ultra)return;if(R.shadowMap)R.shadowMap.needsUpdate=true;if((ultraSet+=dt)>2){ultraSet=1;shine()}}}
-try{if(localStorage.getItem('sf_ultra')=='1')setUltra(true)}catch(e){}
+try{localStorage.removeItem('sf_ultra')}catch(e){}
 /* ---------- which models are flesh and which are machines ---------- */
 {const old=build;build=function(e){const was=hiOrg;hiOrg=brood(e.own)&&e.type!='S'||'abdEFGy'.includes(e.type);try{return old(e)}finally{hiOrg=was}}
 /* ---------- join any part that was drawn apart from its body ---------- */
