@@ -219,7 +219,7 @@ if(lv>=3&&(e.wave=(e.wave||0)-dt)<=0){const t=E.filter(u=>u.sp&&foeOf(e.own,u.ow
 let hurt=(u,n,by)=>u.hp-=(by.cry>clock?1.2:1)*n*(1+.15*(tech[by.own]?.w||0))/(1+.15*(tech[u.own]?.a||0));
 function world(dt){captures(dt);doResearch(dt);if((fogT-=dt)<=0){fogT=.2;updateFog()}
 for(const e of E)if(e.type=='r'&&e.hp>0)e.hp=Math.min(e.max,e.hp+20*dt)}
-// ---- living world: nests, weather, gates, volcano ----
+// ---- living world: nests, weather, gates, power plant ----
 let GATES=[],bombs=[],pools=[],marks=[],weather,weatherT=0,eruptIn=180,erupting=0,bombT=0,boltT=0,flash=0,rainT=0;
 const VOLCANO={x:W/2,y:H/2,r:150};
 const SKY={clear:{bg:0x3a4746,sun:1.8,near:520,far:1400,name:'☀ Clear'},fog:{bg:0x6f7a78,sun:1.0,near:260,far:760,name:'≋ Fog: short sight'},storm:{bg:0x141a1e,sun:.65,near:380,far:1050,name:'⛈ Storm: lightning, slow ground'}};
@@ -272,8 +272,8 @@ if(weather=='storm'){if((rainT-=dt)<=0){rainT=.35;sfx('rain',.6,.3)}
  if((boltT-=dt)<=0){boltT=3+Math.random()*3;const u=E.length&&Math.random()<.6?E[Math.random()*E.length|0]:{x:Math.random()*W,y:Math.random()*H};marks.push({x:u.x+rand(160),y:u.y+rand(160),t:1.2,r:55,bolt:true})}}
 for(const g of GATES){g.cool=Math.max(0,g.cool-dt);if(g.closed&&(g.t-=dt)<=0)setGate(g,false)}
 const was=eruptIn;eruptIn-=dt;
-if(was>12&&eruptIn<=12){say('The volcano rumbles: eruption in 12s');sfx('horn',1,1)}
-if(eruptIn<=0){eruptIn=180;erupting=12;say('The volcano is erupting! Avoid the red circles');sfx('bigboom',1,0)}
+if(was>12&&eruptIn<=12){say('The power plant is overloading: discharge in 12s');sfx('horn',1,1)}
+if(eruptIn<=0){eruptIn=180;erupting=12;say('The power plant is discharging! Avoid the blue rings');sfx('bigboom',1,0)}
 if(erupting>0){erupting-=dt;if((bombT-=dt)<=0){bombT=.35;const wide=Math.random()<.25,a=Math.random()*6.3,d=180+Math.random()*850;
  const px=wide?Math.random()*W:VOLCANO.x+Math.cos(a)*d,py=wide?Math.random()*H:VOLCANO.y+Math.sin(a)*d;marks.push({x:px,y:py,t:1.8,r:70});bombs.push({x:px,y:py,t:0})}}
 for(const m of marks)if((m.t-=dt)<=0){if(m.bolt){strike(m.x,m.y,m.r,90);flash=calm?0:.55;sfx('thunder',Math.max(.35,hear(m.x,m.y)),.2)}else{strike(m.x,m.y,m.r,160);pools.push({x:m.x,y:m.y,r:55,t:18});sfx('boom',hear(m.x,m.y),.15)}m.bolt&&(m.done=clock+.18,strikes.push(m))}
@@ -565,13 +565,10 @@ for(const s of CAPS){if(!seen[fi(s.x,s.y)])continue;const p=proj(s.x,108,s.y);x.
 for(const b of sel)if(b.rally){const p=proj(b.rally.x,2,b.rally.y),a=proj(b.x,2,b.y);x.strokeStyle='#ffc24a';x.lineWidth=1.5;x.setLineDash&&x.setLineDash([5,4]);x.beginPath();x.moveTo(a.x,a.y);x.lineTo(p.x,p.y);x.stroke();x.setLineDash&&x.setLineDash([]);x.fillStyle='#ffc24a';x.fillRect(p.x,p.y-18,2,18);x.fillRect(p.x+2,p.y-18,11,7)}}
 function miniExtras(mx,sc){x.drawImage(miniCv,mx,6,FW*FC*sc,FH*FC*sc);
 for(const s of CAPS){x.fillStyle=s.own<0?'#fff':CSS[s.own];x.beginPath();const px=mx+s.x*sc,py=6+s.y*sc;x.moveTo(px,py-4);x.lineTo(px+4,py);x.lineTo(px,py+4);x.lineTo(px-4,py);x.fill()}}
-const volcano=new THREE.Group();{const rockM=mat(0x231d1f,.1,.95),lava=new THREE.MeshBasicMaterial({color:0xff5a14});
-const cone=new THREE.Mesh(new THREE.CylinderGeometry(45,165,170,18,3,true),rockM);cone.position.y=85;cone.castShadow=cone.receiveShadow=true;volcano.add(cone);
-M(volcano,'cyl',lava,0,152,0,50,6,50);for(let i=0;i<6;i++){const a=i*1.05;rod(volcano,new V(Math.cos(a)*48,166,Math.sin(a)*48),new V(Math.cos(a+.25)*150,14,Math.sin(a+.25)*150),3.5,lava)}
-for(let i=0;i<18;i++){const a=i*.35;M(volcano,'rock',rockM,Math.cos(a)*158,8,Math.sin(a)*158,24,16,24)}volcano.position.set(VOLCANO.x,0,VOLCANO.y);S.add(volcano)}
+const volcano=new THREE.Group();volcano.position.set(VOLCANO.x,0,VOLCANO.y);S.add(volcano);
 const gateMeshes=[400,2400].map(gx=>{const g=new THREE.Group(),iron=mat(0x3a3436,.85,.4),door=new THREE.Group();for(const s of[-76,76]){M(g,'box',mat(0x55524f,.1,.9),s,30,0,16,60,24);M(g,'ball',mat(0xffa030,0,.3,1),s,66,0,6)}
 for(let i=-6;i<=6;i++)rod(door,new V(i*11,0,0),new V(i*11,44,0),3,iron);for(const y of[10,34])M(door,'box',iron,0,y,0,142,5,7);g.add(door);g.door=door;g.position.set(gx,0,H/2);S.add(g);return g});
-const lavaMat=new THREE.MeshBasicMaterial({color:0xff4a0a,transparent:true,opacity:.75,depthWrite:false}),bombMat=new THREE.MeshBasicMaterial({color:0xffa040});
+const lavaMat=new THREE.MeshBasicMaterial({color:0x3f7cff,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}),bombMat=new THREE.MeshBasicMaterial({color:0xc8f8ff});
 const poolMeshes=new Map(),bombMeshes=new Map();
 const machMeshes=new Map();
 function machModel(m){if(m.k=='obe'){const g=new THREE.Group(),q=M(g,'ring',mat(LIT[-1],0,.3,1),0,6,0,34);q.rotation.x=Math.PI/2;g.glow=[q];g.position.set(m.x,0,m.y);S.add(g);return g}
@@ -582,17 +579,17 @@ else{rod(g,new V(0,8,0),new V(0,70,0),5,metal);const q=M(g,'ring',mat(LIT[-1],0,
 g.glow=glow;g.position.set(m.x,0,m.y);S.add(g);return g}
 function drawEnv(){for(const m of MACH){let g=machMeshes.get(m.id);if(!g)machMeshes.set(m.id,g=machModel(m));if(g.own!==m.own){g.own=m.own;for(const q of g.glow)q.material=mat(LIT[m.own],0,.3,1)}}GATES.forEach((g,i)=>{const d=gateMeshes[i].door;d.position.y+=((g.closed?0:-46)-d.position.y)*.2});
 sync(poolMeshes,pools,p=>{const q=new THREE.Mesh(new THREE.CircleGeometry(p.r,20),lavaMat);q.rotation.x=-Math.PI/2;S.add(q);return q},(q,p)=>{q.position.set(p.x,2,p.y);q.visible=visAt(p);q.scale.setScalar(Math.min(1,p.t/5))});
-sync(bombMeshes,bombs,b=>{const q=new THREE.Mesh(geo.rock,bombMat);q.scale.setScalar(12);S.add(q);return q},(q,b)=>{const k=b.t/1.8;q.position.set(VOLCANO.x+(b.x-VOLCANO.x)*k,160*(1-k)+420*k*(1-k),VOLCANO.y+(b.y-VOLCANO.y)*k);q.rotation.x=b.t*5});
+sync(bombMeshes,bombs,b=>{const q=new THREE.Mesh(geo.ball,bombMat);q.scale.setScalar(11);const h=new THREE.Mesh(geo.ball,new THREE.MeshBasicMaterial({color:0x7a6cff,transparent:true,opacity:.4,depthWrite:false,blending:THREE.AdditiveBlending}));h.scale.setScalar(2.1);q.add(h);S.add(q);return q},(q,b)=>{const k=b.t/1.8;q.position.set(VOLCANO.x+(b.x-VOLCANO.x)*k,262*(1-k)+380*k*(1-k),VOLCANO.y+(b.y-VOLCANO.y)*k);q.rotation.x=b.t*5});
 const sky=SKY[weather];S.background.setHex(sky.bg);S.fog.color.setHex(sky.bg);S.fog.near=sky.near*zoom;S.fog.far=sky.far*zoom;sun.intensity+=(sky.sun+flash*2-sun.intensity)*.15}
 const onView=(p,v)=>p.x>-80&&p.x<v.w+80&&p.y>-80&&p.y<v.h+80;
 function envOverlay(v){
-for(const m of marks){const p=proj(m.x,2,m.y);if(!onView(p,v))continue;const q=proj(m.x+m.r,2,m.y),rx=Math.abs(q.x-p.x)||20;x.strokeStyle=m.bolt?'#bfe4ff':'#ff3a20';x.lineWidth=2;x.beginPath();x.ellipse(p.x,p.y,rx,rx*.65,0,0,7);x.stroke()}
+for(const m of marks){const p=proj(m.x,2,m.y);if(!onView(p,v))continue;const q=proj(m.x+m.r,2,m.y),rx=Math.abs(q.x-p.x)||20;x.strokeStyle=m.bolt?'#bfe4ff':'#7ad8ff';x.lineWidth=2;x.beginPath();x.ellipse(p.x,p.y,rx,rx*.65,0,0,7);x.stroke()}
 for(const m of strikes){const p=proj(m.x,2,m.y);if(!onView(p,v))continue;x.strokeStyle='#eaf6ff';x.lineWidth=3;x.beginPath();let px=p.x+20;x.moveTo(px,0);for(let i=1;i<6;i++){px=p.x+rand(30);x.lineTo(px,p.y*i/6)}x.lineTo(p.x,p.y);x.stroke()}
-{const p=proj(VOLCANO.x,185,VOLCANO.y);if(onView(p,v)){const n=erupting>0?10:4;for(let i=0;i<n;i++){const k=(clock*(erupting>0?.9:.25)+i/n)%1;x.fillStyle=erupting>0&&i%2?`rgba(255,120,30,${.7*(1-k)})`:`rgba(60,52,50,${.5*(1-k)})`;x.beginPath();x.arc(p.x+Math.sin(i*4+clock)*14+k*25,p.y-k*110,8+k*26,0,7);x.fill()}}}
+try{plantOverlay(v)}catch(err){}
 for(const g of GATES){if(!seen[fi(g.x,g.y)])continue;const p=proj(g.x,80,g.y);if(!onView(p,v))continue;x.fillStyle='#e6dccb';x.font='11px system-ui';x.textAlign='center';x.fillText(g.closed?'Gate shut '+Math.ceil(g.t)+'s':'Gate open',p.x,p.y)}
 if(weather=='storm'){x.strokeStyle='rgba(180,200,220,.35)';x.lineWidth=1;x.beginPath();for(let i=0;i<110;i++){const px=(i*97+clock*190)%(v.w+40)-20,py=(i*53+clock*760)%(v.h+30)-15;x.moveTo(px,py);x.lineTo(px-5,py+15)}x.stroke()}
 if(flash>0){x.fillStyle=`rgba(220,235,255,${flash*.5})`;x.fillRect(0,0,v.w,v.h)}
-x.font='12px system-ui';x.textAlign='center';x.fillStyle=erupting>0||eruptIn<12?'#ff7a50':'#e6dccb';x.fillText(SKY[weather].name.split(':')[0]+'  ·  Eruption '+(erupting>0?'now':Math.floor(eruptIn/60)+':'+String(Math.floor(eruptIn%60)).padStart(2,'0'))+(window.SF_DROP?'  ·  Ships '+Math.floor(SF_DROP.clock()/60)+':'+String(SF_DROP.clock()%60).padStart(2,'0'):''),v.w/2,v.h>v.w?v.h-8:44);if(mode=='surv'&&running)x.fillText((sv.wave?'Wave '+sv.wave:'Get ready')+'  ·  '+(sv.cleared?'next in '+Math.ceil(sv.next)+'s':(E.filter(e=>e.wv).length+sv.queue.length)+' enemies left'),v.w/2,v.h>v.w?v.h-24:60)}
+x.font='12px system-ui';x.textAlign='center';x.fillStyle=erupting>0||eruptIn<12?'#7ad8ff':'#e6dccb';x.fillText(SKY[weather].name.split(':')[0]+'  ·  Discharge '+(erupting>0?'now':Math.floor(eruptIn/60)+':'+String(Math.floor(eruptIn%60)).padStart(2,'0'))+(window.SF_DROP?'  ·  Ships '+Math.floor(SF_DROP.clock()/60)+':'+String(SF_DROP.clock()%60).padStart(2,'0'):''),v.w/2,v.h>v.w?v.h-8:44);if(mode=='surv'&&running)x.fillText((sv.wave?'Wave '+sv.wave:'Get ready')+'  ·  '+(sv.cleared?'next in '+Math.ceil(sv.next)+'s':(E.filter(e=>e.wv).length+sv.queue.length)+' enemies left'),v.w/2,v.h>v.w?v.h-24:60)}
 function sync(map,list,make,up){const live=new Set(list);for(const [k,g] of map)if(!live.has(k)){S.remove(g);map.delete(k)}for(const k of list){let g=map.get(k);if(!g)map.set(k,g=make(k));up(g,k)}}
 const tracer={};
 const HT={S:142,E:60,F:75,G:95,Z:50,Y:55,X:70,c:62,throne:80,a:24,b:32,d:80,y:62,r:36,i:60,v:85,k:150,l:135,n:80,z:80,q:65,p:50,hive:60,gate:70,spire:75,w:80,s:42};
@@ -630,7 +627,7 @@ for(const e of E)if(!e.own&&e.bt>0){const q=cancelAt(e);x.fillStyle='#7a2228';x.
 const mw=MW,sc=mw/W,mx=v.w-mw-6;x.fillStyle='#000a';x.fillRect(mx,6,mw,H*sc);x.fillStyle='#263532';x.fillRect(mx,6+(H/2-45)*sc,mw,90*sc);
 miniExtras(mx,sc);
 for(const e of E){if(foeOf(0,e.own)&&!visAt(e))continue;x.fillStyle=CSS[e.own];x.fillRect(mx+e.x*sc-1,6+e.y*sc-1,3,3)}
-x.fillStyle='#ff5a14';x.beginPath();x.arc(mx+W/2*sc,6+H/2*sc,150*sc,0,7);x.fill();
+x.fillStyle='#4aa8ff';x.beginPath();x.arc(mx+W/2*sc,6+H/2*sc,150*sc,0,7);x.fill();x.fillStyle='#e8fbff';x.beginPath();x.arc(mx+W/2*sc,6+H/2*sc,60*sc,0,7);x.fill();
 x.fillStyle='#6a6260';for(const [a,b,r] of CLIFFS)x.fillRect(mx+(a-r)*sc,6+(b-r)*sc,2*r*sc,2*r*sc);
 x.fillStyle='#9fc4ff';for(const k of A)if(k.n>0)x.fillRect(mx+k.x*sc-2,6+k.y*sc-2,4,4);
 x.strokeStyle='#fff';x.lineWidth=1;if(!pov)x.strokeRect(mx+(cam.x-v.w*zoom*.4)*sc,6+(cam.y-v.h*zoom*.45)*sc,v.w*zoom*.8*sc,v.h*zoom*.8*sc);x.restore();
@@ -1586,7 +1583,7 @@ P.updateProjectionMatrix();P.updateMatrixWorld()}
 function moments(dt){if(!running){rigc.hp={};rigc.flags={};return}
 for(const e of E){if(e.type=='hive'){if(e.hp<=0||e.hp<e.max*.02)rigc.fell={x:e.x,y:e.y};const was=rigc.hp[e.own];if(!e.own&&was!==undefined&&e.hp<was-1&&rigc.alarmT<=0){rigc.alarm={x:e.x,y:e.y};rigc.alarmT=12;banner(broodWords('Your Nexus is under attack'),'','#ff5a48')}rigc.hp[e.own]=e.hp;rigc.hp['p'+e.own]={x:e.x,y:e.y}}
  if((e.type=='z'||e.type=='k'||e.type=='l'||e.type=='n'||e.type=='c')&&!rigc.flags[e.type+e.own]){rigc.flags[e.type+e.own]=1;if(!e.own)banner((NAMES[e.type]||(e.type=='c'?leadName(0):'Champion')),'has taken the field','#ffc24a');else if(e.own!=9&&visAt(e))banner('Enemy champion sighted','','#ff5a48')}}
-rigc.alarmT-=dt;const er=erupting>0;if(er&&!rigc.flags.er)banner('The mountain wakes','Stay out of the red circles','#ff8a30');rigc.flags.er=er;
+rigc.alarmT-=dt;const er=erupting>0;if(er&&!rigc.flags.er)banner('Core overload','Stay out of the blue rings','#7ad8ff');rigc.flags.er=er;
 if(over&&!rigc.final){const o_=over=='Victory'?TEAM.map((_,p)=>p).find(p=>foeOf(0,p)):0,at_=rigc.hp['p'+o_]||rigc.fell||{x:cam.x,y:cam.y};rigc.final=at_;rigc.finalT=0;povOff();shake=12}}
 function cineOverlay(v,dt){const bars=over&&rigc.final?Math.min(1,rigc.finalT*1.5):0;
 if(bars>0){const h=v.h*.085*bars;x.fillStyle='#050304';x.fillRect(0,0,v.w,h);x.fillRect(0,v.h-h,v.w,h)}
@@ -2258,6 +2255,64 @@ function hiScatter(){if(hiProps||SF_SAFE)return;hiProps=1;
   tiles.forEach((list,t)=>{if(!list.length)return;const gg=g.clone();gg.boundingSphere=new THREE.Sphere(new V((t%NX+.5)*TW,10,((t/NX|0)+.5)*TH),Math.hypot(TW,TH)*.55);
    const q=new THREE.InstancedMesh(gg,m,list.length);list.forEach(([a,b,k,turn],i)=>{o.position.set(a,0,b);o.rotation.set(0,turn,0);o.scale.set(k,k,k);o.updateMatrix();q.setMatrixAt(i,o.matrix)});q.receiveShadow=true;S.add(q);hiClutter.push(q)})}}
 {const old=gfxFrame;gfxFrame=function(dt){old(dt);try{hiScatter();for(const q of hiClutter)q.visible=HD&&gov.level<3}catch(err){console.error(err);hiProps=1}}}
+/* ---------- the alien power plant: a tiered reactor with a caged plasma core ---------- */
+const PLANT_TOP=262;let plant3=null;
+function buildPlant(){const g=volcano,still=new THREE.Group();g.add(still);
+ const hull=mat(0x2b2e3a,.75,.34),plate=mat(0x454a5c,.65,.4),deck=mat(0x17181f,.6,.5),bronze=mat(0x8a6a48,.8,.3),stone=mat(0x3a3438,.1,.9),
+  cyan=mat(0x6ee8ff,0,.3,1),violet=mat(0xb26bff,0,.3,1),white=mat(0xe8fbff,0,.3,1);
+ const v=(x,y,z)=>new V(x,y,z),around=(n,r,fn,off=0)=>{for(let i=0;i<n;i++){const a=i/n*6.2832+off;fn(Math.cos(a)*r,Math.sin(a)*r,a,i)}};
+ const mesh=(geom,m,x,y,z,p=still)=>{const q=new THREE.Mesh(geom,m);q.position.set(x,y,z);q.castShadow=q.receiveShadow=true;if(p===still)q.userData.b=1;p.add(q);return q};
+ const tier=(rt,rb,h,y,m,n=8)=>mesh(new THREE.CylinderGeometry(rt,rb,h,n),m,0,y,0);
+ const hoop=(r,t,y,m,p=still,x=0,z=0)=>{const q=mesh(new THREE.TorusGeometry(r,t,8,48),m,x,y,z,p);q.rotation.x=Math.PI/2;return q};
+ const block=(m,x,y,z,sx,sy,sz,a=0)=>{const q=M(still,'box',m,x,y,z,sx,sy,sz);q.rotation.y=-a;return q};
+ const cable=(a,c,b,r,m)=>{let q=a;for(let i=1;i<=8;i++){const k=i/8,u=1-k,p=v(u*u*a.x+2*u*k*c.x+k*k*b.x,u*u*a.y+2*u*k*c.y+k*k*b.y,u*u*a.z+2*u*k*c.z+k*k*b.z);rod(still,q,p,r,m);q=p}};
+ /* foundation: three stepped octagons with glowing seams */
+ tier(148,156,10,5,stone);tier(128,138,9,14.5,hull);tier(104,112,9,23.5,plate);
+ hoop(143,1.6,10.6,cyan);hoop(120,1.3,19.6,violet);hoop(96,1.2,28.6,cyan);
+ around(40,151,(x,z,a)=>block(deck,x,9,z,8,6,13,a));
+ around(24,122,(x,z,a,i)=>{block(deck,x,21,z,13,5,15,a);if(i%2)block(cyan,x*1.03,23.8,z*1.03,9,1,2,a)});
+ /* flying buttresses into the reactor */
+ around(8,1,(c,s,a)=>{const at=(d,y)=>v(c*d,y,s*d);rod(still,at(138,12),at(92,72),9,hull);rod(still,at(92,72),at(42,118),7,plate);rod(still,at(136,20),at(52,104),2.4,bronze);block(plate,c*138,19,s*138,26,20,22,a);block(cyan,c*152,21,s*152,2,11,12,a);
+  M(still,'ball',bronze,c*92,72,s*92,11);M(still,'ball',violet,c*92,82,s*92,3.6);for(let i=0;i<5;i++){const d=126-i*19,y=34+i*17;block(deck,c*d,y,s*d,7,5,26,a)}},.39);
+ /* reactor column: ribbed drum, narrowing throat, collar rings and lit windows */
+ tier(58,72,46,51,hull,16);tier(44,58,40,94,plate,16);tier(27,44,48,138,hull,12);tier(20,27,30,177,plate,12);
+ for(const [r,t,y] of[[73,4,30],[62,3,74],[47,3.4,115],[31,2.8,162],[24,3,193]])hoop(r,t,y,bronze);
+ around(16,66,(x,z,a)=>{block(deck,x,52,z,5,48,9,a);block(cyan,x*1.015,52,z*1.015,1.5,30,2.6,a)},.196);
+ around(12,52,(x,z,a)=>block(violet,x,94,z,2,22,4,a),.26);
+ around(6,1,(c,s)=>{rod(still,v(c*54,70,s*54),v(c*30,188,s*30),2.6,bronze);for(let i=1;i<6;i++){const k=i/6;M(still,'ball',deck,c*(54-24*k),70+118*k,s*(54-24*k),4.6,3,4.6)}},.52);
+ /* crown: deck, emitter dish and four claws that cage the core */
+ tier(34,22,8,196,deck,12);hoop(34,2,200,cyan);tier(10,22,14,207,bronze,12);tier(14,8,6,217,hull,12);
+ around(4,1,(c,s)=>{const at=(d,y)=>v(c*d,y,s*d);rod(still,at(30,196),at(64,232),7,hull);rod(still,at(64,232),at(56,278),5,plate);rod(still,at(56,278),at(30,310),3.2,hull);rod(still,at(30,310),at(17,314),1.6,bronze);
+  for(const [d,y] of[[64,232],[56,278],[30,310]]){M(still,'ball',bronze,c*d,y,s*d,8);M(still,'ball',cyan,c*(d-6),y,s*(d-6),2.6)}rod(still,at(54,240),at(48,272),1.6,violet)},.785);
+ around(8,26,(x,z)=>{rod(still,v(x,200,z),v(x*1.1,226,z*1.1),1.4,bronze);M(still,'ball',white,x*1.1,228,z*1.1,2.2)},.39);
+ /* four cooling stacks fed by heavy conduits */
+ around(4,112,(x,z)=>{const pts=[[24,0],[18,18],[14,36],[13.5,52],[16,66],[19,76]].map(([r,y])=>new THREE.Vector2(r,y)),m=hull.clone?hull.clone():hull;if(m.side!==undefined)m.side=THREE.DoubleSide;
+  mesh(new THREE.LatheGeometry(pts,18),m,x,28,z);for(const [r,y] of[[23,31],[14,66],[19.6,104]])hoop(r,1.8,y,bronze,still,x,z);mesh(new THREE.CylinderGeometry(15,15,1,18),violet,x,99,z);
+  const k=34/112;cable(v(x*.92,70,z*.92),v(x*.65,128,z*.65),v(x*k,112,z*k),4.2,deck);cable(v(x*.95,42,z*.95),v(x*.7,30,z*.7),v(x*.55,56,z*.55),3,bronze)},0);
+ /* capacitor banks and insulator stacks between the stacks */
+ around(4,110,(x,z,a)=>{block(plate,x,37,z,30,18,34,a);block(deck,x,47,z,26,3,30,a);for(const o of[-9,0,9]){const px=x-Math.sin(a)*o,pz=z+Math.cos(a)*o;for(let i=0;i<5;i++)M(still,'cyl',i%2?deck:bronze,px,52+i*5,pz,5-i*.45,3,5-i*.45);M(still,'ball',cyan,px,78,pz,3)}
+  cable(v(x,76,z),v(x*.6,150,z*.6),v(x*.22,166,z*.22),1.4,deck)},.785);
+ around(8,100,(x,z,a)=>{cable(v(x,29,z),v(Math.cos(a+.39)*122,44,Math.sin(a+.39)*122),v(Math.cos(a+.785)*100,29,Math.sin(a+.785)*100),3.4,bronze)});
+ try{hiDetail(still);bake(still)}catch(err){console.warn(err)}
+ /* moving parts: the core, its halo and three gyro rings */
+ const core=mesh(new THREE.IcosahedronGeometry(30,3),new THREE.MeshBasicMaterial({color:0xcffaff}),0,PLANT_TOP,0,g);core.castShadow=false;
+ const halo=[[40,0x55d8ff,.34],[54,0x8a5cff,.18]].map(([r,c,o])=>{const q=mesh(new THREE.IcosahedronGeometry(r,3),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,blending:THREE.AdditiveBlending}),0,PLANT_TOP,0,g);q.castShadow=false;return q});
+ const rings=[[46,2.4,cyan],[58,2,bronze],[70,1.5,violet]].map(([r,t,m])=>mesh(new THREE.TorusGeometry(r,t,8,56),m,0,PLANT_TOP,0,g));
+ plant3={core,halo,rings,t:0};dress();patchAll()}
+function animatePlant(dt){if(!plant3)return;const hot=erupting>0?1:eruptIn<12?.6:0,p=plant3;p.t+=dt*(1+hot*3);
+ p.core.scale.setScalar(1+Math.sin(p.t*3)*(.04+hot*.1));p.core.rotation.y=p.t*.6;
+ p.halo.forEach((q,i)=>q.scale.setScalar(1+Math.sin(p.t*(2.2+i)+i*2)*(.08+hot*.14)+hot*.15));
+ p.rings.forEach((q,i)=>{q.rotation.x=Math.PI/2+Math.sin(p.t*(.5+i*.17)+i*2)*.7;q.rotation.y=p.t*(.7-i*.45)})}
+/* arcs of current: from the core to its claws, and across the scorched ground */
+function arc(ax,ay,bx,by,w,a){const n=6;x.beginPath();x.moveTo(ax,ay);for(let i=1;i<n;i++){const k=i/n;x.lineTo(ax+(bx-ax)*k+(Math.random()-.5)*w,ay+(by-ay)*k+(Math.random()-.5)*w)}x.lineTo(bx,by);
+ x.strokeStyle=`rgba(110,200,255,${a*.45})`;x.lineWidth=5;x.stroke();x.strokeStyle=`rgba(235,252,255,${a})`;x.lineWidth=1.4;x.stroke()}
+function plantOverlay(v){const hot=erupting>0?1:eruptIn<12?.6:0;
+ for(const p of pools){if(!visAt(p))continue;const c=proj(p.x,4,p.y);if(!onView(c,v))continue;const e=proj(p.x+p.r,4,p.y),r=Math.abs(e.x-c.x)||20;for(let i=0;i<3;i++){const a=Math.random()*6.3,b=a+1+Math.random()*3;arc(c.x+Math.cos(a)*r*.9,c.y+Math.sin(a)*r*.5,c.x+Math.cos(b)*r*.9,c.y+Math.sin(b)*r*.5,r*.35,Math.min(.8,p.t/6))}}
+ const c=proj(VOLCANO.x,PLANT_TOP,VOLCANO.y);if(c.x<-200||c.x>v.w+200||c.y<-200||c.y>v.h+200||!seen[fi(VOLCANO.x,VOLCANO.y)])return;
+ const e=proj(VOLCANO.x+55,PLANT_TOP,VOLCANO.y),r=Math.min(160,Math.abs(e.x-c.x)||24);x.save();x.globalCompositeOperation='lighter';
+ const q=x.createRadialGradient(c.x,c.y,0,c.x,c.y,r*(2+hot));if(q){q.addColorStop(0,`rgba(150,235,255,${.35+hot*.25})`);q.addColorStop(.4,'rgba(130,110,255,.16)');q.addColorStop(1,'rgba(110,90,255,0)');x.fillStyle=q;x.beginPath();x.arc(c.x,c.y,r*(2+hot),0,7);x.fill()}
+ for(let i=0;i<(hot?7:3);i++){const a=Math.random()*6.3,d=r*(1+Math.random()*(.5+hot));arc(c.x,c.y,c.x+Math.cos(a)*d,c.y+Math.sin(a)*d*.8,r*.3,.55+hot*.3)}x.restore()}
+{const old=gfxFrame;gfxFrame=function(dt){old(dt);try{if(!plant3)buildPlant();animatePlant(dt)}catch(err){console.error(err);plant3={core:{scale:{setScalar(){}},rotation:{}},halo:[],rings:[],t:0}}}}
 /* ---------- pause and resume, faction label ---------- */
 let paused=false;
 function showFaction(){factionNames();const q=$('start').querySelectorAll('[data-f]');for(const b of q)b.classList.toggle('on',(b.dataset.f=='1')===PF);const a=$('facAbout');if(a)a.textContent=PF?'Alien swarm: troopers hatch in weaker pairs, beasts for infantry.':'Armoured soldiers: single, tougher troopers with rifles.'}
