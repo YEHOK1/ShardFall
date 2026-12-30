@@ -86,9 +86,17 @@ body.nomenu #tools{max-width:calc(100% - 8px)}
 @media (orientation:portrait){#hud>#pauseCam{right:auto;left:192px;top:calc(env(safe-area-inset-top,0px) + 8px)}}
 #top #pause{min-width:30px}
 @media (orientation:portrait){#top{flex-wrap:wrap!important;justify-content:flex-end}#top #cr{margin-right:auto}#top #msg{order:9;flex:0 0 calc(100% - 134px);margin-right:134px;max-height:3.5em;text-align:left}}
+#squads{position:fixed;z-index:4;left:calc(env(safe-area-inset-left,0px) + 6px);top:34%;display:flex;flex-direction:column;gap:6px}#squads[hidden],#alert[hidden],#tut[hidden],#perk[hidden],#cont[hidden]{display:none!important}
+#squads button{width:40px;height:36px;padding:0;background:#0d090ac0;font-size:12px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#alert{position:fixed;z-index:6;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 70px);background:#5a1410e8;font-size:12px;white-space:nowrap;padding:8px 12px}
+#tut{position:fixed;z-index:6;left:56px;right:56px;max-width:420px;margin:0 auto;bottom:calc(env(safe-area-inset-bottom,0px) + 188px);background:#0d090ae6;border:1px solid #7a2228;border-radius:8px;padding:8px 10px;font-size:13px;text-align:center}#tut button{display:block;margin:6px auto 0;min-height:28px;font-size:11px}
+@media (orientation:landscape){#tut{top:44px;bottom:auto;left:124px;right:184px}#alert{top:auto;bottom:40px}#squads{top:auto;bottom:52px;flex-direction:row}}
+#perk{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#0d090ad0}#perk>b{font-size:18px}#perkList{display:flex;flex-direction:column;gap:8px;width:min(300px,84vw)}#perkList button{padding:10px}#perkList button b{display:block;font-size:14px}#perkList span{font-size:11px;opacity:.8}
+#start #cont{display:block;margin:0 auto 8px;min-height:40px;padding:0 16px;border-color:#e8b45a}
+@media (orientation:portrait){#bar.four{grid-template-columns:repeat(4,1fr)}#bar.four button{font-size:10px;padding-left:2px;padding-right:2px}}
 </style></head><body>
 <div id="top"><b id="cr"></b><span id="msg"></span><button id="hide">Hide menu</button><button id="hd">HD on</button><button id="mute">Sound on</button><button id="pause" aria-label="Pause">❚❚</button><button id="re">Restart</button></div>
-<div id="wrap"><canvas id="c"></canvas><canvas id="o"></canvas><div id="hud" hidden><button id="exitCam">Exit cam</button><button id="bodyCam">Body cam</button><button id="pauseCam" aria-label="Pause">❚❚</button><div id="stL" class="stick" aria-label="Move"><i id="knobL"></i></div><div id="stR" class="stick" aria-label="Look"><i id="knobR"></i></div></div><div id="cap" hidden><b id="capName"></b><button id="capClose" aria-label="Close">✕</button><span id="capNote"></span><button id="capTrain"></button></div><div id="paused" hidden><b>PAUSED</b><button id="resume">Resume</button><button id="quit">Restart match</button></div><div id="start"><b>SHARDFALL</b><p>Choose a battle</p><div class="pick"><button data-m="duel" class=on>1 v 1</button><button data-m="two">2 v 2</button><button data-m="solo">1 v 3</button><button data-m="ffa3">Free for all (3)</button><button data-m="ffa4">Free for all (4)</button><button data-m="surv">Survival</button></div><p id="about">You against one AI.</p><p>Your faction</p><div class="pick"><button data-f="0">Warhost</button><button data-f="1">Brood</button></div><p id="facAbout"></p><p>Pick a difficulty to start</p><div class="pick"><button data-d="easy">Easy</button><button data-d="normal">Normal</button><button data-d="hard">Hard</button></div></div></div>
+<div id="wrap"><canvas id="c"></canvas><canvas id="o"></canvas><div id="hud" hidden><button id="exitCam">Exit cam</button><button id="bodyCam">Body cam</button><button id="pauseCam" aria-label="Pause">❚❚</button><div id="stL" class="stick" aria-label="Move"><i id="knobL"></i></div><div id="stR" class="stick" aria-label="Look"><i id="knobR"></i></div></div><div id="cap" hidden><b id="capName"></b><button id="capClose" aria-label="Close">✕</button><span id="capNote"></span><button id="capTrain"></button></div><div id="squads" hidden><button>1</button><button>2</button><button>3</button></div><button id="alert" hidden></button><div id="tut" hidden><span id="tutText"></span><button id="tutSkip">Skip step</button></div><div id="perk" hidden><b>Choose a perk</b><div id="perkList"></div></div><div id="paused" hidden><b>PAUSED</b><button id="resume">Resume</button><button id="quit">Restart match</button></div><div id="start"><b>SHARDFALL</b><button id="cont" hidden></button><p>Choose a battle</p><div class="pick"><button data-m="duel" class=on>1 v 1</button><button data-m="two">2 v 2</button><button data-m="solo">1 v 3</button><button data-m="ffa3">Free for all (3)</button><button data-m="ffa4">Free for all (4)</button><button data-m="surv">Survival</button><button data-m="tut">Tutorial</button></div><p id="about">You against one AI.</p><p>Your faction</p><div class="pick"><button data-f="0">Warhost</button><button data-f="1">Brood</button></div><p id="facAbout"></p><p>Pick a difficulty to start</p><div class="pick"><button data-d="easy">Easy</button><button data-d="normal">Normal</button><button data-d="hard">Hard</button></div></div></div>
 <script>
 (function(){var seen=[],box;
 window.SF_SAFE=false;try{window.SF_SAFE=localStorage.getItem('sf_boot')=='starting';localStorage.setItem('sf_boot','starting')}catch(e){}
@@ -104,7 +112,7 @@ var ce=console.error;console.error=function(){var a=[].slice.call(arguments).map
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <div id="tools"><button id="k_all" data-k="all">Army</button><button id="k_box" data-k="box">Box</button><button id="k_am" data-k="am">Attack move</button><button id="k_stop" data-k="stop">Stop</button><button id="k_none" data-k="none">Clear</button><button id="k_base" data-k="base">Base</button><button id="k_cam" data-k="cam">Unit cam</button></div>
 <div id="tabs"><button data-tab="units">Units</button><button data-tab="special">Special</button><button data-tab="build">Buildings</button><button data-tab="heroes">Heroes</button><button data-tab="upgrade">Upgrade</button></div>
-<div id="bar"><button data-a="throne" data-t="build" data-n="Sanctum"></button><button data-a="c" data-t="heroes" data-n="Warlord"></button><button data-a="U_l" data-t="heroes"></button><button data-a="h" data-t="units" data-n="Gatherer"></button><button data-a="p" data-t="units" data-n="Censer"></button><button data-a="t" data-t="units" data-n="Trooper"></button><button data-a="s" data-t="units" data-n="Heavy"></button><button data-a="m" data-t="units" data-n="Bombard"></button><button data-a="w" data-t="units" data-n="Gargoyle"></button><button data-a="x" data-t="special" data-n="Marksman"></button><button data-a="f" data-t="special" data-n="Flamer"></button><button data-a="j" data-t="special" data-n="Jump trooper"></button><button data-a="r" data-t="special" data-n="Revenant"></button><button data-a="i" data-t="special" data-n="Ironclad"></button><button data-a="v" data-t="special" data-n="Stormcaller"></button><button data-a="U_w" data-t="upgrade" data-n="Weapons"></button><button data-a="U_a" data-t="upgrade" data-n="Armor"></button><button data-a="U_h" data-t="upgrade" data-n="Harvest"></button><button data-a="g" data-t="build" data-n="Forge"></button><button data-a="u" data-t="build" data-n="Watchtower"></button><button data-a="o" data-t="build" data-n="Outpost"></button><button data-a="z" data-t="heroes" data-n="Warden"></button><button data-a="q" data-t="heroes" data-n="Oracle"></button><button data-a="k" data-t="heroes" data-n="Cathedral"></button><button data-a="l" data-t="heroes" data-n="Dreadship"></button><button data-a="n" data-t="heroes" data-n="Old Beast"></button></div>
+<div id="bar"><button data-a="throne" data-t="build" data-n="Sanctum"></button><button data-a="c" data-t="heroes" data-n="Warlord"></button><button data-a="U_l" data-t="heroes"></button><button data-a="h" data-t="units" data-n="Gatherer"></button><button data-a="p" data-t="units" data-n="Censer"></button><button data-a="t" data-t="units" data-n="Trooper"></button><button data-a="s" data-t="units" data-n="Heavy"></button><button data-a="m" data-t="units" data-n="Bombard"></button><button data-a="w" data-t="units" data-n="Gargoyle"></button><button data-a="x" data-t="special" data-n="Marksman"></button><button data-a="f" data-t="special" data-n="Flamer"></button><button data-a="j" data-t="special" data-n="Jump trooper"></button><button data-a="r" data-t="special" data-n="Revenant"></button><button data-a="i" data-t="special" data-n="Ironclad"></button><button data-a="v" data-t="special" data-n="Stormcaller"></button><button data-a="U_w" data-t="upgrade" data-n="Weapons"></button><button data-a="U_a" data-t="upgrade" data-n="Armor"></button><button data-a="U_h" data-t="upgrade" data-n="Harvest"></button><button data-a="g" data-t="build" data-n="Forge"></button><button data-a="u" data-t="build" data-n="Watchtower"></button><button data-a="o" data-t="build" data-n="Outpost"></button><button data-a="wall" data-t="build" data-n="Wall"></button><button data-a="frost" data-t="build" data-n="Frost tower"></button><button data-a="mortar" data-t="build" data-n="Mortar"></button><button data-a="flak" data-t="build" data-n="Flak tower"></button><button data-a="z" data-t="heroes" data-n="Warden"></button><button data-a="q" data-t="heroes" data-n="Oracle"></button><button data-a="k" data-t="heroes" data-n="Cathedral"></button><button data-a="l" data-t="heroes" data-n="Dreadship"></button><button data-a="n" data-t="heroes" data-n="Old Beast"></button></div>
 <script>
 const W=2800,H=3600,c=document.getElementById('c'),$=i=>document.getElementById(i);
 const D={E:{hp:70,r:8,sp:120,dmg:8,rng:25,cd:.6},F:{hp:300,r:15,sp:85,dmg:26,rng:90,cd:1.1},G:{hp:1100,r:26,sp:60,dmg:60,rng:130,cd:1.8},Z:{hp:600,r:17,dmg:16,rng:160,cd:.5},Y:{hp:900,r:22,dmg:45,rng:230,cd:2.6},X:{hp:750,r:19,dmg:14,rng:110,cd:1.4},throne:{hp:1400,r:30,cost:900},c:{hp:1200,r:18,sp:60,cost:700,mo:40,dmg:45,rng:120,cd:.8},o:{hp:900,r:24,cost:600},hive:{hp:7000,r:40,dmg:35,rng:200,cd:.8},gate:{hp:700,r:30,cost:800},spire:{hp:800,r:18,cost:400,dmg:28,rng:190,cd:.8},
@@ -120,7 +128,8 @@ const DIFF={easy:{inc:.5,think:3,first:480,every:210,size:4,towers:1,workers:3,s
 normal:{inc:.9,think:1.5,first:300,every:140,size:7,towers:3,workers:5,speed:1,hero:450,sup:720,cap:50},
 hard:{inc:1.25,think:.8,first:220,every:110,size:10,towers:4,workers:6,speed:1.2,hero:300,sup:510,cap:65}};
 let level='normal',running=false,brain;
-const MODES={surv:[0,1],duel:[0,1],ffa3:[0,1,2],ffa4:[0,1,2,3],two:[0,1,1,0],solo:[0,1,1,1]};
+const solo=()=>mode=='surv'||mode=='tut';
+const MODES={tut:[0,1],surv:[0,1],duel:[0,1],ffa3:[0,1,2],ffa4:[0,1,2,3],two:[0,1,1,0],solo:[0,1,1,1]};
 let mode='duel',TEAM=MODES.duel,brains=[],dead=[];
 const side=o=>o==9?9:TEAM[o],foeOf=(a,b)=>side(a)!==side(b),enemy=o=>o!=9&&o>=0&&TEAM[o]!==TEAM[0],brood=o=>o!=9&&o>=0&&(TEAM[o]!==TEAM[0])!==PF,foeName=()=>PF?'Warhost':'brood';let PF=false;try{PF=localStorage.getItem('sf_faction')=='1'}catch(e){}
 const HEX={0:0x27496b,1:0x5a3a24,2:0x4b2a55,3:0x1f6b66,9:0x8a1a12},CSS={0:'#e8b45a',1:'#8cff4a',2:'#c77dff',3:'#5ab4ff',9:'#ff9a3c'},LIT={'-1':0xbdb3a0,0:0xffc24a,1:0x8cff4a,2:0xc77dff,3:0x5ab4ff};
@@ -207,7 +216,7 @@ function buffLead(u,fresh){const k=1+.35*tech[u.own].l,m=Math.round(D.c.hp*k);u.
 function leadStep(dt){for(const e of E)if(e.type=='c'&&e.hp>0){const lv=tech[e.own].l;
 if(lv>=1)for(const u of E)if(u.sp&&!foeOf(u.own,e.own)&&dist(u,e)<160){u.cry=clock+.3;if(lv>=2)u.hp=Math.min(u.max,u.hp+(u==e?15:6)*dt)}
 if(lv>=3&&(e.wave=(e.wave||0)-dt)<=0){const t=E.filter(u=>u.sp&&foeOf(e.own,u.own)&&dist(u,e)<120);if(t.length){e.wave=8;booms.push({x:e.x,y:e.y,t:0,r:120});for(const u of t)hurt(u,90,e);sfx('boom',hear(e.x,e.y),.2)}}}}
-const hurt=(u,n,by)=>u.hp-=(by.cry>clock?1.2:1)*n*(1+.15*(tech[by.own]?.w||0))/(1+.15*(tech[u.own]?.a||0));
+let hurt=(u,n,by)=>u.hp-=(by.cry>clock?1.2:1)*n*(1+.15*(tech[by.own]?.w||0))/(1+.15*(tech[u.own]?.a||0));
 function world(dt){captures(dt);doResearch(dt);if((fogT-=dt)<=0){fogT=.2;updateFog()}
 for(const e of E)if(e.type=='r'&&e.hp>0)e.hp=Math.min(e.max,e.hp+20*dt)}
 // ---- living world: nests, weather, gates, volcano ----
@@ -293,7 +302,7 @@ function steer(e,r,dt){if((look.skipT-=dt)<=0)look.skip=null;
  yaw+=look.vx*dt;pitch=Math.max(-.6,Math.min(.8,pitch-look.vy*dt));
  if(look.lock){const pull=1-Math.exp(-(Math.abs(r.x)>.5?2:7)*dt);yaw+=turnTo(look.lock)*pull;if(Math.abs(r.y)<.1)pitch+=(0-pitch)*(1-Math.exp(-3*dt))}}
 function drive(e,dt){const l=pad.L,r=pad.R;steer(e,r,dt);
-const fx=Math.cos(yaw),fy=Math.sin(yaw),mx=fx*-l.y-fy*l.x,my=fy*-l.y+fx*l.x,sp=e.sp*(e.haste>clock?1.4:1)*(weather=='storm'&&!flies(e)?.82:1)*dt,m=Math.hypot(mx,my);
+const fx=Math.cos(yaw),fy=Math.sin(yaw),mx=fx*-l.y-fy*l.x,my=fy*-l.y+fx*l.x,sp=e.sp*(e.haste>clock?1.4:1)*(e.slow>clock?.5:1)*(weather=='storm'&&!flies(e)?.82:1)*dt,m=Math.hypot(mx,my);
 if(m>.12){const nx=Math.max(10,Math.min(W-10,e.x+mx*sp)),ny=Math.max(10,Math.min(H-10,e.y+my*sp)),free=(a,b)=>flies(e)||!blocked(a,b,e.r*.6);
  if(free(nx,e.y))e.x=nx;if(free(e.x,ny))e.y=ny;e.walk=(e.walk||0)+m*sp*.18}
 e.a=yaw;aimed=look.lock&&dist(e,look.lock)<=Math.max(e.rng,40)+look.lock.r?look.lock:aimTarget(e);
@@ -307,7 +316,7 @@ cam.x=e.x;cam.y=e.y;fogMesh.visible=false;
 if(body1){const eye=alt(e)+r*2.4+6,px=e.x+fx*r*.6,pz=e.y+fz*r*.6;P.position.set(px,eye,pz);P.lookAt(px+fx*100,eye+pitch*100-8,pz+fz*100);return}P.position.set(e.x-fx*back-fz*side,Math.max(14,y-pitch*30),e.y-fz*back+fx*side);
 P.lookAt(e.x+fx*130-fz*side,alt(e)+r*1.6+pitch*130,e.y+fz*130+fx*side)}
 function reset(){povOff();inspect=null;TEAM=MODES[mode];makeBrains();dead=[];tech=TEAM.map(newTech);research=TEAM.map(()=>null);newCaps();seen.fill(0);vis.fill(0);fogT=0;running=false;$('start').hidden=false;if(typeof decals!='undefined'&&decals.length){decals.forEach(q=>q.scale.set(0,0,0));corpses.forEach(c=>S.remove(c.g));corpses=[]}E=[];shots=[];booms=[];money=900;aether=0;A=WELLS.map(([a,b])=>({x:a,y:b,n:2000}));foe=0;clock=0;sel=[];place=null;over='';
-TEAM.forEach((_,p)=>{if(mode=='surv'&&p)return;const [bx,by]=BASES[p],dx=bx<W/2?1:-1,dy=by<H/2?1:-1;add('hive',p,bx,by);add('h',p,bx+85*dx,by);add('h',p,bx,by+85*dy);add('t',p,bx+65*dx,by+65*dy);add('t',p,bx+105*dx,by+65*dy);if(p)add('spire',p,bx+140*dx,by+130*dy)});
+TEAM.forEach((_,p)=>{if(solo()&&p)return;const [bx,by]=BASES[p],dx=bx<W/2?1:-1,dy=by<H/2?1:-1;add('hive',p,bx,by);add('h',p,bx+85*dx,by);add('h',p,bx,by+85*dy);add('t',p,bx+65*dx,by+65*dy);add('t',p,bx+105*dx,by+65*dy);if(p)add('spire',p,bx+140*dx,by+130*dy)});
 FAUNA=Array.from({length:40},(_,i)=>{let p;do p={x:Math.random()*W,y:Math.random()*H,a:i};while(blocked(p.x,p.y));return p});
 K=CRYSTALS.map(([a,b])=>({x:a,y:b,n:6000}));newEnv();
 updateFog();cam={x:BASES[0][0]+60,y:BASES[0][1]-80};say('Drag to scroll, pinch to zoom, hold then drag to box select.')}
@@ -344,7 +353,7 @@ function go(e,p,dt,stop){if(dist(e,p)<=stop)return true;
 let open=true;if(!flies(e)){const k=cell(p);if(e.ck!=k||clock>=e.ct){e.ck=k;e.ct=clock+.25+Math.random()*.1;e.cv=clear(e,p)}open=e.cv}
 if(!open){const k=cell(p);if(!e.path||e.key!=k&&clock>=e.pt){e.key=k;e.pt=clock+.8;e.path=route(e,p)}
 while(e.path.length&&dist(e,e.path[0])<8)e.path.shift();if(!e.path.length){e.path=null;return dist(e,p)<90}p=e.path[0];stop=0}else e.path=null;
-const d=dist(e,p);if(!d)return false;const m=Math.min(e.sp*(e.haste>clock?1.4:1)*(weather=='storm'&&!flies(e)?.82:1)*dt,d);e.a=Math.atan2(p.y-e.y,p.x-e.x);e.walk=(e.walk||0)+m*.18;e.x+=(p.x-e.x)/d*m;e.y+=(p.y-e.y)/d*m;return false}
+const d=dist(e,p);if(!d)return false;const m=Math.min(e.sp*(e.haste>clock?1.4:1)*(e.slow>clock?.5:1)*(weather=='storm'&&!flies(e)?.82:1)*dt,d);e.a=Math.atan2(p.y-e.y,p.x-e.x);e.walk=(e.walk||0)+m*.18;e.x+=(p.x-e.x)/d*m;e.y+=(p.y-e.y)/d*m;return false}
 const grid=new Map();
 function seek(e){if(e.seek>clock){const t=e.lock;return t&&t.hp>0&&dist(e,t)<(e.rng||0)+90?t:null}e.seek=clock+.2+Math.random()*.1;
 const R2=(e.rng||0)+60,mine=e.own!=9&&!foeOf(0,e.own);let best=null,bd=R2;
@@ -362,7 +371,7 @@ function attack(e,tg){hurt(tg,e.dmg,e);e.wait=e.cd;e.flash=.14;e.a=Math.atan2(tg
  if(e.type=='d'){booms.push({x:tg.x,y:tg.y,t:0,r:45});for(const u of near(tg,55))hurt(u,e.dmg*.6,e)}
  if(e.type=='n'){booms.push({x:e.x,y:e.y,t:0,r:80});for(const u of near(e,80))hurt(u,e.dmg,e);e.hp=Math.min(e.max,e.hp+80)}}
 function step(dt){
-clock+=dt;envStep(dt);leadStep(dt);world(dt);money+=2*dt;for(const B of brains)if(B&&!dead[B.s]&&mode!='surv'){B.m+=2*B.d.inc*dt;if((B.wait-=dt)<=0){B.wait=B.d.think;think(B)}}
+clock+=dt;envStep(dt);leadStep(dt);world(dt);money+=2*dt;for(const B of brains)if(B&&!dead[B.s]&&!solo()){B.m+=2*B.d.inc*dt;if((B.wait-=dt)<=0){B.wait=B.d.think;think(B)}}
 grid.clear();for(const e of E){const k=(e.x/200|0)*100+(e.y/200|0);let l=grid.get(k);if(!l)grid.set(k,l=[]);l.push(e)}booms=booms.filter(b=>(b.t+=dt)<.5);for(const e of E){if(e.hp<=0)continue;e.wait-=dt;e.flash-=dt;
 if(e.bt>0){e.bt-=dt;e.hp=Math.min(e.max,e.hp+e.max*.9*dt/e.bT);continue}produce(e,dt);
 if(e.type=='q')for(const u of E)if(!foeOf(u.own,e.own)&&u.sp&&u.hp>0&&dist(u,e)<120)u.hp=Math.min(u.max,u.hp+15*dt);
@@ -385,14 +394,14 @@ if(e.own==9&&!tg&&e.home)go(e,e.home,dt,40);
 if(tg&&e.dmg){const reach=e.rng+tg.r;
  if(dist(e,tg)<=reach){if(e.wait<=0){attack(e,tg)}}
  else if(e.sp&&(!e.dest||e.tg))go(e,tg,dt,reach)}}
-for(const a of E){if(!a.sp)continue;const gx=a.x/200|0,gy=a.y/200|0;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const cell=grid.get((gx+i)*100+gy+j);if(cell)for(const b of cell){if(a===b||b.type=='S')continue;const d=dist(a,b),m=a.r+b.r;if(d<m&&d>0){const nx=a.x+(a.x-b.x)/d*(m-d)*.3,ny=a.y+(a.y-b.y)/d*(m-d)*.3;if(flies(a)||!blocked(nx,ny)){a.x=nx;a.y=ny}}}}}
+for(const a of E){if(!a.sp)continue;const gx=a.x/200|0,gy=a.y/200|0;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const cell=grid.get((gx+i)*100+gy+j);if(cell)for(const b of cell){if(a===b||b.type=='S'||b.type=='wall')continue;const d=dist(a,b),m=a.r+b.r;if(d<m&&d>0){const nx=a.x+(a.x-b.x)/d*(m-d)*.3,ny=a.y+(a.y-b.y)/d*(m-d)*.3;if(flies(a)||!blocked(nx,ny)){a.x=nx;a.y=ny}}}}}
 for(const e of E)if(e.sp&&!flies(e)&&VENTS.some(([a,b],i)=>(clock+i*2)%6<2&&Math.hypot(e.x-a,e.y-b)<55))e.hp-=14*dt;
 for(const f of FAUNA){f.a+=(Math.random()-.5)*dt*3;const nx=f.x+Math.cos(f.a)*18*dt,ny=f.y+Math.sin(f.a)*18*dt;if(blocked(nx,ny))f.a+=2;else{f.x=nx;f.y=ny}}
-TEAM.forEach((_,p)=>{if(!dead[p]&&!(mode=='surv'&&p)&&!E.some(e=>e.type=='hive'&&e.own==p&&e.hp>0)){dead[p]=true;for(const e of E)if(e.own==p)e.hp=0;for(const c of CAPS)if(c.own==p){c.own=-1;c.q=[]}if(p)say(enemy(p)?(PF?'An enemy fortress has fallen!':'A brood hive has fallen!'):'Your ally has fallen')}});
+TEAM.forEach((_,p)=>{if(!dead[p]&&!(solo()&&p)&&!E.some(e=>e.type=='hive'&&e.own==p&&e.hp>0)){dead[p]=true;for(const e of E)if(e.own==p)e.hp=0;for(const c of CAPS)if(c.own==p){c.own=-1;c.q=[]}if(p)say(enemy(p)?(PF?'An enemy fortress has fallen!':'A brood hive has fallen!'):'Your ally has fallen')}});
 for(const e of E)if(e.hp<=0&&e.own==9)drop(e);
 for(const e of E)if(e.hp<=0)booms.push({x:e.x,y:e.y,t:0,r:e.r*2.2});E=E.filter(e=>e.hp>0);sel=sel.filter(e=>e.type=='cap'?e.own==0:e.hp>0);
 shots=shots.filter(s=>(s.l-=dt)>0);
-if(dead[0])over='Defeat';else if(mode!='surv'&&TEAM.every((_,p)=>!foeOf(0,p)||dead[p]))over='Victory'}
+if(dead[0])over='Defeat';else if(!solo()&&TEAM.every((_,p)=>!foeOf(0,p)||dead[p]))over='Victory'}
 const MW=110;let inspect=null;
 const miniOff=()=>{const v=view();return v.w>v.h?{x:MW+12-v.w+(parseFloat(typeof getComputedStyle=='function'&&getComputedStyle(document.documentElement).getPropertyValue('--sal'))||0),y:32}:{x:0,y:($('top').offsetHeight||34)+($('top').offsetTop||0)}};
 const inMini=q=>{const v=view(),f=miniOff(),px=q.x-f.x,py=q.y-f.y;return px>=v.w-MW-6&&px<=v.w&&py>=6&&py<=6+H*MW/W};
@@ -663,7 +672,7 @@ if(b&&d.drag){const inside=E.filter(u=>{if(u.own||!u.sp)return false;const s=onS
  const army=inside.filter(u=>u.dmg);sel=army.length?army:inside;boxMode=false;tool('box',false);if(sel.length)voice('select');return say(sel.length+' units selected')}
 if(d.drag)return;const t=at(e);if(miniJump(t))return;if(cancelBuild(t))return;if(!place&&tapGate(t))return;const p=ground_(t);if(!p)return;
 if(place){const near=E.some(u=>!u.own&&!u.sp&&dist(u,p)<260)||place=='o'&&K.some(k=>k.n>0&&dist(k,p)<170),free=!blocked(p.x,p.y,D[place].r)&&!E.some(u=>dist(u,p)<u.r+D[place].r);
- if(near&&free){if(money<D[place].cost)say('Not enough bloodstone');else{money-=D[place].cost;raise(0,place,p.x,p.y);say('Construction started')}}else say(near?'Spot is blocked':'Build closer to your base');
+ if(near&&free){if(money<D[place].cost)say('Not enough bloodstone');else{money-=D[place].cost;raise(0,place,p.x,p.y);if(place=='wall')wallRow(p);say('Construction started')}}else say(near?'Spot is blocked':'Build closer to your base');
  place=null;mark();return}
 {const c=capAt(t);if(c&&c.own==0){sel=[c];inspect=null;menu();return say(SITEINFO[c.kind][0]+' selected')}if(c&&!sel.length){inspect=c;menu();return}inspect=null}
 let hit,best=30;for(const u of [...E,...CAPS.filter(c=>c.own==0)]){if(u.type!='cap'&&foeOf(0,u.own)&&!visAt(u))continue;const s=u.type=='S'?proj(u.x,110,u.y):onScreen(u),n=Math.hypot(s.x-t.x,s.y-t.y)-(u.sp?0:u.type=='S'?30:18);if(n<best){best=n;hit=u}}
@@ -696,7 +705,7 @@ if(typeof innerWidth=='number'&&innerWidth>innerHeight){document.body.classList.
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.tab;menu()}};
 const mark=()=>document.querySelectorAll('[data-a]').forEach(b=>b.classList.toggle('on',b.dataset.a==place));
 $('bar').onclick=e=>{const b=e.target.closest('button');if(!b||over||!running)return;const a=b.dataset.a,type=a=='g'?'gate':a=='u'?'spire':a;
-if('gate spire o throne'.split(' ').includes(type)){if(type=='throne'&&count(0,'throne'))return say('You already have a Sanctum');if(money<D[type].cost)return say('Not enough bloodstone');place=place==a||place==type?null:type;mark();b.classList.toggle('on',!!place);return say(place?(type=='o'?'Tap beside a crystal field':'Tap near your base to place it'):'Cancelled')}
+if('gate spire o throne wall frost mortar flak'.split(' ').includes(type)){if(type=='throne'&&count(0,'throne'))return say('You already have a Sanctum');if(money<D[type].cost)return say('Not enough bloodstone');place=place==a||place==type?null:type;mark();b.classList.toggle('on',!!place);return say(place?(type=='o'?'Tap beside a crystal field':'Tap near your base to place it'):'Cancelled')}
 if(UPG[a]){const w=startResearch(0,UPG[a][0]);say(w||'Researching '+UPG[a][1]);return menu()}
 const why=order(0,type);say(why||'Training '+b.dataset.n+' ('+TIME[type]+'s)');menu()};
 let AC,master,noiseBuf,verb,muted=false,lastS={},voiceAt=-2000,musicT=0;
@@ -735,8 +744,8 @@ function setMute(m){muted=m;try{localStorage.setItem('sf_mute',m?'1':'0')}catch(
 if(typeof document.addEventListener=='function'){for(const ev of['pointerdown','touchend','click'])document.addEventListener(ev,unlock,true);
 document.addEventListener('visibilitychange',()=>{if(!AC)return;document.hidden?AC.suspend():AC.resume()})}
 $('mute').onclick=()=>{unlock();setMute(!muted)};setMute(muted);
-const ABOUT={surv:'Hold your base against endless waves. A boss every 10th wave.',duel:'You against one AI.',two:'You and an AI ally against two.',solo:'You alone against three allied AIs.',ffa3:'Three sides, every one for itself.',ffa4:'Four sides, every one for itself.'};
-$('start').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.f){PF=b.dataset.f=='1';try{localStorage.setItem('sf_faction',b.dataset.f)}catch(e){}showFaction();reset()}else if(b.dataset.m){mode=b.dataset.m;for(const q of $('start').querySelectorAll('[data-m]'))q.classList.toggle('on',q==b);$('about').textContent=ABOUT[mode]+(mode=='surv'&&sv.best?' Best: wave '+sv.best+'.':'');reset()}else begin(b.dataset.d)};
+const ABOUT={tut:'A short guided first mission.',surv:'Hold your base against endless waves. A boss every 10th wave.',duel:'You against one AI.',two:'You and an AI ally against two.',solo:'You alone against three allied AIs.',ffa3:'Three sides, every one for itself.',ffa4:'Four sides, every one for itself.'};
+$('start').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.f){PF=b.dataset.f=='1';try{localStorage.setItem('sf_faction',b.dataset.f)}catch(e){}showFaction();reset()}else if(b.dataset.m){mode=b.dataset.m;if(mode=='tut'){reset();begin('easy');return}for(const q of $('start').querySelectorAll('[data-m]'))q.classList.toggle('on',q==b);$('about').textContent=ABOUT[mode]+(mode=='surv'&&sv.best?' Best: wave '+sv.best+'.':'');reset()}else begin(b.dataset.d)};
 $('re').onclick=()=>{reset();mark()};
 let last=performance.now();
 function loop(t){if(tick++%10==0)menu();const dt=Math.min(.05,(t-last)/1000);last=t;requestAnimationFrame(loop);try{if(running&&!over&&!paused)step(dt);draw()}catch(e){console.warn(e);SF_SHOW(e&&e.message+' | '+e.stack||e)}if(tick==90)try{localStorage.setItem('sf_boot','ok')}catch(e){}}
@@ -1800,7 +1809,7 @@ function release(s){const t=LOAD[s.n++];const live=E.filter(bots);
  for(let i=0;i<30;i++){const a=Math.random()*6.283,d=15+Math.random()*75,x=s.x+Math.cos(a)*d,y=s.y+Math.sin(a)*d;if(blocked(x,y,r))continue;
   const e=add(t,9,x,y);e.post={x:s.x,y:s.y};e.a=a;booms.push({x,y,t:0,r:r*2});sfx('cannon',.5,.2);return}}
 function dropStep(dt){
- if((wait-=dt)<=WARN){wait+=EVERY;if(mode!='surv'||sv.wave>=7)launch()}
+ if((wait-=dt)<=WARN){wait+=EVERY;if(mode!='tut'&&(mode!='surv'||sv.wave>=7))launch()}
  for(const s of ships){s.t+=dt;if(s.e&&s.e.hp<=0){s.dead=1;wreck(s);continue}
   if(!s.e&&!s.left&&s.t>=0&&s.t<STAY)s.e=add('S',9,s.x,s.y);
   if(s.e&&s.t>=STAY){E=E.filter(q=>q!==s.e);s.e=null;s.left=1}
@@ -1919,7 +1928,7 @@ function broodArt(t,r,own,b,T){
 const BROODB=new Set(['hive','gate','spire','o','throne','Z','Y','X']);
 {const old=build;build=function(e){if(!BROODB.has(e.type)||!brood(e.own))return old(e);try{const g=new THREE.Group(),b=new THREE.Group();g.add(b);g.body=b;g.legs=[];g.beat=broodArt(e.type,e.r,e.own,b,{mat,M,rod,V,HEX,LIT});g.beatS={x:g.beat.scale.x,y:g.beat.scale.y,z:g.beat.scale.z};S.add(g);bake(b,['brood',e.type,e.own,e.r].join('|'),new Set([g.beat]));dress();patchAll();return g}catch(err){console.error(err);return old(e)}}}
 {const old=draw;draw=function(){const k=Math.sin(clock*2.6),a=1+k*.07,h=1-k*.05;for(const g of meshes.values())if(g.beat)g.beat.scale.set(g.beatS.x*a,g.beatS.y*h,g.beatS.z*a);old()}}
-const BNAMES={g:'Spawning pit',u:'Thorn stalk',o:'Burrow',throne:'Brood throne'};
+const BNAMES={wall:'Carapace wall',frost:'Web tendril',mortar:'Spore lobber',flak:'Needle polyp',g:'Spawning pit',u:'Thorn stalk',o:'Burrow',throne:'Brood throne'};
 function factionNames(){for(const k in BN)if(k!='c')NAMES[k]=PF?BN[k]:HN[k];const bar=$('bar');if(!bar||!bar.children)return;for(const b of bar.children){const d=b.dataset;if(!d)continue;const nm=BNAMES[d.a]||(d.a=='c'?'Sovereign':BN[d.a]);if(!nm)continue;if(!d.h)d.h=d.n;d.n=PF?nm:d.h}}
 const broodWords=s=>PF&&typeof s=='string'?s.replace(/a Sanctum/g,'a Brood throne').replace(/Sanctum/g,'Brood throne').replace(/a forge/g,'a spawning pit').replace(/forge/g,'spawning pit').replace(/Nexus/g,'Hive'):s;
 /* ---------- brood creatures for every unit that used a Warhost body ---------- */
@@ -2039,6 +2048,109 @@ function govern(){const now=performance.now(),ms=now-gov.prev;gov.prev=now;if(!r
  if(l==1)postOff=true;
  else if(l==2){R.shadowMap.enabled=false;if(S.traverse)S.traverse(o=>{if(o.material)o.material.needsUpdate=true})}}
 {const old=draw;draw=function(){old();govern()}}
+/* ---------- walls and new towers ---------- */
+Object.assign(D,{wall:{hp:900,r:17,cost:120},frost:{hp:600,r:15,cost:450,dmg:6,rng:170,cd:.7},mortar:{hp:600,r:18,cost:650,dmg:55,rng:260,cd:2.6},flak:{hp:600,r:15,cost:500,dmg:40,rng:250,cd:.45}});
+Object.assign(TIME,{wall:6,frost:18,mortar:24,flak:18});Object.assign(HT,{wall:34,frost:60,mortar:45,flak:70});Object.assign(SIGHT,{wall:110,frost:240,mortar:300,flak:280});
+Object.assign(NAMES,{wall:'Wall',frost:'Frost tower',mortar:'Mortar',flak:'Flak tower'});
+const TOWERS=new Set(['spire','frost','mortar','flak']),NEWB=new Set(['wall','frost','mortar','flak']);
+function buildingArt(e){const g=new THREE.Group(),b=new THREE.Group();g.add(b);g.legs=[];g.body=b;const r=e.r,t=e.type,org=brood(e.own),col=HEX[e.own]||0x5a1f4a;
+ const stone=mat(org?0x4a2226:0x5a5450,.2,org?.4:.85),metal=mat(org?0x1d1718:0x3a3d44,.7,.35),trim=mat(col,.4,.4),bone=mat(0xcbb893,.05,.7),lit=mat(t=='frost'?0x8ad4ff:t=='mortar'?0xff8a30:t=='flak'?0xffe070:LIT[e.own]||0xffc24a,0,.3,1);
+ const v=(x,y,z)=>new V(x,y,z);
+ if(t=='wall'){if(org){for(let i=0;i<5;i++){const x=(i%2?5:-5),z=-14+i*7;M(b,'ball',stone,x,8,z,8,11,7);rod(b,v(x,12,z),v(x*2.2,31-(i%2)*6,z*1.1),3,metal);rod(b,v(x*2.2,31-(i%2)*6,z*1.1),v(x*2.8,37-(i%2)*6,z*1.1),1.4,bone)}M(b,'ball',lit,0,15,0,4)}
+  else{M(b,'box',stone,0,10,0,26,20,30);for(const z of[-10,0,10])M(b,'box',stone,0,24,z,24,8,7);for(const z of[-14,14])rod(b,v(13,0,z),v(13,30,z),3,metal);M(b,'box',trim,13.5,14,0,2,6,22)}}
+ else{M(b,org?'ball':'cyl',stone,0,org?3:6,0,r*1.35,org?10:12,r*1.35);
+  if(org){for(let i=0;i<5;i++){const a=i*1.257;rod(b,v(Math.cos(a)*r*1.7,1,Math.sin(a)*r*1.7),v(Math.cos(a)*r*.7,14,Math.sin(a)*r*.7),4,stone);rod(b,v(Math.cos(a)*r*.7,14,Math.sin(a)*r*.7),v(Math.cos(a+.6)*r*.3,38,Math.sin(a+.6)*r*.3),3,metal)}M(b,'ball',stone,0,36,0,r*.6,r*.8,r*.6)}
+  else{rod(b,v(0,8,0),v(0,36,0),r*.45,metal);for(let i=0;i<3;i++){const a=i*2.09;rod(b,v(Math.cos(a)*r*1.2,6,Math.sin(a)*r*1.2),v(0,28,0),2.4,metal)}M(b,'cyl',trim,0,36,0,r*.8,8,r*.8)}
+  if(t=='frost'){for(let i=0;i<5;i++){const a=i*1.257;M(b,'gem',lit,Math.cos(a)*r*.7,48,Math.sin(a)*r*.7,3,12,3)}g.spin=M(b,'ring',lit,0,48,0,r);M(b,'gem',lit,0,56,0,6,13,6)}
+  if(t=='mortar'){rod(b,v(-4,38,0),v(14,58,0),9,org?stone:metal);M(b,'ring',org?bone:trim,14,58,0,9).rotation.y=1.5708;M(b,'ball',lit,13,57,0,6)}
+  if(t=='flak'){for(const z of[-6,6]){rod(b,v(0,40,z),v(10,70,z*1.5),org?2.6:2,org?bone:metal);M(b,'ball',lit,10,70,z*1.5,2.6)}M(b,'ball',lit,0,44,0,6)}}
+ S.add(g);bake(b,['nb',t,e.own,org].join('|'),new Set([g.spin]));dress();patchAll();return g}
+{const old=build;build=function(e){if(!NEWB.has(e.type))return old(e);try{return buildingArt(e)}catch(err){console.error(err);return old({...e,type:'spire'})}}}
+/* one wall order lays a short row across the line of approach */
+function wallRow(p){const h=hive(0)||p,a=Math.atan2(p.y-h.y,p.x-h.x)+Math.PI/2;for(const k of[-1,1]){const x=p.x+Math.cos(a)*34*k,y=p.y+Math.sin(a)*34*k;if(!blocked(x,y,D.wall.r)&&!E.some(u=>!u.sp&&Math.hypot(u.x-x,u.y-y)<u.r+12))raise(0,'wall',x,y)}}
+{const old=seek;seek=function(e){if(e.type=='flak'){let best=null,bd=e.rng;for(const u of E)if(u.hp>0&&flies(u)&&foeOf(e.own,u.own)){const d=dist(e,u);if(d<bd){bd=d;best=u}}if(best)return best}return old(e)}}
+{const old=attack;attack=function(e,tg){if(e.type=='flak'&&!flies(tg)){const d=e.dmg;e.dmg=d*.2;old(e,tg);e.dmg=d;return}old(e,tg);
+ if(e.type=='frost')tg.slow=clock+2;
+ if(e.type=='mortar'){booms.push({x:tg.x,y:tg.y,t:0,r:60});for(const u of E)if(u!==tg&&u.hp>0&&foeOf(e.own,u.own)&&dist(u,tg)<60)hurt(u,e.dmg*.7,e)}
+ if(acidUsers(e)){if(acid.length<30)acid.push({x:tg.x,y:tg.y,t:5,own:e.own,n:0})}
+ if(brood(e.own)&&e.type=='n'&&!e.wv)e.hp=Math.min(e.max,e.hp+60)}}
+/* ---------- Brood hero powers ---------- */
+let acid=[],powerT=0;
+const acidUsers=e=>brood(e.own)&&!e.wv&&'zml'.includes(e.type);
+function powers(dt){
+ for(const a of acid){a.t-=dt;if((a.n-=dt)<=0){a.n=.5;for(const u of E)if(u.sp&&u.hp>0&&!flies(u)&&foeOf(a.own,u.own)&&dist(u,a)<45+u.r)u.hp-=7}}acid=acid.filter(a=>a.t>0);
+ if((powerT-=dt)>0)return;powerT=1;
+ for(const e of E){if(e.wv||e.hp<=0||!e.sp||!brood(e.own))continue;
+  if(e.type=='c'&&(e.brooded=(e.brooded||0)+1)>=14){e.brooded=0;if(E.filter(u=>u.spawnOf==e.own&&u.hp>0).length<8)for(const k of[-1,1]){const x=e.x+k*26,y=e.y+22;if(blocked(x,y,8))continue;const u=add('t',e.own,x,y);u.hp=u.max=45;u.dmg=4.5;u.spawnOf=e.own;if(e.dest){u.dest={...e.dest};u.am=true}}sfx('bspawn',hear(e.x,e.y),.3)}
+  if(e.type=='q')for(const u of E)if(u.sp&&u.hp>0&&u.hp<u.max&&!foeOf(e.own,u.own)&&dist(u,e)<170)u.hp=Math.min(u.max,u.hp+22);
+  if(e.type=='k'&&(e.stomp=(e.stomp||0)+1)>=8){const near=E.filter(u=>u.sp&&!flies(u)&&u.hp>0&&foeOf(e.own,u.own)&&dist(u,e)<110);if(near.length){e.stomp=0;booms.push({x:e.x,y:e.y,t:0,r:110});for(const u of near)hurt(u,90,e);sfx('bbig',hear(e.x,e.y),.3)}}}}
+{const old=draw;draw=function(){old();if(!acid.length||!running)return;const v=view();x.save();for(const a of acid){const p=proj(a.x,1,a.y),q=proj(a.x+45,1,a.y),r=Math.min(120,Math.hypot(q.x-p.x,q.y-p.y));if(!r||!onView(p,v)||!vis[fi(a.x,a.y)])continue;x.globalAlpha=Math.min(.45,a.t*.15);x.fillStyle='#8cff4a';x.beginPath();x.ellipse(p.x,p.y,r,r*.55,0,0,7);x.fill()}x.restore()}}
+/* walls stop enemy ground units, which then have to break through */
+function holdWalls(){for(const w of E){if(w.type!='wall'||w.hp<=0)continue;for(const u of E){if(!u.sp||u.hp<=0||flies(u)||!foeOf(w.own,u.own))continue;const d=dist(u,w),m=w.r+u.r;if(d>=m+6)continue;
+ if(d<m&&d>0){const nx=w.x+(u.x-w.x)/d*m,ny=w.y+(u.y-w.y)/d*m;if(!blocked(nx,ny,4)){u.x=nx;u.y=ny}}
+ if(u.dmg&&u!==pov&&(!u.tg||u.tg.hp<=0||dist(u,u.tg)>u.rng+u.tg.r+10))u.tg=w}}}
+/* ---------- squads and attack alerts ---------- */
+let squads=[[],[],[]],alertT=0,alertAt=null,alertShow=0,hpSeen=new Map(),squadTap={i:-1,t:0},uiT=0;
+const squadLive=i=>squads[i].filter(u=>u.hp>0&&E.includes(u));
+function paintSquads(){const show=running&&!over&&!pov;$('squads').hidden=!show;[...$('squads').children].forEach((b,i)=>{const n=squadLive(i).length,h=(i+1)+(n?'·'+n:'');if(b.textContent!==h)b.textContent=h})}
+function squadSave(i){const mine=sel.filter(u=>!u.own&&u.sp);if(!mine.length)return say('Select units first, then hold a squad number');squads[i]=mine.slice();say('Squad '+(i+1)+' set: '+mine.length+' units');paintSquads()}
+function squadPick(i){const s=squadLive(i);if(!s.length)return squadSave(i);sel=s.slice();inspect=null;const now=performance.now();if(squadTap.i==i&&now-squadTap.t<400){cam.x=s.reduce((a,u)=>a+u.x,0)/s.length;cam.y=s.reduce((a,u)=>a+u.y,0)/s.length;clamp()}squadTap={i,t:now};voice('select');say('Squad '+(i+1)+': '+s.length+' units')}
+[...($('squads').children||[])].forEach((b,i)=>{let timer=0,held=false;b.onpointerdown=e=>{e.preventDefault();held=false;timer=setTimeout(()=>{held=true;squadSave(i)},450)};b.onpointerup=()=>{clearTimeout(timer);if(!held&&running)squadPick(i)};b.onpointercancel=b.onpointerleave=()=>clearTimeout(timer);b.oncontextmenu=e=>e.preventDefault()});
+function watch(dt){if((alertT-=dt)>0)return;alertT=.6;alertShow-=.6;const v=view();let hit=null,base=false;const next=new Map();
+ for(const e of E){if(e.own!==0)continue;const was=hpSeen.get(e);next.set(e,e.hp);if(was===undefined||e.hp>=was-1||e.bt>0)continue;const p=proj(e.x,10,e.y),away=pov||p.x<0||p.y<0||p.x>v.w||p.y>v.h;if(away&&(!hit||!e.sp)){hit=e;base=!e.sp}}
+ hpSeen=next;const a=$('alert');if(hit&&alertShow<=0){alertAt={x:hit.x,y:hit.y};alertShow=7;a.textContent=(base?'⚠ Base under attack':'⚠ Units under attack')+' · tap to view';sfx('radio',1,1)}a.hidden=!(alertShow>0&&alertAt&&!pov&&running&&!over)}
+$('alert').onclick=()=>{if(!alertAt)return;cam.x=alertAt.x;cam.y=alertAt.y;clamp();alertShow=0;$('alert').hidden=true};
+/* ---------- survival perks: pick one every fifth wave ---------- */
+const PERKS={base:['Reinforced base','Base +35% health, fully repaired'],tower:['Hardened towers','Towers and walls +35% health, +30% damage'],arms:['Sharper weapons','Your units deal +15% damage'],chest:['War chest','+1500 bloodstone, +150 moonlight'],veins:['Rich veins','+5 bloodstone every second'],troops:['Reinforcements','8 free troopers at your base']};
+const pk=()=>sv.perks||(sv.perks={tower:0,arms:0,veins:0});
+const tough=e=>{e.max*=1.35;e.hp*=1.35};
+function takePerk(k){const h=hive(0),p=pk();if(k=='base'&&h){h.max*=1.35;h.hp=h.max}if(k=='tower'){p.tower++;for(const e of E)if(!e.own&&(TOWERS.has(e.type)||e.type=='wall'))tough(e)}if(k=='arms')p.arms++;if(k=='chest'){money+=1500;aether+=150}if(k=='veins')p.veins++;
+ if(k=='troops'&&h)for(let i=0;i<8;i++){const [px,py]=spot(h,'t');const u=add('t',0,px+(i%4)*14,py+(i/4|0)*14);if(brood(0)){u.hp=u.max=45;u.dmg=4.5}}
+ $('perk').hidden=true;paused=false;say(PERKS[k][0]+' chosen')}
+function offerPerk(){const all=Object.keys(PERKS),pick=[];while(pick.length<3)pick.push(all.splice(Math.random()*all.length|0,1)[0]);const box=$('perkList');box.innerHTML=pick.map(k=>'<button data-k="'+k+'"><b>'+PERKS[k][0]+'</b><span>'+PERKS[k][1]+'</span></button>').join('');$('perk').hidden=false;paused=true;firing=tapShot=false}
+$('perk').onclick=e=>{const b=e.target.closest('button');if(b)takePerk(b.dataset.k)};
+{const old=hurt;hurt=function(tg,dmg,e){if(mode=='surv'&&e&&e.own===0){const p=pk();if(e.sp)dmg*=1+.15*p.arms;else if(TOWERS.has(e.type))dmg*=1+.3*p.tower}return old(tg,dmg,e)}}
+{const old=raise;raise=function(s,t,px,py){const b=old(s,t,px,py);if(mode=='surv'&&!s&&(TOWERS.has(t)||t=='wall'))for(let i=0;i<pk().tower;i++)tough(b);return b}}
+/* ---------- tutorial ---------- */
+let tut=null;
+const LESSONS=[['Drag the ground to move the view. Pinch to zoom.',()=>Math.hypot(cam.x-tut.x,cam.y-tut.y)>90],
+['Tap Army, then tap the ground to march your troopers.',()=>E.some(u=>!u.own&&u.type=='t'&&u.dest)],
+['Open Units and train a Gatherer. Gatherers bring in bloodstone.',()=>E.some(u=>!u.own&&u.q&&u.q.length)],
+['Open Buildings, pick Watchtower, then tap near your base.',()=>E.some(u=>!u.own&&u.type=='spire')],
+['Beasts are coming. Defend your base!',()=>tut.foes&&tut.foes.every(u=>u.hp<=0),()=>{const h=hive(0);tut.foes=[0,1,2,3].map(i=>{let p,n=0;do p={x:h.x+260+i*26+n*8,y:h.y-240+n*6};while(blocked(p.x,p.y,10)&&++n<40);const u=add('a',9,p.x,p.y);u.home={x:h.x,y:h.y};u.hp=u.max=60;return u})}],
+['Select a trooper, then tap Unit cam to fight in third person.',()=>!!pov],
+['Left stick moves, right stick looks, tap the right stick to fire. Then tap Exit cam.',()=>!pov],
+['You are ready. Hold a squad number to save a group, and tap alerts to jump to a fight.',()=>false]];
+function lesson(){const l=LESSONS[tut.i];$('tutText').textContent=broodWords(l[0]);$('tutSkip').textContent=tut.i==LESSONS.length-1?'Finish':'Skip step';if(l[2])l[2]()}
+function tutNext(){if(!tut)return;if(++tut.i>=LESSONS.length){tut=null;reset();return}tut.x=cam.x;tut.y=cam.y;lesson();sfx('pickup',.7,.1)}
+$('tutSkip').onclick=tutNext;
+/* ---------- save and resume ---------- */
+const SAVE='sf_save';let saveT=8,store={get(){try{return localStorage.getItem(SAVE)}catch(e){return null}},set(v){try{localStorage.setItem(SAVE,v)}catch(e){}},del(){try{localStorage.removeItem(SAVE)}catch(e){}}};
+function pack(){const ids=new Map();const list=E.filter(e=>e.type!='S');list.forEach((e,i)=>ids.set(e,i));
+ const enc=(v,d)=>{if(v===null||typeof v!='object')return typeof v=='function'?undefined:v;if(ids.has(v))return{$e:ids.get(v)};if(v.type=='cap'&&CAPS.includes(v))return{$c:v.id};if(v instanceof Map||d>6||(v.type!==undefined&&v.hp!==undefined))return null;if(Array.isArray(v))return v.map(q=>enc(q,d+1));const o={};for(const k in v){const q=enc(v[k],d+1);if(q!==undefined)o[k]=q}return o};
+ const obj=e=>{const o={};for(const k in e){const q=enc(e[k],1);if(q!==undefined)o[k]=q}return o};
+ return JSON.stringify({ver:1,mode,level,PF,E:list.map(obj),money,aether,clock,foe,A,K,dead,tech,research,loot,cam,sv:{...sv},squads:squads.map(s=>s.filter(u=>ids.has(u)).map(u=>ids.get(u))),
+  brains:brains.map(b=>b&&{...b,known:null}),CAPS:CAPS.map(c=>({own:c.own,by:c.by,prog:c.prog,q:c.q,qt:c.qt})),MACH:MACH.map(m=>({own:m.own,by:m.by,prog:m.prog})),seen:Array.from(seen).join('')})}
+function save(){if(!running||over||mode=='tut'||!$('perk').hidden)return;try{store.set(pack())}catch(e){console.error(e)}}
+function resume(){const raw=store.get();if(!raw)return;try{const d=JSON.parse(raw);PF=d.PF;mode=d.mode;level=d.level;showFaction();reset();
+ const list=d.E.map(o=>({...o}));const dec=v=>{if(v===null||typeof v!='object')return v;if(v.$e!==undefined)return list[v.$e];if(v.$c!==undefined)return CAPS[v.$c];if(Array.isArray(v))return v.map(dec);for(const k in v)v[k]=dec(v[k]);return v};
+ for(const o of list)for(const k in o)o[k]=dec(o[k]);E=list;
+ ({money,aether,clock,foe,A,K,dead,tech,research,loot}=d);brains=d.brains.map(b=>b&&{...b,known:new Map()});d.CAPS.forEach((c,i)=>Object.assign(CAPS[i],c));d.MACH.forEach((m,i)=>Object.assign(MACH[i],m));
+ Object.assign(sv,d.sv);squads=d.squads.map(s=>s.map(i=>list[i]));for(let i=0;i<seen.length;i++)seen[i]=+d.seen[i]||0;
+ grid.clear();updateFog();cam={...d.cam};running=true;$('start').hidden=true;say('Match resumed')}catch(e){console.error(e);store.del();reset();say('That save could not be loaded')}}
+$('cont').onclick=ev=>{ev.stopPropagation();resume()};
+function contLabel(){let t='';try{const d=JSON.parse(store.get());t='Resume saved match · '+(d.mode=='surv'?'survival wave '+d.sv.wave:(d.clock/60|0)+' min in')}catch(e){}$('cont').hidden=!t;$('cont').textContent=t}
+if(document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+if(typeof addEventListener=='function')addEventListener('pagehide',save);
+{const old=menu;menu=function(){old();const b=$('bar');if(b.classList)b.classList.toggle('four',tab=='build')}}
+/* ---------- wiring ---------- */
+{const old=step;step=function(dt){old(dt);if(over){if(mode!='tut')store.del();$('squads').hidden=$('alert').hidden=$('tut').hidden=true;return}
+ powers(dt);holdWalls();watch(dt);if((uiT-=dt)<=0){uiT=.5;paintSquads()}
+ if((saveT-=dt)<=0){saveT=8;save()}
+ if(mode=='surv'){money+=5*pk().veins*dt;if(sv.cleared&&sv.wave&&sv.wave%5==0&&pk().done!=sv.wave){pk().done=sv.wave;offerPerk()}}
+ if(tut&&LESSONS[tut.i][1]())tutNext()}}
+{const old=reset;reset=function(){old();acid=[];squads=[[],[],[]];hpSeen=new Map();alertShow=0;tut=null;sv.perks={tower:0,arms:0,veins:0};$('alert').hidden=$('perk').hidden=$('tut').hidden=$('squads').hidden=true;contLabel()}}
+{const old=begin;begin=function(l){old(l);if(mode=='tut'){money=2500;say('Tutorial: follow the steps. No enemy army will attack.');tab='units';menu();document.body.classList.remove('nomenu');$('hide').textContent='Hide menu';tut={i:0,x:cam.x,y:cam.y};$('tut').hidden=false;lesson()}paintSquads()}}
 /* ---------- pause and resume, faction label ---------- */
 let paused=false;
 function showFaction(){factionNames();const q=$('start').querySelectorAll('[data-f]');for(const b of q)b.classList.toggle('on',(b.dataset.f=='1')===PF);const a=$('facAbout');if(a)a.textContent=PF?'Alien swarm: troopers hatch in weaker pairs, beasts for infantry.':'Armoured soldiers: single, tougher troopers with rifles.'}
