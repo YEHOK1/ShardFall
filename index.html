@@ -1290,7 +1290,7 @@ const QUAD_V=`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0
 const BLUR_F=`uniform sampler2D tSrc;uniform vec2 dir;uniform float cut;varying vec2 vUv;
 void main(){vec3 s=vec3(0.);
 for(int i=-4;i<=4;i++){float f=float(i),wt=.2*exp(-f*f/8.);s+=max(texture2D(tSrc,vUv+dir*f).rgb-cut,0.)*wt;}gl_FragColor=vec4(s,1.);}`;
-const FINAL_F=`uniform highp sampler2D tDepth;uniform sampler2D tColor,tBloom;uniform vec2 px;uniform float inkD,near,far,time,hazeFrom,hazeAmt,aoAmt,hurt,blurAmt;uniform vec3 hazeCol;uniform vec3 sunUv;
+const FINAL_F=`uniform highp sampler2D tDepth;uniform sampler2D tColor,tBloom;uniform vec2 px;uniform float inkD,near,far,time,hazeFrom,hazeAmt,aoAmt,hurt,blurAmt,bloomAmt;uniform vec3 hazeCol;uniform vec3 sunUv;
 varying vec2 vUv;
 float lin(vec2 u){float d=texture2D(tDepth,u).x;return near*far/(far-d*(far-near));}
 float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
@@ -1316,7 +1316,7 @@ void main(){
  if(sunUv.z>0.){vec2 step_=(sunUv.xy-vUv)/14.;float sh=0.;vec2 u=vUv;
   for(int i=0;i<14;i++){u+=step_;sh+=step(far*.9,lin(u))*max(0.,1.-distance(u,sunUv.xy)*2.2);}
   col+=vec3(1.,.66,.34)*sh/14.*.28;}
- col+=texture2D(tBloom,vUv).rgb*.9;
+ col+=texture2D(tBloom,vUv).rgb*bloomAmt;
  /* grade: filmic contrast, cool shadows, warm highlights */
  col=pow(col,vec3(.93));
  col=mix(col,col*col*(3.-2.*col),.18);
@@ -1368,7 +1368,7 @@ let post=null,postOff=false,slowFor=0,lastFrame=0,hemi=null;
 function makePost(){if(!R.capabilities||!R.capabilities.isWebGL2)return null;const scene=new THREE.Scene(),cam2=new THREE.OrthographicCamera(-1,1,1,-1,0,1),quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2));quad.frustumCulled=false;scene.add(quad);
 const sm=(f,u)=>new THREE.ShaderMaterial({vertexShader:QUAD_V,fragmentShader:f,uniforms:u,depthTest:false,depthWrite:false});
 const blur=sm(BLUR_F,{tSrc:{value:null},dir:{value:new THREE.Vector2()},cut:{value:0}});
-const fin=sm(FINAL_F,{tColor:{value:null},tDepth:{value:null},tBloom:{value:null},px:{value:new THREE.Vector2()},near:{value:10},far:{value:3000},time:{value:0},hazeFrom:{value:520},hazeAmt:{value:.7},aoAmt:{value:.38},inkD:{value:1},hurt:{value:0},blurAmt:{value:0},hazeCol:{value:new THREE.Color(0x6a5a68)},sunUv:{value:new THREE.Vector3()}});
+const fin=sm(FINAL_F,{tColor:{value:null},tDepth:{value:null},tBloom:{value:null},px:{value:new THREE.Vector2()},near:{value:10},far:{value:3000},time:{value:0},hazeFrom:{value:520},hazeAmt:{value:.7},aoAmt:{value:.38},bloomAmt:{value:.9},inkD:{value:1},hurt:{value:0},blurAmt:{value:0},hazeCol:{value:new THREE.Color(0x6a5a68)},sunUv:{value:new THREE.Vector3()}});
 return{scene,cam2,quad,blur,fin,w:0,h:0,a:null,b:null,c:null}}
 function sizePost(w,h){for(const k of['a','b','c'])if(post[k])post[k].dispose();post.w=w;post.h=h;
 post.a=new THREE.WebGLRenderTarget(w,h);post.a.depthTexture=new THREE.DepthTexture(w,h,THREE.UnsignedIntType);
@@ -1381,7 +1381,7 @@ slowFor=ms>55&&ms<500?slowFor+ms:Math.max(0,slowFor-ms);if(slowFor>6000){postOff
 const v=view(),k=Math.min(devicePixelRatio,2,R.getPixelRatio()),w=Math.max(4,Math.round(v.w*k)),h=Math.max(4,Math.round(v.h*k));if(w!==post.w||h!==post.h)sizePost(w,h);
 R.setRenderTarget(post.a);R.render(S,P);
 const q=post.quad,pass=(m,to)=>{q.material=m;R.setRenderTarget(to);R.render(post.scene,post.cam2)},bu=post.blur.uniforms,u=post.fin.uniforms;
-bu.tSrc.value=post.a.texture;bu.dir.value.set(3/w,0);bu.cut.value=.72;pass(post.blur,post.b);
+bu.tSrc.value=post.a.texture;bu.dir.value.set(3/w,0);bu.cut.value=ultra?.62:.72;pass(post.blur,post.b);
 bu.tSrc.value=post.b.texture;bu.dir.value.set(0,6/h);bu.cut.value=0;pass(post.blur,post.c);
 u.tColor.value=post.a.texture;u.tDepth.value=post.a.depthTexture;u.tBloom.value=post.c.texture;u.px.value.set(1/w,1/h);u.time.value=clock;u.hurt.value=wld.hurt;u.blurAmt.value=Math.max(wld.blur,rigc.blur);
 u.hazeFrom.value=pov?260:560;u.hazeAmt.value=pov?(weather=='fog'?.8:.45):.3;
@@ -2151,6 +2151,27 @@ if(typeof addEventListener=='function')addEventListener('pagehide',save);
  if(tut&&LESSONS[tut.i][1]())tutNext()}}
 {const old=reset;reset=function(){old();acid=[];squads=[[],[],[]];hpSeen=new Map();alertShow=0;tut=null;sv.perks={tower:0,arms:0,veins:0};$('alert').hidden=$('perk').hidden=$('tut').hidden=$('squads').hidden=true;contLabel()}}
 {const old=begin;begin=function(l){old(l);if(mode=='tut'){money=2500;say('Tutorial: follow the steps. No enemy army will attack.');tab='units';menu();document.body.classList.remove('nomenu');$('hide').textContent='Hide menu';tut={i:0,x:cam.x,y:cam.y};$('tut').hidden=false;lesson()}paintSquads()}}
+/* ---------- ultra graphics: bloom and ambient occlusion, sharper shadows, stronger reflections ---------- */
+let ultra=false,ultraSet=0;
+const phone=()=>typeof matchMedia=='function'&&!!(matchMedia('(pointer:coarse)')||{}).matches;
+function applyUltra(){ultraSet=ultra?1:0;
+ const size=ultra?(phone()?2048:4096):(phone()?1024:2048);
+ if(sun.shadow.mapSize.x!==size){sun.shadow.mapSize.set(size,size);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+ if(post){post.fin.uniforms.bloomAmt.value=ultra?1.3:.9;post.fin.uniforms.aoAmt.value=ultra?.48:.38}
+ shine();if(R.shadowMap)R.shadowMap.needsUpdate=true}
+/* metals mirror the sky more, and everything catches a little more of it in the rain */
+function shine(){const wet=ultra&&(weather=='rain'||weather=='storm');for(const m of Object.values(mats)){if(!m)continue;const metal=m.metalness>.45;m.envMapIntensity=ultra?(metal?1.9:wet?1.6:1.15):1}}
+function setUltra(v){if(v&&(!post||SF_SAFE||GFXERR))return say('Ultra graphics are not available on this device');
+ ultra=v;try{localStorage.setItem('sf_ultra',v?'1':'0')}catch(e){}
+ if(v){if(!HD)setHD(true);postOff=false;slowFor=0;if(R.shadowMap&&!R.shadowMap.enabled){R.shadowMap.enabled=true;if(S.traverse)S.traverse(o=>{if(o.material)o.material.needsUpdate=true})}}
+ else{postOff=phone()||postOff;gov.t=gov.n=gov.level=0}
+ applyUltra();$('hd').textContent=v?'Ultra':HD?'HD on':'HD off'}
+/* the button steps through HD off, HD on and Ultra */
+$('hd').onclick=()=>{if(GFXERR)return say('HD graphics are not available on this device');if(ultra){setUltra(false);setHD(false);say('HD graphics off')}else if(!HD){setHD(true);say('HD graphics on')}else{setUltra(true);if(ultra)say('Ultra graphics on. Check FPS: it costs speed and battery.')}};
+{const old=govern;govern=function(){if(ultra){gov.prev=performance.now();return}old()}}
+{const old=renderScene;renderScene=function(){old();if(ultra&&(postOff||!HD)){setUltra(false);say('Ultra was too heavy for this device, so it was turned off')}}}
+{const old=gfxFrame;gfxFrame=function(dt){old(dt);if(!ultra)return;if(R.shadowMap)R.shadowMap.needsUpdate=true;if((ultraSet+=dt)>2){ultraSet=1;shine()}}}
+try{if(localStorage.getItem('sf_ultra')=='1')setUltra(true)}catch(e){}
 /* ---------- pause and resume, faction label ---------- */
 let paused=false;
 function showFaction(){factionNames();const q=$('start').querySelectorAll('[data-f]');for(const b of q)b.classList.toggle('on',(b.dataset.f=='1')===PF);const a=$('facAbout');if(a)a.textContent=PF?'Alien swarm: troopers hatch in weaker pairs, beasts for infantry.':'Armoured soldiers: single, tougher troopers with rifles.'}
