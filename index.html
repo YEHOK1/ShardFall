@@ -134,7 +134,7 @@ var ce=console.error;console.error=function(){var a=[].slice.call(arguments).map
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <div id="tools"><button id="k_all" data-k="all">Army</button><button id="k_box" data-k="box">Box</button><button id="k_am" data-k="am">Attack move</button><button id="k_stop" data-k="stop">Stop</button><button id="k_none" data-k="none">Clear</button><button id="k_base" data-k="base">Base</button><button id="k_cam" data-k="cam">Unit cam</button></div>
 <div id="tabs"><button data-tab="units">Units</button><button data-tab="special">Special</button><button data-tab="build">Buildings</button><button data-tab="heroes">Heroes</button><button data-tab="upgrade">Upgrade</button></div>
-<div id="bar"><button data-a="throne" data-t="build" data-n="Sanctum"></button><button data-a="c" data-t="heroes" data-n="Warlord"></button><button data-a="U_l" data-t="heroes"></button><button data-a="h" data-t="units" data-n="Gatherer"></button><button data-a="p" data-t="units" data-n="Censer"></button><button data-a="t" data-t="units" data-n="Trooper"></button><button data-a="s" data-t="units" data-n="Heavy"></button><button data-a="m" data-t="units" data-n="Bombard"></button><button data-a="w" data-t="units" data-n="Gargoyle"></button><button data-a="x" data-t="special" data-n="Marksman"></button><button data-a="f" data-t="special" data-n="Flamer"></button><button data-a="j" data-t="special" data-n="Jump trooper"></button><button data-a="r" data-t="special" data-n="Revenant"></button><button data-a="i" data-t="special" data-n="Ironclad"></button><button data-a="v" data-t="special" data-n="Stormcaller"></button><button data-a="U_w" data-t="upgrade" data-n="Weapons"></button><button data-a="U_a" data-t="upgrade" data-n="Armor"></button><button data-a="U_h" data-t="upgrade" data-n="Harvest"></button><button data-a="g" data-t="build" data-n="Forge"></button><button data-a="u" data-t="build" data-n="Watchtower"></button><button data-a="o" data-t="build" data-n="Outpost"></button><button data-a="wall" data-t="build" data-n="Wall"></button><button data-a="frost" data-t="build" data-n="Frost tower"></button><button data-a="mortar" data-t="build" data-n="Mortar"></button><button data-a="flak" data-t="build" data-n="Flak tower"></button><button data-a="z" data-t="heroes" data-n="Warden"></button><button data-a="q" data-t="heroes" data-n="Oracle"></button><button data-a="k" data-t="heroes" data-n="Cathedral"></button><button data-a="l" data-t="heroes" data-n="Dreadship"></button><button data-a="n" data-t="heroes" data-n="Justicar"></button></div>
+<div id="bar"><button data-a="throne" data-t="build" data-n="Sanctum"></button><button data-a="c" data-t="heroes" data-n="Warlord"></button><button data-a="U_l" data-t="heroes"></button><button data-a="h" data-t="units" data-n="Gatherer"></button><button data-a="p" data-t="units" data-n="Censer"></button><button data-a="t" data-t="units" data-n="Trooper"></button><button data-a="H" data-t="units" data-n="Field medic"></button><button data-a="s" data-t="units" data-n="Heavy"></button><button data-a="m" data-t="units" data-n="Bombard"></button><button data-a="w" data-t="units" data-n="Gargoyle"></button><button data-a="x" data-t="special" data-n="Marksman"></button><button data-a="f" data-t="special" data-n="Flamer"></button><button data-a="j" data-t="special" data-n="Jump trooper"></button><button data-a="r" data-t="special" data-n="Revenant"></button><button data-a="i" data-t="special" data-n="Ironclad"></button><button data-a="v" data-t="special" data-n="Stormcaller"></button><button data-a="U_w" data-t="upgrade" data-n="Weapons"></button><button data-a="U_a" data-t="upgrade" data-n="Armor"></button><button data-a="U_h" data-t="upgrade" data-n="Harvest"></button><button data-a="g" data-t="build" data-n="Forge"></button><button data-a="u" data-t="build" data-n="Watchtower"></button><button data-a="o" data-t="build" data-n="Outpost"></button><button data-a="wall" data-t="build" data-n="Wall"></button><button data-a="frost" data-t="build" data-n="Frost tower"></button><button data-a="mortar" data-t="build" data-n="Mortar"></button><button data-a="flak" data-t="build" data-n="Flak tower"></button><button data-a="z" data-t="heroes" data-n="Warden"></button><button data-a="q" data-t="heroes" data-n="Oracle"></button><button data-a="k" data-t="heroes" data-n="Cathedral"></button><button data-a="l" data-t="heroes" data-n="Dreadship"></button><button data-a="n" data-t="heroes" data-n="Justicar"></button></div>
 <script>
 /* copying a surface must keep its stored textures as real textures: the library turns userData into plain text data, which breaks the HD off restore */
 if(window.THREE&&THREE.Material&&THREE.Material.prototype&&THREE.Material.prototype.copy){const old=THREE.Material.prototype.copy;THREE.Material.prototype.copy=function(src){const u=src.userData;src.userData={};try{old.call(this,src)}finally{src.userData=u}this.userData=Object.assign({},u);return this}}
@@ -297,14 +297,14 @@ function justicar(g,b,own){const{v,ball,box,drum,gem,hoop,cone,line,skin,mix}=UP
  box(b,brass,sx+3,50,sz,1,28,3.2);box(b,brass,sx+3,57,sz,1,3.2,15);skull(b,sx+4,58,sz,4.4);for(const d of[-1,1]){box(b,red,sx+3.2,40,sz+d*6,1,13,3.6,0,0,d*.06);gem(b,lit,sx+4,47,sz+d*6,1.3)}
  skin(b,'rivet',46,.8,brass,401,44)}
 const D={E:{hp:70,r:8,sp:120,dmg:8,rng:25,cd:.6},F:{hp:300,r:15,sp:85,dmg:26,rng:90,cd:1.1},G:{hp:1100,r:26,sp:60,dmg:60,rng:130,cd:1.8},Z:{hp:600,r:17,dmg:16,rng:160,cd:.5},Y:{hp:900,r:22,dmg:45,rng:230,cd:2.6},X:{hp:750,r:19,dmg:14,rng:110,cd:1.4},throne:{hp:1400,r:30,cost:900},c:{hp:1200,r:18,sp:60,cost:700,mo:40,dmg:45,rng:120,cd:.8},o:{hp:900,r:24,cost:600},hive:{hp:7000,r:40,dmg:35,rng:200,cd:.8},gate:{hp:700,r:30,cost:800},spire:{hp:800,r:18,cost:400,dmg:28,rng:190,cd:.8},
-k:{hp:3000,r:34,sp:28,cost:1800,ae:200,dmg:220,rng:260,cd:3},l:{hp:2200,r:34,sp:40,cost:2000,ae:250,dmg:40,rng:180,cd:.7},n:{hp:4000,r:32,sp:50,cost:1500,ae:200,dmg:70,rng:45,cd:1},x:{hp:80,r:9,sp:55,cost:450,dmg:90,rng:320,cd:2.2},f:{hp:240,r:10,sp:62,cost:400,dmg:12,rng:80,cd:.25},j:{hp:170,r:10,sp:95,cost:500,dmg:16,rng:105,cd:.5},r:{hp:600,r:14,sp:65,cost:450,dmg:35,rng:30,cd:.8},i:{hp:1400,r:22,sp:38,cost:1100,mo:50,dmg:60,rng:170,cd:1.4},v:{hp:300,r:14,sp:90,cost:900,mo:60,dmg:30,rng:170,cd:1},p:{hp:150,r:11,sp:75,cost:400},z:{hp:1500,r:25,sp:42,aether:150,dmg:90,rng:150,cd:1.1},q:{hp:500,r:15,sp:65,aether:100,dmg:22,rng:170,cd:.6},a:{hp:90,r:9,sp:85,dmg:9,rng:20,cd:.6},d:{hp:1400,r:30,sp:38,dmg:70,rng:45,cd:1.6},y:{hp:900,r:30},b:{hp:260,r:16,sp:60,dmg:22,rng:28,cd:1},h:{hp:220,r:12,sp:55,cost:500},t:{hp:90,r:8,sp:70,cost:200,dmg:10,rng:90,cd:.6},s:{hp:320,r:15,sp:45,cost:600,dmg:40,rng:140,cd:1.3},
+k:{hp:3000,r:34,sp:28,cost:1800,ae:200,dmg:220,rng:260,cd:3},l:{hp:2200,r:34,sp:40,cost:2000,ae:250,dmg:40,rng:180,cd:.7},n:{hp:4000,r:32,sp:50,cost:1500,ae:200,dmg:70,rng:45,cd:1},x:{hp:80,r:9,sp:55,cost:450,dmg:90,rng:320,cd:2.2},f:{hp:240,r:10,sp:62,cost:400,dmg:12,rng:80,cd:.25},j:{hp:170,r:10,sp:95,cost:500,dmg:16,rng:105,cd:.5},r:{hp:600,r:14,sp:65,cost:450,dmg:35,rng:30,cd:.8},i:{hp:1400,r:22,sp:38,cost:1100,mo:50,dmg:60,rng:170,cd:1.4},v:{hp:300,r:14,sp:90,cost:900,mo:60,dmg:30,rng:170,cd:1},p:{hp:150,r:11,sp:75,cost:400},z:{hp:1500,r:25,sp:42,aether:150,dmg:90,rng:150,cd:1.1},q:{hp:500,r:15,sp:65,aether:100,dmg:22,rng:170,cd:.6},a:{hp:90,r:9,sp:85,dmg:9,rng:20,cd:.6},d:{hp:1400,r:30,sp:38,dmg:70,rng:45,cd:1.6},y:{hp:900,r:30},b:{hp:260,r:16,sp:60,dmg:22,rng:28,cd:1},h:{hp:220,r:12,sp:55,cost:500},H:{hp:190,r:10,sp:62,cost:350,heal:24},t:{hp:90,r:8,sp:70,cost:200,dmg:10,rng:90,cd:.6},s:{hp:320,r:15,sp:45,cost:600,dmg:40,rng:140,cd:1.3},
 m:{hp:500,r:18,sp:34,cost:900,dmg:80,rng:210,cd:2.4},w:{hp:180,r:13,sp:105,cost:700,dmg:12,rng:110,cd:.25}};
 let aether=0,A=[],FAUNA=[],booms=[],clock=0,E,K,money,foe,cam,sel,place,over,wave,shots;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function add(type,own,px,py){const e={type,own,x:px,y:py,...D[type],q:type=='hive'||type=='gate'||type=='throne'?[]:undefined,max:D[type].hp,wait:0,load:0};E.push(e);return e}
-const TIME={c:30,throne:35,r:15,i:30,v:22,h:10,p:10,t:8,s:16,m:22,w:18,x:14,f:12,j:14,gate:30,spire:20,o:35,z:35,q:30,k:60,l:65,n:55};
-const FORGE='smwxfjkln',NAMES={h:'Gatherer',p:'Censer',t:'Trooper',z:'Warden',q:'Oracle',k:'Cathedral',l:'Dreadship',n:'Justicar',r:'Revenant',i:'Ironclad',v:'Stormcaller',c:'Warlord'};
-const LCOST=[[500,30,30],[800,60,45],[1200,100,60]],PERK=['War cry aura','Regeneration','Shockwave'],BN={h:'Scavenger',p:'Siphon',t:'Swarmling',s:'Ravager',m:'Spore mortar',w:'Wing fiend',x:'Spine spitter',f:'Bile belcher',j:'Leaper',r:'Husk stalker',i:'Carapace brute',v:'Storm jelly',z:'Hive guard',q:'Seer',k:'Colossus',l:'Leviathan',n:'Elder maw',c:'Brood Sovereign'},HN={...NAMES,s:'Heavy',m:'Bombard',w:'Gargoyle',x:'Marksman',f:'Flamer',j:'Jump trooper'},leadName=o=>brood(o)?'Brood Sovereign':graft(o)?'Archgraft':'Warlord',unitName=(t,o)=>(brood(o)?BN:graft(o)?GFN:HN)[t];
+const TIME={H:14,c:30,throne:35,r:15,i:30,v:22,h:10,p:10,t:8,s:16,m:22,w:18,x:14,f:12,j:14,gate:30,spire:20,o:35,z:35,q:30,k:60,l:65,n:55};
+const FORGE='smwxfjkln',NAMES={H:'Field medic',h:'Gatherer',p:'Censer',t:'Trooper',z:'Warden',q:'Oracle',k:'Cathedral',l:'Dreadship',n:'Justicar',r:'Revenant',i:'Ironclad',v:'Stormcaller',c:'Warlord'};
+const LCOST=[[500,30,30],[800,60,45],[1200,100,60]],PERK=['War cry aura','Regeneration','Shockwave'],BN={H:'Mender grub',h:'Scavenger',p:'Siphon',t:'Swarmling',s:'Ravager',m:'Spore mortar',w:'Wing fiend',x:'Spine spitter',f:'Bile belcher',j:'Leaper',r:'Husk stalker',i:'Carapace brute',v:'Storm jelly',z:'Hive guard',q:'Seer',k:'Colossus',l:'Leviathan',n:'Elder maw',c:'Brood Sovereign'},HN={...NAMES,s:'Heavy',m:'Bombard',w:'Gargoyle',x:'Marksman',f:'Flamer',j:'Jump trooper'},leadName=o=>brood(o)?'Brood Sovereign':graft(o)?'Archgraft':'Warlord',unitName=(t,o)=>(brood(o)?BN:graft(o)?GFN:HN)[t];
 const DIFF={easy:{inc:.5,think:3,first:480,every:210,size:4,towers:1,workers:3,speed:.6,hero:720,sup:1200,cap:18},
 normal:{inc:.9,think:1.5,first:300,every:140,size:7,towers:3,workers:5,speed:1,hero:450,sup:720,cap:50},
 hard:{inc:1.25,think:.8,first:220,every:110,size:10,towers:4,workers:6,speed:1.2,hero:300,sup:510,cap:65}};
@@ -376,6 +376,7 @@ for(const f of foes)if(mine.some(u=>Math.hypot(u.x-f.x,u.y-f.y)<320)){if(!f.sp)B
 for(const [f] of B.known)if(f.hp<=0||!foeOf(s,f.own))B.known.delete(f);
 if(count(s,'h')<d.workers+posts*2)order(s,'h');
 if(clock>70&&count(s,'p')<(clock>200?2:1))order(s,'p');
+if(army.length>5&&count(s,'H')<2&&cash(s)>900)order(s,'H');
 if(!count(s,'gate')&&clock>35)aiBuild(s,'gate',hv,90,210);
 if(clock>420&&count(s,'gate')<2&&cash(s)>2200)aiBuild(s,'gate',hv,90,240);
 if(forge&&clock>100&&count(s,'spire')<d.towers)aiBuild(s,'spire',hv,100,230);
@@ -1219,7 +1220,7 @@ o.onpointercancel=e=>{clearTimeout(hold);pts.delete(e.pointerId);down=box=null;i
 o.onpointerup=e=>{clearTimeout(hold);pts.delete(e.pointerId);if(pinch){if(!pts.size)pinch=null;return}
 if(!down)return;const d=down,b=box;down=box=null;if(over)return;
 if(b&&d.drag){const inside=E.filter(u=>{if(u.own||!u.sp)return false;const s=onScreen(u);return s.x>=Math.min(b.a.x,b.b.x)&&s.x<=Math.max(b.a.x,b.b.x)&&s.y>=Math.min(b.a.y,b.b.y)&&s.y<=Math.max(b.a.y,b.b.y)});
- const army=inside.filter(u=>u.dmg&&u.inside==null);sel=army.length?army:inside.filter(u=>u.inside==null);boxMode=false;tool('box',false);if(sel.length)voice('select');return say(sel.length+' units selected')}
+ const army=inside.filter(u=>(u.dmg||u.type=='H')&&u.inside==null);sel=army.length?army:inside.filter(u=>u.inside==null);boxMode=false;tool('box',false);if(sel.length)voice('select');return say(sel.length+' units selected')}
 if(d.drag)return;const t=at(e);if(miniJump(t))return;if(cancelBuild(t))return;if(!place&&tapGate(t))return;const p=ground_(t);if(!p)return;
 if(window.SF_PAD&&SF_PAD.tap(t,p))return;
 if(window.SF_BUNK&&SF_BUNK.tap(t,p))return;
@@ -1242,7 +1243,7 @@ function march(list,p){const n=list.length;if(!n)return;let cx=0,cy=0,r=0;for(co
  for(let row=0;row<rows;row++){const line=order_.slice(row*cols,(row+1)*cols).sort((a,b)=>(a.x*sx+a.y*sy)-(b.x*sx+b.y*sy));
   line.forEach((u,i)=>{const side_=(i-(line.length-1)/2)*gap,back=(row-(rows-1)/2)*gap;let x_=p.x+sx*side_-fx*back,y_=p.y+sy*side_-fy*back;if(!flies(u)&&blocked(x_,y_,u.r||8)){x_=p.x;y_=p.y}u.tg=null;u.am=amove;u.dest={x:x_,y:y_}})}}
 $('tools').onclick=e=>{const b=e.target.closest('button');if(!b||over)return;const k=b.dataset.k;if(k=='cam')return povOn();
-if(k=='all'){sel=E.filter(u=>!u.own&&u.sp&&u.dmg&&u.inside==null);if(sel.length)voice('select');say(sel.length+' units selected')}
+if(k=='all'){sel=E.filter(u=>!u.own&&u.sp&&(u.dmg||u.type=='H')&&u.inside==null);if(sel.length)voice('select');say(sel.length+' units selected')}
 if(k=='box'){boxMode=!boxMode;tool('box',boxMode);say(boxMode?'Drag a box around units':'Box off')}
 if(k=='am'){amove=!amove;tool('am',amove);say(amove?'Tap where to attack-move':'Attack-move off')}
 if(k=='stop'){sel.forEach(u=>{u.dest=u.tg=null;u.path=null});say('Stopped')}
@@ -2931,7 +2932,7 @@ function broodCreature(t,own,g,b,T){
 const BROODU=new Set('hpmwxfjrivzqklnc'.split(''));
 {const old=model;model=function(e){if(!BROODU.has(e.type)||!brood(e.own))return old(e);const g=new THREE.Group(),b=new THREE.Group();g.add(b);g.legs=[];g.body=b;broodCreature(e.type,e.own,g,b,{THREE,mat,M,rod,V,HEX,LIT});return g}}
 /* ---------- the Graft: living muscle stitched over machine frames ---------- */
-const GFN={h:'Reclaimer',p:'Marrow tap',t:'Splicer',s:'Juggernaut',m:'Gut cannon',w:'Razor drone',x:'Nerve lancer',f:'Plasma lung',j:'Piston stalker',r:'Sawbone',i:'Bulwark',v:'Synapse',z:'Sentinel',q:'Surgeon',k:'Behemoth',l:'Sky womb',n:'Chimera',c:'Archgraft'},
+const GFN={H:'Suture drone',h:'Reclaimer',p:'Marrow tap',t:'Splicer',s:'Juggernaut',m:'Gut cannon',w:'Razor drone',x:'Nerve lancer',f:'Plasma lung',j:'Piston stalker',r:'Sawbone',i:'Bulwark',v:'Synapse',z:'Sentinel',q:'Surgeon',k:'Behemoth',l:'Sky womb',n:'Chimera',c:'Archgraft'},
 GFB={wall:'Sinew barrier',frost:'Cryo node',mortar:'Bile mortar',flak:'Quill battery',g:'Assembly womb',u:'Nerve spire',o:'Marrow pump',throne:'Gene vault'};
 const GFU=new Set('tshpmwxfjrivzqklnc'.split('')),GFS=new Set(['hive','gate','spire','o','throne','Z','Y','X','wall','frost','mortar','flak']);
 function gkit(own){const glowC=own===0?0x3affd8:LIT[own]!==undefined?LIT[own]:0x3affd8;
@@ -3370,7 +3371,7 @@ $('cont').onclick=ev=>{ev.stopPropagation();resume()};
 function contLabel(){let t='';try{const d=JSON.parse(store.get());t='Resume saved match · '+(d.mode=='surv'?'survival wave '+d.sv.wave:(d.clock/60|0)+' min in')}catch(e){}$('cont').hidden=!t;$('cont').textContent=t}
 if(document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 if(typeof addEventListener=='function')addEventListener('pagehide',save);
-{const old=menu;menu=function(){old();const b=$('bar');if(b.classList)b.classList.toggle('four',tab=='build')}}
+{const old=menu;menu=function(){old();const b=$('bar');if(b.classList)b.classList.toggle('four',tab=='build'||tab=='units')}}
 /* ---------- wiring ---------- */
 {const old=step;step=function(dt){old(dt);if(over){if(mode!='tut')store.del();$('squads').hidden=$('alert').hidden=$('tut').hidden=true;return}
  powers(dt);holdWalls();watch(dt);if((uiT-=dt)<=0){uiT=.5;paintSquads()}
@@ -3817,7 +3818,9 @@ if(document.addEventListener)document.addEventListener('visibilitychange',()=>{i
 {const old=reset;reset=function(){setPause(false);old()}}
 
 /* ---------- experience and faction call-in strikes (player only) ---------- */
-{const LV=[0,600,1800,4000,7500],
+{const LV=[0,500,1300,2400,3800,5600,7800,10400,13500,17000],
+PAS={war:['Tempered plate','Field rations','War economy','Master gunnery','Warmaster'],brood:['Thick hide','Regrowth','Rich hive','Potent venom','Apex brood'],graft:['Dermal mesh','Self repair','Efficient intake','Overclock','Final form']},
+PAS_ABOUT=['Your units take 10% less damage','Your units slowly heal','+3 bloodstone each second','Your units deal 12% more damage','Strikes recharge a third faster'],PAS_AT=[3,5,7,9,10],
 KIT={war:[{n:'Artillery',cd:60,r:120,c:'#ffb347'},{n:'Drop squad',cd:100,r:60,c:'#8ad4ff'},{n:'Orbital lance',cd:130,r:95,c:'#7ad8ff'},{n:'Sunfire bomb',cd:200,r:240,c:'#ff6a3a'}],
  brood:[{n:'Acid rain',cd:60,r:130,c:'#9dff4a'},{n:'Burrow swarm',cd:100,r:70,c:'#d7b98a'},{n:'Blood frenzy',cd:130,r:230,c:'#ff4a5a'},{n:'Devourer maw',cd:200,r:200,c:'#c77dff'}],
  graft:[{n:'Nanite cloud',cd:60,r:130,c:'#3affd8'},{n:'Gene drop',cd:100,r:70,c:'#ffb02e'},{n:'Nerve storm',cd:130,r:140,c:'#8affff'},{n:'Core breaker',cd:200,r:230,c:'#ffd24a'}]},
@@ -3830,7 +3833,7 @@ const box_=document.createElement('div');box_.id='xp';box_.hidden=true;box_.inne
 const wrap=$('wrap');wrap&&wrap.appendChild&&wrap.appendChild(box_);
 const q=s=>box_.querySelectorAll?box_.querySelectorAll(s):[],btns=[...q('button')],label=q('span')[0],fill=q('i')[0];
 btns.forEach((b,i)=>b.onclick=ev=>{ev.stopPropagation();const k=kit()[i];if(!running||over)return;
- if(st.lvl<i+2)return say(k.n+' unlocks at level '+(i+2)+': '+ABOUT[side()][i]);
+ if(st.lvl<2*i+2)return say(k.n+' unlocks at level '+(2*i+2)+': '+ABOUT[side()][i]);
  if(st.cd[i]>0)return say(k.n+' ready in '+Math.ceil(st.cd[i])+'s');
  armed=armed==i?-1:i;place=null;if(armed>=0)say(k.n+': tap the target');paintUI()});
 function paintUI(){const show=running&&!over&&!pov&&mode!='tut';box_.hidden=!show;if(!show){armed=-1;return}
@@ -3839,8 +3842,9 @@ function paintUI(){const show=running&&!over&&!pov&&mode!='tut';box_.hidden=!sho
  const sq=$('squads');if(sq&&sq.style){const below=tall&&box_.offsetHeight;sq.style.top=below?box_.offsetTop+box_.offsetHeight+6+'px':'';sq.style.bottom=below?'auto':'';sq.style.transform=below?'none':''}
  const next=LV[st.lvl],prev=LV[st.lvl-1];if(label)label.textContent=next===undefined?'Lv '+st.lvl+' · max':'Lv '+st.lvl+' · '+Math.floor(st.pts)+'/'+next+' XP';
  if(fill)fill.style.width=(next===undefined?100:Math.max(0,Math.min(100,(st.pts-prev)/(next-prev)*100)))+'%';
- btns.forEach((b,i)=>{const lock=st.lvl<i+2,t=kit()[i].n+(lock?' · Lv'+(i+2):st.cd[i]>0?' · '+Math.ceil(st.cd[i])+'s':'');if(b.textContent!==t)b.textContent=t;b.className=(lock||st.cd[i]>0?'lock':'')+(armed==i?' armed':'')})}
-function gain(n){st.pts+=n;while(st.lvl<LV.length&&st.pts>=LV[st.lvl]){st.lvl++;const k=kit()[st.lvl-2];banner('Level '+st.lvl,k.n+' unlocked',k.c);say(k.n+' unlocked: '+ABOUT[side()][st.lvl-2])}}
+ btns.forEach((b,i)=>{const lock=st.lvl<2*i+2,t=kit()[i].n+(lock?' · Lv'+(2*i+2):st.cd[i]>0?' · '+Math.ceil(st.cd[i])+'s':'');if(b.textContent!==t)b.textContent=t;b.className=(lock||st.cd[i]>0?'lock':'')+(armed==i?' armed':'')})}
+function gain(n){st.pts+=n;while(st.lvl<LV.length&&st.pts>=LV[st.lvl]){st.lvl++;const i=PAS_AT.indexOf(st.lvl);
+ if(i<0){const j=st.lvl/2-1,k=kit()[j];banner('Level '+st.lvl,k.n+' unlocked',k.c);say(k.n+' unlocked: '+ABOUT[side()][j])}else{const nm=PAS[side()][i];banner('Level '+st.lvl,nm+' (passive)','#8ad4ff');say(nm+': '+PAS_ABOUT[i])}}}
 // whoever landed the last blow gets the credit
 {const old=hurt;hurt=function(tg,dmg,e){if(e&&tg)tg.xpBy=e.own===0?1:0;return old(tg,dmg,e)}}
 const hit=(px,py,r,dmg)=>{for(const u of E){if(u.hp<=0||!foeOf(0,u.own)||Math.hypot(u.x-px,u.y-py)>r+u.r)continue;u.xpBy=1;u.hp-=u.type=='hive'?dmg*.4:u.sp?dmg:dmg*.7}};
@@ -3905,7 +3909,7 @@ const clear_=()=>{st.pts=0;st.lvl=1;st.cd=[0,0,0,0];armed=-1;live=[]};
 {const old=reset;reset=function(){clear_();old();box_.hidden=true}}
 {const old=pack;pack=function(){const d=JSON.parse(old());d.xp={pts:st.pts,lvl:st.lvl,cd:st.cd};return JSON.stringify(d)}}
 {const old=resume;resume=function(){let d=null;try{d=JSON.parse(store.get())}catch(e){}old();if(running&&d&&d.xp){st.pts=d.xp.pts;st.lvl=d.xp.lvl;st.cd=d.xp.cd.slice()}}}
-window.SF_XP={state:st,gain,call,live:()=>live,arm:i=>armed=i};
+window.SF_XP={state:st,passives:()=>PAS_AT.map((at,i)=>({at,n:PAS[side()][i],d:PAS_ABOUT[i],on:st.lvl>=at})),gain,call,live:()=>live,arm:i=>armed=i};
 }
 
 showFaction();
@@ -4380,17 +4384,17 @@ try{const w=JSON.parse(get('sf_pick'));if(w&&MODE_NAMES[w.mode]&&w.mode!='tut')p
 let screen='title',tab=0;
 const card=(attr,name,sub,on)=>`<button ${attr} class="card${on?' on':''}"><strong>${name}</strong>${sub?`<small>${sub}</small>`:''}</button>`;
 /* ----- the field manual ----- */
-const NOTE={h:'Mines bloodstone and carries it home.',p:'Draws moonlight from wells for heroes and upgrades.',t:'Cheap front-line fighter.',s:'Slower, far tougher infantry.',m:'Long-range artillery. Weak up close.',w:'Flies over lakes and walls.',x:'Picks off targets from long range.',f:'Burns enemies at short range.',j:'Jumps over obstacles.',
+const NOTE={h:'Mines bloodstone and carries it home.',p:'Draws moonlight from wells for heroes and upgrades.',t:'Cheap front-line fighter.',H:'Unarmed. Heals the most hurt friend nearby and follows wounded units.',s:'Slower, far tougher infantry.',m:'Long-range artillery. Weak up close.',w:'Flies over lakes and walls.',x:'Picks off targets from long range.',f:'Burns enemies at short range.',j:'Jumps over obstacles.',
  r:'Unique unit from a captured Ossuary.',i:'Unique unit from a captured Foundry.',v:'Unique flyer from a captured Storm aerie.',c:'Your leader. Upgrade it for new powers.',z:'Hero fighter paid for with moonlight.',q:'Hero support that heals nearby allies.',k:'Super unit: huge and hard-hitting.',l:'Flying super unit.',n:'Super unit that crushes foes up close.',
  hive:'Your base. Lose it and you are out.',throne:'Unlocks your leader.',g:'Unlocks advanced units and upgrades.',u:'Defence tower that fires on enemies.',o:'Extra drop-off point for harvesters.',wall:'Blocks enemy movement.',frost:'Tower that slows enemies.',mortar:'Lobs heavy shells at long range.',flak:'Fast anti-air tower.'};
-const GROUPS=[['Units',['h','p','t','s','m','w','x','f','j','r','i','v']],['Heroes',['c','z','q','k','l','n']],['Structures',['hive','throne','g','u','o','wall','frost','mortar','flak']],['Wildlife','wild'],['Field','field']];
+const GROUPS=[['Units',['h','p','t','H','s','m','w','x','f','j','r','i','v']],['Heroes',['c','z','q','k','l','n']],['Structures',['hive','throne','g','u','o','wall','frost','mortar','flak']],['Wildlife','wild'],['Field','field']];
 const FIELD=[['Ossuary, Foundry, Storm aerie','Hold one with fighters to train its unique unit.'],['Extractor','Captured: steady bloodstone and moonlight.'],['Repair beacon','Captured: heals your units nearby.'],['Watch array','Captured: reveals the area around it.'],['Obelisk','Captured: a trickle of resources.'],['Nests','Keep breeding wild creatures until destroyed.'],['Drop ships','Arrive every 5 minutes. Destroy one for rich loot.'],['Upgrades','Weapons, armour and harvest (three levels each) at your forge; leader upgrades at your Sanctum.']];
 const BUILD={hive:'Base',throne:['Sanctum','Brood throne','Gene vault'],g:['Forge','Spawning pit','Assembly womb'],u:['Watchtower','Thorn stalk','Watchtower'],o:['Outpost','Burrow','Outpost'],wall:['Wall','Carapace wall','Sinew barrier'],frost:['Frost tower','Web tendril','Cryo node'],mortar:['Mortar','Spore lobber','Mortar'],flak:['Flak tower','Needle polyp','Flak tower']};
 function nameOf(t,f){if(t=='hive')return['Nexus','Hive','Foundry'][f];const b=BUILD[t];if(b){const d=document.querySelector&&document.querySelector('[data-a="'+t+'"]');return Array.isArray(b)?b[f]:b}return[HN,BN,GFN][f][t]||NAMES[t]}
 let shown=[];
 function manual(){const [title,list]=GROUPS[tab];
  shown=typeof list=='string'?(window.SF_VIEW?SF_VIEW[list]:[]):list.map(t=>{const k=t=='g'?'gate':t=='u'?'spire':t;return{id:t,t:k,own:0,n:nameOf(t,pick.f),d:NOTE[t]}});
- const body=shown.map((it,i)=>{const d=it.t&&it.own===0&&!it.up?D[it.t]||{}:{},au=d.aether||d.ae||d.mo||0,stat=[d.cost?'◆'+d.cost:'',au?'✦'+au:'',d.hp?'HP '+d.hp:'',d.dmg?'Damage '+d.dmg:'',d.rng?'Range '+d.rng:''].filter(Boolean).join(' · ');return`<button class="entry" data-v="${i}"><strong>${it.n} ›</strong><small>${it.d}</small>${stat?`<em>${stat}</em>`:''}</button>`}).join('');
+ const body=shown.map((it,i)=>{const d=it.t&&it.own===0&&!it.up?D[it.t]||{}:{},au=d.aether||d.ae||d.mo||0,stat=[d.cost?'◆'+d.cost:'',au?'✦'+au:'',d.hp?'HP '+d.hp:'',d.dmg?'Damage '+d.dmg:'',d.heal?'Heals '+d.heal+' HP a second':'',d.rng?'Range '+d.rng:''].filter(Boolean).join(' · ');return`<button class="entry" data-v="${i}"><strong>${it.n} ›</strong><small>${it.d}</small>${stat?`<em>${stat}</em>`:''}</button>`}).join('');
  return`<p class="hint">Map</p><div class="pick three">${Object.keys(MAPS).map(m=>`<button data-mm="${m}" class="${m==MAP?'on':''}">${MAPS[m][0]}</button>`).join('')}</div><p class="hint">Faction</p><div class="pick three">${FACS.map((f,i)=>`<button data-mf="${i}" class="${i==pick.f?'on':''}">${f[0]}</button>`).join('')}</div><div class="pick five">${GROUPS.map((g,i)=>`<button data-tab="${i}" class="${i==tab?'on':''}">${g[0]}</button>`).join('')}</div><div id="entries">${body}</div>`}
 /* ----- screens ----- */
 const STEPS=['mode','map','faction','enemy','level'],HEAD={mode:'Choose a battle',map:'Choose a map',faction:'Choose your faction',enemy:'Choose the enemy',level:'Choose difficulty',manual:'Units and structures',camp:'Missions',hub:'Choose your game'};
@@ -4704,6 +4708,10 @@ const css=document.createElement('style');css.textContent=`
 #wheel .hub{position:absolute;left:50%;top:50%;width:0;height:0}
 #wheel button{position:absolute;width:108px;height:108px;margin:-54px 0 0 -54px;border-radius:50%;padding:6px;border:2px solid #c9702e;background:#2a1a10;color:#fff;font:bold 13px system-ui}
 #wheel button span{display:block;font:11px system-ui;opacity:.8;margin-top:3px}#wheel button.lock{opacity:.5;border-color:#555}
+#wheel button{width:86px;height:86px;margin:-43px 0 0 -43px;font-size:12px}
+#wheel button.pas{width:64px;height:64px;margin:-32px 0 0 -32px;padding:3px;border:2px dashed #5ab4ff;background:#101a26;font-size:9px;line-height:1.1}
+#wheel button.pas span{font-size:9px}#wheel button.pas.on{border-style:solid;box-shadow:0 0 12px #5ab4ff}
+@media (orientation:landscape){#wheel .hub{transform:scale(.75);top:52%}}
 #wheel #wX{width:58px;height:58px;margin:-29px 0 0 -29px;font-size:20px}
 body.pov #top{display:none!important}
 #hide{--f:#ffb347;position:fixed;z-index:4;width:44px;height:126px;padding:8px 16px!important;box-sizing:border-box;word-break:break-all;line-height:1.02;text-align:center;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:7px;background:#0d090ae6;color:#fff;border:2px solid var(--f);border-radius:12px 0 0 12px;box-shadow:0 0 14px var(--f),inset 0 0 10px #0009;font:bold 14px Cinzel,serif;letter-spacing:0;pointer-events:auto;text-shadow:0 0 8px var(--f)}
@@ -4775,12 +4783,13 @@ function paintTimers(){const w=SKY[weather].name.split(':')[0],sym=w.split(' ')[
 /* strike wheel */
 let strike=null,wheel=null;
 if(xp){strike=el('button','strikeBtn','✦<br>Strikes',xp);
- wheel=el('div','wheel','<div class="hub"><button id="w0"></button><button id="w1"></button><button id="w2"></button><button id="w3"></button><button id="wX">✕</button></div>');wheel.hidden=true;
- [[0,-116],[116,0],[0,116],[-116,0]].forEach(([a,b],i)=>{$('w'+i).style.left=a+'px';$('w'+i).style.top=b+'px'})}
+ wheel=el('div','wheel','<div class="hub"><button id="w0"></button><button id="w1"></button><button id="w2"></button><button id="w3"></button><button id="q0" class="pas"></button><button id="q1" class="pas"></button><button id="q2" class="pas"></button><button id="q3" class="pas"></button><button id="q4" class="pas top"></button><button id="wX">✕</button></div>');wheel.hidden=true;
+ [[0,-128],[128,0],[0,128],[-128,0]].forEach(([a,b],i)=>{$('w'+i).style.left=a+'px';$('w'+i).style.top=b+'px'});
+ [[92,-92],[92,92],[-92,92],[-92,-92],[0,-206]].forEach(([a,b],i)=>{$('q'+i).style.left=a+'px';$('q'+i).style.top=b+'px'})}
 const srcs=()=>[...xp.querySelectorAll('button')].filter(b=>b!==strike);
-function paintWheel(){srcs().forEach((b,i)=>{const n=$('w'+i),[name,sub]=b.textContent.split(' · ');const h=name+'<span>'+(sub||'Ready')+'</span>';if(n.h!==h){n.h=h;n.innerHTML=h}n.className=/lock/.test(b.className)?'lock':''})}
+function paintWheel(){SF_XP.passives().forEach((p,i)=>{const n=$('q'+i),h=p.n+'<span>'+(p.on?'Active':'Lv '+p.at)+'</span>';if(n.h!==h){n.h=h;n.innerHTML=h}n.title=p.d;n.className='pas'+(i==4?' top':'')+(p.on?' on':' lock')});srcs().forEach((b,i)=>{const n=$('w'+i),[name,sub]=b.textContent.split(' · ');const h=name+'<span>'+(sub||'Ready')+'</span>';if(n.h!==h){n.h=h;n.innerHTML=h}n.className=/lock/.test(b.className)?'lock':''})}
 if(strike){strike.onclick=ev=>{ev.stopPropagation();const i=srcs().findIndex(b=>/armed/.test(b.className));if(i>=0){srcs()[i].click();say('Strike cancelled');return}paintWheel();wheel.hidden=false};
- wheel.onclick=ev=>{const n=ev.target.closest('button');wheel.hidden=true;if(n&&n.id!='wX'){const b=srcs()[+n.id.slice(1)];if(b)b.click()}}}
+ wheel.onclick=ev=>{const n=ev.target.closest('button');if(n&&n.classList.contains('pas')){const p=SF_XP.passives()[+n.id.slice(1)];say(p.n+(p.on?'':' (level '+p.at+')')+': '+p.d);return}wheel.hidden=true;if(n&&n.id!='wX'){const b=srcs()[+n.id.slice(1)];if(b)b.click()}}}
 /* faction tips: a small card at the side */
 const tipBox=el('div','sfTip');tipBox.hidden=true;let tipEnd=0;tipBox.onclick=ev=>{ev.stopPropagation();tipBox.hidden=true};
 const VOICE=[{head:'⚔ Warhost orders',worker:'Gatherers',more:'More bloodstone, a bigger host.',hurt:'Red rings on the map mark the assault. Tap one to march there.',army:'Army rallies the whole host. Heavy armour takes the front line.',rich:'Your coffers are full. Raise a second forge or a watchtower.'},
@@ -5006,7 +5015,7 @@ function make(){const add_=(geo_,op)=>{const m=new THREE.MeshBasicMaterial({colo
  const rg=new THREE.RingGeometry(.8,1,36);rg.rotateX(-Math.PI/2);ring=add_(rg,.9);
  const bg=new THREE.CylinderGeometry(.55,1,1,14,1,true);bg.translate(0,.5,0);const P_=bg.attributes.position,C=[];for(let i=0;i<P_.count;i++){const k=1-P_.getY(i);C.push(k,k,k)}bg.setAttribute('color',new THREE.Float32BufferAttribute(C,3));bg.userData.fade=1;beam=add_(bg,.3)}
 const known=p=>!!seen[fi(p.x,p.y)];
-const ABOUT_={hive:'Your base. Lose it and you are out.',throne:'Unlocks your leader.',g:'Unlocks advanced units and upgrades.',u:'Defence tower that fires on enemies.',o:'Extra drop-off point for harvesters.',wall:'Blocks enemy movement.',frost:'Tower that slows enemies.',mortar:'Lobs heavy shells at long range.',flak:'Fast anti-air tower.'};
+const ABOUT_={H:'Unarmed. Heals the most hurt friend nearby and follows wounded units.',hive:'Your base. Lose it and you are out.',throne:'Unlocks your leader.',g:'Unlocks advanced units and upgrades.',u:'Defence tower that fires on enemies.',o:'Extra drop-off point for harvesters.',wall:'Blocks enemy movement.',frost:'Tower that slows enemies.',mortar:'Lobs heavy shells at long range.',flak:'Fast anti-air tower.'};
 const BUILD_={hive:['Nexus','Hive','Foundry'],throne:['Sanctum','Brood throne','Gene vault'],g:['Forge','Spawning pit','Assembly womb'],u:['Watchtower','Thorn stalk','Watchtower'],o:['Outpost','Burrow','Outpost'],wall:['Wall','Carapace wall','Sinew barrier'],frost:['Frost tower','Web tendril','Cryo node'],mortar:['Mortar','Spore lobber','Mortar'],flak:['Flak tower','Needle polyp','Flak tower']};
 function sell(e){if(!E.includes(e)||e.own||e.type=='hive'&&!e.pad)return;const full=e.pad?SF_PAD.COST:costOf(e.type),n=Math.round(e.bt>0?full:full/2);money+=n;
  /* anything still queued comes back in full */
@@ -5078,7 +5087,9 @@ body #dock #bar.four button.th[data-a]{background-size:30px 30px!important;paddi
 @media (orientation:landscape){body #dock #bar button.th[data-a],body #bar button.th[data-a]{background-size:28px 28px!important;padding-left:30px!important}}
 #sfSel{position:fixed;z-index:4;display:flex;gap:4px;justify-content:center;align-items:flex-end;flex-wrap:wrap-reverse;pointer-events:none}
 #sfSel[hidden]{display:none}
-#sfSel section{display:flex;gap:2px;align-items:center;margin:0}
+#sfSel section{display:flex;gap:2px;align-items:center;margin:0;position:relative}
+body #sfSel button.ab{position:absolute;left:-3px;bottom:13px;width:30px!important;height:30px!important;min-height:0!important;border-radius:50%!important;border:2px solid currentColor!important;background:#120a0cf5!important;box-shadow:0 0 8px currentColor!important;z-index:2}
+#sfSel .ab em{position:absolute;inset:2px;display:block}#sfSel .ab i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 13px system-ui;font-style:normal;color:#fff;text-shadow:0 0 4px #000}#sfSel .ab.off em{opacity:.25}
 #sfSel div{position:relative;width:52px;height:62px;border:1px solid #ffc24a;border-radius:7px;background:#140c0ef0;box-shadow:0 0 7px #ffc24a99;overflow:hidden}
 #sfSel div{pointer-events:auto;cursor:pointer;touch-action:manipulation}#sfSel div:active{transform:scale(.92);border-color:#fff}
 #sfSel img{display:block;width:50px;height:48px;object-fit:cover}#sfSel b{position:absolute;right:0;top:0;min-width:17px;padding:0 3px;border-radius:0 0 0 7px;background:#ffc24a;color:#170d08;font:bold 12px/16px system-ui;text-align:center}
@@ -5107,7 +5118,8 @@ function cards(){const by=new Map();
    /* tap the picture to jump to that unit; tap again to step through the others of its kind */
    d.onclick=ev=>{ev.stopPropagation();const list=sel.filter(e=>e.type==t&&e.own==0&&e.hp>0);if(!list.length)return;const e=list[((host.at||(host.at={}))[t]=((host.at[t]??-1)+1))%list.length];cam.x=e.x;cam.y=e.y;clamp();if(sel.length>list.length){sel=list;menu();host.h='';cards()}};
    const x_=document.createElement('button');x_.textContent='✕';x_.setAttribute('aria-label','Deselect '+b_name({type:t,own:0}));x_.onclick=ev=>{ev.stopPropagation();sel=sel.filter(e=>e.type!=t);menu();host.h='';cards()};
-   g.appendChild(d);g.appendChild(x_);host.appendChild(g)}}
+   g.appendChild(d);g.appendChild(x_);if(PW[t]){const a=document.createElement('button'),ic=document.createElement('em'),n_=document.createElement('i');a.className='ab';a.dataset.t=t;ic.innerHTML=pwIcon({type:t,own:0},0);a.appendChild(ic);a.appendChild(n_);a.setAttribute('aria-label',pwName({type:t,own:0},0));a.style.color=pwTint({own:0});a.onclick=ev=>{ev.stopPropagation();cardUse(t)};g.appendChild(a)}host.appendChild(g)}}
+ for(const a of host.querySelectorAll('.ab')){const us=sel.filter(u=>u.type==a.dataset.t&&u.own==0&&u.hp>0),w=us.length?Math.min(...us.map(u=>pwWait(u,0))):0,t=w>0?String(Math.ceil(w)):'';const n_=a.lastChild;if(n_.textContent!==t){n_.textContent=t;a.classList.toggle('off',!!t)}}
  place_()}
 function buttons(){const bar=$('bar');if(!bar)return;const f=facOf(0);
  for(const b of bar.children){const a=b.dataset.a;if(!a||UPG[a])continue;const t=a=='g'?'gate':a=='u'?'spire':a,k=f+'|'+t;if(b.pk===k)continue;const u=get(t,f);if(u){b.style.setProperty('--pic','url('+u+')');b.classList.add('th');b.pk=k}}}
@@ -5981,6 +5993,9 @@ const PW_KIND={ /* what each power does, shown when it unlocks or is used */
  zone:'leaves a damaging field that slows',stun:'stuns enemies',pull:'drags enemies together',push:'throws enemies back',drain:'damages enemies and heals you'};
 /* each row: [Warhost name, Brood name, Graft name, kind, settings]. m = damage in seconds of the unit's normal fire, r = radius, d = seconds */
 const PW={
+H:[['Triage burst','Brood surge','Nanite flush','heal',{h:.3,r:110}],['Stim shot','Adrenal milk','Booster mist','haste',{d:6,r:90}],['Miracle kit','Life bloom','Full restore','heal',{h:.7,r:160}]],
+h:[['Hustle','Scuttle','Overdrive','haste',{d:6,r:0}],['Take cover','Burrow hide','Brace frame','guard',{d:6,r:0}],['Patch up','Regrow','Self repair','heal',{h:.5,r:20}]],
+p:[['Hustle','Scuttle','Overdrive','haste',{d:6,r:0}],['Take cover','Burrow hide','Brace frame','guard',{d:6,r:0}],['Patch up','Regrow','Self repair','heal',{h:.5,r:20}]],
 t:[['Frag charge','Acid pop','Bile charge','shell',{m:3,r:45}],['Double time','Scurry','Overclock legs','haste',{d:6,r:70}],['Hold the line','Swarm instinct','Adrenal graft','rage',{d:6,r:90}]],
 s:[['Suppressing fire','Spine barrage','Rivet storm','volley',{m:4,r:60,n:8}],['Brace plate','Chitin lock','Scar armour','guard',{d:6,r:0}],['Breach shell','Gut burst','Piston slam','shell',{m:6,r:75}]],
 m:[['Smoke round','Spore cloud','Toxin canister','zone',{m:3,r:70,d:5}],['Concussion shell','Stun sac','Shock charge','stun',{m:1.5,r:70,d:2,at:1}],['Fire mission','Egg barrage','Meat mortar','volley',{m:8,r:95,n:10}]],
@@ -6355,4 +6370,65 @@ const bk_tap=(t,p)=>{if(place)return false;const b=bk_at(t,p);
 {const old=draw;draw=function(){old.apply(this,arguments);if(bk_pick){if(!running||over)bk_shut();else bk_paint()}}}
 {const old=reset;reset=function(){bk_list=null;bk_shut();return old.apply(this,arguments)}}
 window.SF_BUNK={list:bk_all,tap:bk_tap,units:bk_units,order:bk_order,leave:bk_leave}}
+/* ---------- veterancy, army size, field medics, passive levels and unit card abilities ---------- */
+const POP={h:2,p:2,t:2,H:2,s:4,m:5,w:4,x:3,f:3,j:3,r:4,i:7,v:5,z:8,q:5,c:8,k:15,l:15,n:15};
+const POP_MAX=100;
+const popUsed=s=>E.reduce((n,e)=>n+(e.own==s?(e.hp>0&&e.sp?POP[e.type]||0:0)+(e.q?e.q.reduce((m,k)=>m+(POP[k]||0)*(brood(s)&&k=='t'?2:1),0):0):0),0);
+{
+const vt_at=[0,60,150,300],vt_name=['','Veteran','Elite','Legend'];
+const vt_rank=u=>(u.age||0)>=vt_at[3]?3:u.age>=vt_at[2]?2:u.age>=vt_at[1]?1:0;
+const vt_lvl=()=>window.SF_XP?SF_XP.state.lvl:1;
+// army size limit
+{const old=order;order=function(s,t,at){const add=(POP[t]||0)*(brood(s)&&t=='t'?2:1);if(add&&popUsed(s)+add>POP_MAX)return 'Army is at its limit ('+POP_MAX+')';return old.apply(this,arguments)}}
+// survival, veterancy and passive levels both change how hard a hit lands
+{const old=hurt;hurt=function(tg,n,by){
+ if(by&&by.vet)n*=1+.1*by.vet;if(tg&&tg.vet)n*=1-.08*tg.vet;
+ const L=vt_lvl();if(tg&&tg.own===0&&L>=3)n*=.9;if(by&&by.own===0&&L>=9)n*=1.12;
+ return old.call(this,tg,n,by)}}
+{const old=step;step=function(dt){const c0=clock;old.apply(this,arguments);const d=clock-c0;if(!(d>0))return;
+ const L=vt_lvl();if(mode!='tut'){if(L>=7)money+=3*d;if(L>=10&&window.SF_XP){const cd=SF_XP.state.cd;for(let i=0;i<cd.length;i++)cd[i]=Math.max(0,cd[i]-d/3)}}
+ for(const e of E){if(!e.sp||e.own==9||!(e.hp>0))continue;
+  e.age=(e.age||0)+d;const r=vt_rank(e);if(r>(e.vet||0)){e.vet=r;e.max*=1.08;e.hp=Math.min(e.max,e.hp*1.08+e.max*.1);if(e.own===0&&e.dmg&&(r==3||e.type=='c'))say((unitName(e.type,0)||NAMES[e.type])+' is now '+vt_name[r])}
+  if(e.vet==3)e.hp=Math.min(e.max,e.hp+e.max*.01*d);if(e.own===0&&L>=5)e.hp=Math.min(e.max,e.hp+e.max*.008*d)}
+ // medics: mend the worst hurt friend in reach, or walk over to one
+ for(const m of E){if(m.type!='H'||!(m.hp>0)||m.pStun>clock)continue;let near=null,far=null,a=1,b=1,dn=0;
+  for(const u of E){if(u===m||!u.sp||!(u.hp>0)||u.own==9||foeOf(m.own,u.own))continue;const k=u.hp/u.max;if(k>.995)continue;const q=dist(m,u);
+   if(q<130+u.r){if(k<a){a=k;near=u}}else if(q<300&&k<b){b=k;far=u;dn=q}}
+  m.beam=near;if(near){near.hp=Math.min(near.max,near.hp+(D.H.heal+4*(m.vet||0))*d);m.a=Math.atan2(near.y-m.y,near.x-m.x);if(m.seekH){m.dest=null;m.seekH=false}}
+  else if(far&&!m.dest&&m.inside==null){m.dest={x:far.x,y:far.y};m.path=null;m.seekH=true}}}}
+{const old=march;march=function(list,p){for(const u of list)u.seekH=false;return old(list,p)}}
+// rank chevrons and healing beams
+{const old=overlayExtras;overlayExtras=function(){old.apply(this,arguments);const v=view();x.save();
+ for(const e of E){if(!e.sp||!(e.hp>0)||e.inside!=null||(headIn&&e===pov))continue;const b=e.type=='H'&&e.beam&&e.beam.hp>0?e.beam:null;if(!e.vet&&!b)continue;if(foeOf(0,e.own)&&!visAt(e))continue;
+  if(b){const p=proj(e.x,22,e.y),q=proj(b.x,16,b.y);if(p.x>-900&&q.x>-900){x.strokeStyle=facOf(e.own)==1?'#b8ff6a':facOf(e.own)==2?'#4affe0':'#ffe9a0';x.globalAlpha=.55+.35*Math.sin(clock*9);x.lineWidth=2.5;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q.x,q.y);x.stroke();x.fillStyle=x.strokeStyle;x.fillRect(q.x-1.5,q.y-7,3,14);x.fillRect(q.x-7,q.y-1.5,14,3);x.globalAlpha=1}}
+  if(e.vet){const p=proj(e.x,alt(e)+(e.r>20?64:38),e.y);if(p.x<-20||p.y<-20||p.x>v.w+20||p.y>v.h+20)continue;x.strokeStyle=e.vet==3?'#ffd24a':e.vet==2?'#e8f0ff':'#e0a060';x.lineWidth=2;
+   for(let i=0;i<e.vet;i++){const y=p.y-i*4;x.beginPath();x.moveTo(p.x-5,y);x.lineTo(p.x,y-3.5);x.lineTo(p.x+5,y);x.stroke()}}}
+ x.restore()}}
+// the medic is the faction's trooper carrying its healing kit
+{const old=build;build=function(e){if(e.type!='H')return old.apply(this,arguments);const g=old.call(this,Object.assign({},e,{type:'t',r:e.r}));
+ try{const f=Math.max(0,facOf(e.own)),b=g.body||g,white=mat(0xe8e2d2,.1,.6),dark=mat(0x1c1416,.3,.6),glow=mat([0x7dffa0,0xc4ff4a,0x3affe0][f],0,.3,1);
+  if(f==0){M(b,'box',white,-7,20,0,7,13,11);M(b,'box',glow,-11,21,0,1.6,9,3);M(b,'box',glow,-11,21,0,1.6,3,9);M(b,'ball',white,0,31,0,5.5,3,5.5);rod(b,new V(3,8,9),new V(3,36,9),1.1,dark);M(b,'ball',glow,3,39,9,3.6);M(b,'box',white,3,34,9,6,1.4,1.4)}
+  else if(f==1){M(b,'ball',glow,-8,18,0,8,9,8);M(b,'ball',glow,-6,27,5,4.5);M(b,'ball',glow,-6,27,-5,4.5);for(const s of[-1,1]){rod(b,new V(-4,20,s*5),new V(2,34,s*10),1.4,dark);M(b,'ball',glow,2,34,s*10,2.6)}}
+  else{for(const s of[-1,1]){M(b,'cyl',white,-8,20,s*5,4,13,4);M(b,'cyl',glow,-8,20,s*5,3,11,3);rod(b,new V(-8,27,s*5),new V(4,30,s*9),1,dark);M(b,'ball',glow,5,30,s*9,2.4)}M(b,'box',white,-7,31,0,5,2,16)}}catch(err){console.warn('medic art',err)}
+ return g}}
+// ---- the army size chip on the top bar
+const pc=document.createElement('div');pc.id='popChip';pc.hidden=true;pc.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><g fill="currentColor"><circle cx="12" cy="6" r="3.6"/><path d="M5.5 21v-5.5a6.5 6.5 0 0 1 13 0V21z"/><circle cx="4" cy="10" r="2.4"/><circle cx="20" cy="10" r="2.4"/><path d="M0 20v-3.5a4 4 0 0 1 4.6-4L4 21zM24 20v-3.5a4 4 0 0 0-4.6-4L20 21z"/></g></svg><b></b>';document.body.appendChild(pc);
+const css=document.createElement('style');css.textContent='#popChip{position:fixed;z-index:4;display:flex;align-items:center;gap:4px;height:30px;padding:0 7px;border:1.5px solid #ffc24a;border-radius:8px;background:#0d090ae8;color:#ffd98a;font:700 13px system-ui;pointer-events:none;white-space:nowrap}#popChip b{color:#fff}#popChip.full{border-color:#ff5a4a;color:#ff8a7a}#popChip[hidden],body:is(.inmenu,.viewing,.pov) #popChip,body:has(#start:not([hidden])) #popChip{display:none!important}';document.head.appendChild(css);
+{const old=draw;draw=function(){old.apply(this,arguments);const show=running&&!over;pc.hidden=!show;if(!show)return;
+ const n=popUsed(0),t=n+'/'+POP_MAX,b=pc.lastChild;if(b.textContent!==t){b.textContent=t;pc.classList.toggle('full',n>=POP_MAX-3)}
+ const box=id=>{const e=$(id);if(!e||e.hidden)return null;const r=e.getBoundingClientRect();return r.width&&r.height?r:null};
+ let left,top;const st=box('stat'),menuB=box('toTitle')||box('menuBtn'),cp=box('crownPill');
+ if(innerWidth>innerHeight&&st){const after=cp&&cp.top<st.bottom?cp:st;left=after.right+6;top=st.top+Math.max(0,(st.height-30)/2)}else{const row=[...document.querySelectorAll('#top button')].map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height&&r.top<50).sort((p,q)=>p.left-q.left);
+  let gap=0;left=8;top=8;for(let i=1;i<row.length;i++){const g=row[i].left-row[i-1].right;if(g>gap){gap=g;left=row[i-1].right+Math.max(4,(g-84)/2);top=row[i-1].top+(row[i-1].height-30)/2}}}
+ const L=Math.round(left)+'px',T=Math.round(top)+'px';if(pc.style.left!==L)pc.style.left=L;if(pc.style.top!==T)pc.style.top=T}}
+}
+/* one ability per unit, used from the overhead view by the button on its card */
+const cardAim=(u,kind,o)=>{if(['blast','heal','guard','rage','haste','push','drain'].includes(kind)||kind=='stun'&&!o.at)return{x:u.x,y:u.y};
+ const reach=Math.max(u.rng||0,60)+170;let best=null,bd=reach;for(const e of E){if(!(e.hp>0)||e.type=='bug'||!foeOf(u.own,e.own)||!visAt(e))continue;const d=dist(u,e);if(d<bd){bd=d;best=e}}
+ if(!best)return null;if(kind=='dash'&&o.len<0)return{x:best.x,y:best.y};return{x:best.x,y:best.y}};
+function cardUse(type){if(!running||paused||over)return;const list=sel.filter(u=>u.own==0&&u.type==type&&u.hp>0&&PW[type]);if(!list.length)return;
+ const [, , ,kind,o]=PW[type][0],name=pwName(list[0],0);let used=0,waiting=1e9,none=false;
+ for(const u of list){if(u.pStun>clock)continue;const w=pwWait(u,0);if(w>0){waiting=Math.min(waiting,w);continue}const at=cardAim(u,kind,o);if(!at){none=true;continue}
+  u.a=at.x==u.x&&at.y==u.y?u.a:Math.atan2(at.y-u.y,at.x-u.x);pwUse(u,0,at,1,2);used++}
+ say(used?name+': '+PW_KIND[kind]:none?name+': no enemy in reach':waiting<1e9?name+' ready in '+Math.ceil(waiting)+'s':name+' is not ready')}
 </script></body></html>
