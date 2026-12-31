@@ -213,8 +213,8 @@ droid:()=>two(35,(a,g)=>{box(a,0,3.4,0,8,6,6,white,.4);box(a,1,3.6,0,8.4,1.4,6.4
 pipes:()=>two(37,(a,g)=>{const pts=[[-14,.5,-6],[-13,7,-5],[-4,7,0],[6,7,0],[13,7,5],[14,.5,7]];a.tube(pts,2.2,2.2,7,rust);a.tube([[-13,3,3],[0,3,5.5],[13,3,2]],1.3,1.3,5,steel);for(const x of[-4,6]){can(a,x,0,0,.9,6,dark);box(a,x,7,0,1.4,5.6,5.6,steel)}can(a,1,9,0,.6,3,dark);box(a,1,12.2,0,5,.7,.9,amber);box(a,1,12.2,0,.9,.7,5,amber);box(g,6,10.2,0,1.6,.8,1.6,cyan)}),
 lamp:()=>two(39,(a,g)=>{can(a,0,0,0,3,1.6,dark);a.tube([[0,1,0],[0,15,0]],1,.7,5,steel);can(g,0,15,0,1.6,3.4,cyan);can(a,0,18.4,0,2.4,.9,dark);for(let j=0;j<10;j++){const u=j/10*TAU,v=(j+1)/10*TAU;g.tri([0,.4,0],[Math.cos(v)*6,.4,Math.sin(v)*6],[Math.cos(u)*6,.4,Math.sin(u)*6],sh(cyan,.16))}})
 }})();
-const CAMP=typeof location!='undefined'&&location.hash=='#camp';
-const MAP=(()=>{try{const h=(location.hash||'').slice(1);if(h=='camp')return 'jungle';if(/^(ashen|station|jungle)$/.test(h))return h;const k=localStorage.getItem('sf_map');return /^(station|jungle)$/.test(k)?k:'ashen'}catch(e){return 'ashen'}})();
+const CAMP=typeof location!='undefined'&&location.hash=='#camp',CAMP2=typeof location!='undefined'&&location.hash=='#camp2';
+const MAP=(()=>{try{const h=(location.hash||'').slice(1);if(h=='camp')return 'jungle';if(h=='camp2')return 'ashen';if(/^(ashen|station|jungle)$/.test(h))return h;const k=localStorage.getItem('sf_map');return /^(station|jungle)$/.test(k)?k:'ashen'}catch(e){return 'ashen'}})();
 const STATION=MAP=='station',JUNGLE=MAP=='jungle',ASHEN=MAP=='ashen';
 const jungleLow=[];
 const CORE={ashen:{warn:'The volcano rumbles: eruption in 12s',go:'The volcano is erupting! Avoid the red circles',hud:'Eruption',title:'The mountain wakes',sub:'Stay out of the red circles',col:'#ff7a50',banner:'#ff8a30',mark:'#ff3a20',pool:0xff4a0a,poolOp:.75,add:0,bomb:0xffa040,halo:0xff5a14,top:160,mini:'#ff5a14',mini2:'#ffc050'},
@@ -531,6 +531,12 @@ const mine=CONES.filter((c,i)=>i%4==0);for(let k=0,n=0;k<mine.length&&n<3;k++){c
 for(let t=0,n=0;t<600&&n<2;t++){const x=80+rn()*(W/2-160),y=80+rn()*(H/2-240),r=40+rn()*26;if(free(x,y,r+4)&&made.every(f=>{const e=f.at||f.pts[f.pts.length-1];return Math.hypot(e[0]-x,e[1]-y)>r+f.pr+90})){made.push({pts:[],pr:r,at:[x,y]});n++}}
 for(const f of made)for(const [fx,fy] of[[0,0],[1,0],[0,1],[1,1]]){const m=([x,y])=>[fx?W-x:x,fy?H-y:y],pts=f.pts.map(m),end=m(f.at||f.pts[f.pts.length-1]);
   if(pts.length){FLOWS.push(pts);for(const [x,y] of pts)LAVA.push([x,y,15])}LPOOLS.push([end[0],end[1],f.pr]);LAVA.push([end[0],end[1],f.pr*.9])}}
+/* mission 2's road from the home hive to the volcano, kept clear of rock and ruin */
+const ROAD=[[640,3150],[900,2900],[1220,3200],[1760,3300],[2350,3120],[2850,2720],[2560,2260],[2040,2430],[1900,2080]];
+const nearRoad=(x,y)=>{let d=1e9;for(let i=1;i<ROAD.length;i++){const [ax,ay]=ROAD[i-1],[bx,by]=ROAD[i],u=bx-ax,v=by-ay,k=Math.max(0,Math.min(1,((x-ax)*u+(y-ay)*v)/(u*u+v*v)));d=Math.min(d,Math.hypot(x-ax-u*k,y-ay-v*k))}return d};
+if(CAMP2){const drop_=(l,f)=>{for(let i=l.length-1;i>=0;i--)if(f(l[i]))l.splice(i,1)};
+ for(const l of[LAKES,PITS,ROCKS,CLIFFS,MONOS,CONES])drop_(l,([x,y,r])=>nearRoad(x,y)<r+110);
+ for(const l of[RUINS,CITY])drop_(l,([x,y,w,h])=>nearRoad(x+w/2,y+h/2)<Math.hypot(w,h)/2+100);drop_(VENTS,([x,y])=>nearRoad(x,y)<120)}
 function taken(px,py,r){return LAVA.some(([a,b,q])=>Math.hypot(px-a,py-b)<q+r)||blocked(px,py,r)||BRIDGES.some(b=>Math.abs(px-b)<85+r&&Math.abs(py-H/2)<125+r)||SITES.some(([a,b,q])=>Math.hypot(px-a,py-b)<q+r)}
 const G=35,COLS=Math.ceil(W/G),ROWS=Math.ceil(H/G);
 function blocked(px,py,r=8){const inC=([a,b,q])=>Math.hypot(px-a,py-b)<q+r;
@@ -712,21 +718,21 @@ if(t=='h'){M(b,'ball',paintM,9,y+8,0,5);g.cargo=M(b,'gem',mat(0xffc84a,.2,.2,1),
 if(t=='b'){M(b,'ball',paintM,15,y+8,0,8,7,6);M(b,'ball',mat(0xffee88,0,.3,1),22,y+10,3,1.5);M(b,'ball',mat(0xffee88,0,.3,1),22,y+10,-3,1.5);for(let i=-1;i<2;i++)rod(b,new V(i*8,y+10,0),new V(i*8-6,y+23,0),2,dark)}}
 if(t=='m'){for(const z of[-14,14]){M(b,'box',dark,0,6,z,36,10,7);for(let i=-2;i<3;i++){const w=M(b,'cyl',hull,i*8,6,z,5,9,5);w.rotation.x=Math.PI/2}}M(b,'ball',paintM,0,13,0,21,8,13);M(b,'ball',hull,-3,21,0,11,8,10);gun(0,23,38,3.5);M(b,'ball',lit,-6,29,0,2)}
 if(t=='w'){M(b,'ball',hull,0,0,0,17,5,6);M(b,'ball',lit,9,4,0,4,2.5,3);for(const s of[-1,1]){M(b,'ball',paintM,-5,0,s*14,7,1.5,13).rotation.y=-s*.5;M(b,'ball',dark,-9,0,s*9,6,3.5,3.5);M(b,'ball',lit,-15,0,s*9,2.5)}}
-if(t=='p'){const v=mat(0x9fc4ff,0,.2,1);M(b,'ball',hull,0,8,0,10,6,10);g.spin=M(b,'ring',v,0,8,0,15);g.cargo=M(b,'gem',v,0,18,0,6)}
+if(t=='p'){const v=mat(0x9fc4ff,0,.2,1);M(b,'ball',hull,0,8,0,10,6,10);g.cargo=M(b,'gem',v,0,18,0,6)}
  if(t=='z'){const au=mat(0xffc04a,.9,.25);for(const z of[-14,14])leg(0,z,30,8,z*.5);M(b,'ball',hull,0,36,0,17,15,19);M(b,'ball',paintM,5,42,0,14,11,14);M(b,'ball',au,4,56,0,7);M(b,'ball',lit,10,57,0,2.5);for(const z of[-22,22]){M(b,'ball',au,0,47,z,10,8,9);gun(z,34,34,4.5);rod(b,new V(0,50,z),new V(-9,72,z*1.2),3,au)}}
- if(t=='q'){const v=mat(0xd9a0ff,0,.2,1);M(b,'cyl',paintM,0,20,0,13,28,13);M(b,'ball',hull,0,39,0,8);M(b,'ball',lit,6,40,0,2.5);g.spin=M(b,'ring',v,0,50,0,13);for(const z of[-16,16])M(b,'gem',v,0,30,z,4,9,4);const aura=M(b,'ring',v,0,2,0,40);aura.rotation.x=Math.PI/2;aura.scale.z=4;aura.castShadow=false}
+ if(t=='q'){const v=mat(0xd9a0ff,0,.2,1);M(b,'cyl',paintM,0,20,0,13,28,13);M(b,'ball',hull,0,39,0,8);M(b,'ball',lit,6,40,0,2.5);for(const z of[-16,16])M(b,'gem',v,0,30,z,4,9,4);const aura=M(b,'ring',v,0,2,0,40);aura.rotation.x=Math.PI/2;aura.scale.z=4;aura.castShadow=false}
 if(t=='k'){for(const [a,d] of[[1,1],[1,-1],[-1,1],[-1,-1]])leg(a*16,d*16,62,a*24,d*26);M(b,'ball',hull,0,70,0,30,18,24);M(b,'ball',paintM,-4,84,0,22,14,18);M(b,'ball',lit,29,70,0,6);gun(0,95,62,7);for(const z of[-18,18]){gun(z,64,42,3.5);M(b,'ball',lit,-14,92,z,4)}}
-if(t=='l'){M(b,'ball',hull,0,0,0,52,13,17);M(b,'ball',paintM,-8,9,0,30,10,12);M(b,'ball',lit,44,4,0,6,4,7);for(const z of[-1,1]){M(b,'ball',paintM,-10,-2,z*30,16,3,26).rotation.y=-z*.45;M(b,'ball',dark,-20,-2,z*46,18,7,7);M(b,'ball',lit,-37,-2,z*46,5);for(let i=-1;i<2;i++)M(b,'ball',lit,i*18,-11,z*7,3)}g.spin=M(b,'ring',lit,-6,22,0,16)}
+if(t=='l'){M(b,'ball',hull,0,0,0,52,13,17);M(b,'ball',paintM,-8,9,0,30,10,12);M(b,'ball',lit,44,4,0,6,4,7);for(const z of[-1,1]){M(b,'ball',paintM,-10,-2,z*30,16,3,26).rotation.y=-z*.45;M(b,'ball',dark,-20,-2,z*46,18,7,7);M(b,'ball',lit,-37,-2,z*46,5);for(let i=-1;i<2;i++)M(b,'ball',lit,i*18,-11,z*7,3)}}
 if(t=='n'){const bone=mat(0xd8c7a8,.1,.6),eye=mat(0xff4020,0,.3,1);for(const [a,d] of[[1,1],[1,-1],[-1,1],[-1,-1]])leg(a*18,d*16,24,a*20,d*22);M(b,'ball',paintM,-6,32,0,32,22,25);M(b,'ball',paintM,28,30,0,18,15,17);M(b,'ball',eye,43,32,0,4,6,10);for(const z of[-1,1]){rod(b,new V(32,22,z*13),new V(58,12,z*5),4,bone);M(b,'ball',eye,40,40,z*8,2.5)}for(let i=0;i<5;i++)rod(b,new V(14-i*11,46,0),new V(4-i*11,70-i*3,0),4,bone)}
 if(t=='o'){M(b,'cyl',dark,0,7,0,r*1.2,14,r*1.2);M(b,'box',hull,0,22,0,30,18,26);M(b,'ball',paintM,0,33,0,13,9,11);rod(b,new V(14,20,12),new V(14,66,12),2,dark);M(b,'ball',lit,14,68,12,4)}
 if(t=='r'){const bone=mat(0xbdb3a0,.1,.6);for(const z of[-4,4])leg(0,z,14,3,z);M(b,'ball',bone,0,21,0,7,10,8);M(b,'ball',bone,3,34,0,5);M(b,'ball',lit,7,35,0,1.6);for(const z of[-9,9]){rod(b,new V(0,26,z),new V(14,14,z*1.3),2,bone);rod(b,new V(14,14,z*1.3),new V(28,24,z*1.3),1.2,hull)}}
 if(t=='i'){for(const z of[-11,11])leg(0,z,26,7,z*.6);M(b,'box',hull,0,35,0,30,22,30);M(b,'box',paintM,3,49,0,18,9,18);M(b,'ball',lit,16,38,0,4);for(const z of[-19,19]){M(b,'box',dark,4,38,z,16,14,9);gun(z,38,38,4)}}
-if(t=='v'){M(b,'gem',hull,0,0,0,10,16,10);M(b,'ball',lit,6,4,0,4);g.spin=M(b,'ring',lit,0,0,0,20);for(const z of[-18,18])M(b,'gem',paintM,-4,4,z,4,13,4)}
+if(t=='v'){M(b,'gem',hull,0,0,0,10,16,10);M(b,'ball',lit,6,4,0,4);for(const z of[-18,18])M(b,'gem',paintM,-4,4,z,4,13,4)}
 if(t=='a'){for(const [u,v] of[[1,1],[1,-1],[-1,1],[-1,-1]])leg(u*3,v*3,8,u*8,v*10);M(b,'ball',paintM,0,11,0,9,5,6);M(b,'ball',mat(0xffee88,0,.3,1),8,12,0,2)}
 if(t=='d'){const bone=mat(0xbdb3a0,.1,.6);for(const [u,v] of[[1,1],[1,-1],[-1,1],[-1,-1]])leg(u*18,v*16,28,u*18,v*22);M(b,'ball',paintM,-4,40,0,32,24,25);M(b,'ball',dark,27,36,0,17,14,15);M(b,'ball',mat(0xffee88,0,.3,1),42,40,7,3);M(b,'ball',mat(0xffee88,0,.3,1),42,40,-7,3);for(let i=-2;i<3;i++)rod(b,new V(i*11,58,0),new V(i*11-9,84-Math.abs(i)*5,0),4.5,bone);for(const z of[-12,12])rod(b,new V(36,28,z),new V(62,42,z*1.4),4,bone)}
 if(t=='y'){const bone=mat(0xbdb3a0,.1,.6);M(b,'rock',mat(0x3a1a16,.2,.8),0,r*.2,0,r,r*.55,r);M(b,'ball',dark,0,r*.6,0,r*.4,r*.2,r*.4);for(let i=0;i<7;i++){const a=i*.9;rod(b,new V(Math.cos(a)*r*.8,4,Math.sin(a)*r*.8),new V(Math.cos(a)*r*.45,r*1.3,Math.sin(a)*r*.45),3,bone);M(b,'ball',mat(0xffc766,0,.4,1),Math.cos(a+.4)*r*.6,r*.45,Math.sin(a+.4)*r*.6,r*.14,r*.2,r*.14)}}
 if(t=='hive'){M(b,'cyl',dark,0,8,0,r*1.15,16,r*1.15);M(b,'ball',mat(0x2e332e,.6,.6),0,14,0,r,r*.6,r);M(b,'ball',lit,0,48,0,11);M(b,'ring',lit,0,26,0,r*.95).rotation.x=Math.PI/2;for(let i=0;i<6;i++){const a=i*1.047,u=Math.cos(a)*r,v=Math.sin(a)*r;rod(b,new V(u*1.25,0,v*1.25),new V(u*.8,54,v*.8),5,paintM);M(b,'ball',lit,u*.8,55,v*.8,3)}}
-if(t=='gate'){M(b,'cyl',dark,0,5,0,r*1.2,10,r*1.2);const q=M(b,'ring',paintM,0,r+8,0,r);g.spin=M(b,'ring',lit,0,r+8,0,r*.65);for(const s of[-r,r])rod(b,new V(s,0,0),new V(s,r+8,0),5,hull)}
+if(t=='gate'){M(b,'cyl',dark,0,5,0,r*1.2,10,r*1.2);const q=M(b,'ring',paintM,0,r+8,0,r);for(const s of[-r,r])rod(b,new V(s,0,0),new V(s,r+8,0),5,hull)}
 if('EFG'.includes(t)){const skin=mat(t=='E'?0x5a1f4a:t=='F'?0x3b4a24:0x4a1a14,.3,.6),eye=mat(0xffd040,0,.3,1),bone=mat(0xbdb3a0,.1,.6);M(b,'ball',skin,0,0,0,r*1.1,r*.6,r*.6);M(b,'ball',skin,r,r*.15,0,r*.5,r*.4,r*.4);M(b,'ball',eye,r*1.4,r*.25,r*.2,r*.12);M(b,'ball',eye,r*1.4,r*.25,-r*.2,r*.12);for(const z of[-1,1]){rod(b,new V(0,0,z*r*.4),new V(-r*.3,r*.9,z*r*1.9),r*.1,bone);rod(b,new V(-r*.3,r*.9,z*r*1.9),new V(-r*1.2,r*.2,z*r*2.3),r*.07,bone);M(b,'box',skin,-r*.5,r*.45,z*r*1.1,r*.9,r*.08,r*1.3).rotation.x=-z*.45}rod(b,new V(-r,0,0),new V(-r*2.2,-r*.3,0),r*.14,skin)}
 if('ZYX'.includes(t)){const metal=mat(0x2c3036,.9,.3),core=mat(t=='Z'?0xff3020:t=='Y'?0x9dff3a:0x40d0ff,0,.3,1);M(b,'cyl',metal,0,6,0,r*1.3,12,r*1.3);for(let i=0;i<3;i++){const a=i*2.09;rod(b,new V(Math.cos(a)*r*1.4,2,Math.sin(a)*r*1.4),new V(0,30,0),3,metal)}
  if(t=='Z'){g.spin=M(b,'gem',core,0,42,0,9,9,9);rod(b,new V(0,34,0),new V(r*1.5,34,0),3,metal)}
@@ -1366,7 +1372,7 @@ else if(t=='l'){skull(b,44,8,0,6);for(let i=0;i<5;i++)for(const s of[-1,1])spike
   drum(b,plate,-22,-3,s*30,7.4,30,'x');hoop(b,steel,-6,-3,s*30,7,'x');drum(b,under,-40,-3,s*30,6,7,'x');orb(b,hot,-46,-3,s*30,7,4.4,4.4);
   for(const x0 of[-6,16]){orb(b,under,x0,-10,s*9,4.6,3,4.6);drum(b,steel,x0+7,-11,s*9,1.2,11,'x')}
   const f=wing(b,team,[[6,0],[-8,0],[-18,s*18],[-11,s*18]],1.6,-32,10,s*6);f.rotation.x=-s*.95;orb(b,lit,-24,-2,s*51,1.8)}
- g.spin=M(b,'ring',lit,-10,23,0,13);drum(b,steel,-10,18,0,2,9)}
+ drum(b,steel,-10,18,0,2,9)}
 else if(t=='h'){for(const [a,d] of[[1,1],[1,-1],[-1,1],[-1,-1]])mech(a*8,d*7,13,a*6,d*8,2.4);
  box(b,plate,0,14,0,24,6,15);box(b,armor,9,21,0,11,10,13);box(b,mat(0x274a66,.8,.15),14.6,22.4,0,1,4.6,10);box(b,team,9,26.8,0,12,2,14);for(const z of[-6,6])orb(b,hot,15,17.6,z,1.2);
  box(b,team,-7,19,0,14,2,15);for(const s of[-1,1]){box(b,armor,-7,23,s*7.6,14,8,1.6);rivets(-12,26,s*8.6,3.4,4,.7)}box(b,armor,-14,23,0,1.6,8,15);box(b,armor,0,23,0,1.6,8,15);
@@ -1395,13 +1401,13 @@ else if(t=='q'){const gl=mat(0xd9a0ff,0,.2,1),robe=mat(0x4a345e,.1,.8);
  for(const s of[-1,1]){dome(b,armor,0,32,s*7,5,3.6,4.6).rotation.x=s*.45;spike(b,v(-1,34,s*8),v(-4,43,s*12),1.4,bone);const el=v(3,24,s*9),hand=v(10,25,s*8);limb(b,v(0,31,s*7),el,2,robe);limb(b,el,hand,1.6,robe);box(b,bone,hand.x,hand.y,hand.z,2.4,2,2)}
  dome(b,robe,-.4,35.6,0,6,7,5.8);box(b,under,2.6,36,0,3.6,5,6);for(const s of[-1,1])orb(b,gl,4.6,36.6,s*1.4,.7);
  limb(b,v(11,1,8),v(10,48,8),.7,bone);M(b,'gem',gl,10,53,8,3.6,6,3.6);hoop(b,steel,10,53,8,5,'x');for(const s of[-1,1])spike(b,v(10,48,8+s),v(10,57,8+s*5),.9,bone);
- g.spin=M(b,'ring',gl,0,46,0,12);for(const z of[-17,17])M(b,'gem',gl,-3,30,z,3,7,3);const aura=M(b,'ring',gl,0,2,0,40);aura.rotation.x=Math.PI/2;aura.scale.z=4;aura.castShadow=false}
+ for(const z of[-17,17])M(b,'gem',gl,-3,30,z,3,7,3);const aura=M(b,'ring',gl,0,2,0,40);aura.rotation.x=Math.PI/2;aura.scale.z=4;aura.castShadow=false}
 else if(t=='v'){M(b,'gem',plate,0,0,0,9,15,9);orb(b,armor,0,2,0,8,7,8);box(b,team,0,9,0,9,3,9);orb(b,under,6.4,3,0,3.6);orb(b,lit,8.8,3,0,2.4);hoop(b,steel,7.4,3,0,3.8,'x');
  for(let i=0;i<4;i++){const a=i*1.571+.785,p=v(Math.cos(a)*14,1,Math.sin(a)*14);limb(b,v(0,0,0),p,1,under);orb(b,armor,p.x,p.y,p.z,3.2,4.6,3.2);spike(b,v(p.x,-3,p.z),v(p.x*1.15,-14,p.z*1.15),1.6,steel);orb(b,hot,p.x,5.4,p.z,1.2)}
- spike(b,v(0,-9,0),v(0,-22,0),3,steel);g.spin=M(b,'ring',lit,0,0,0,21)}
+ spike(b,v(0,-9,0),v(0,-22,0),3,steel)}
 else if(t=='p'){const gl=mat(0x9fc4ff,0,.2,1);orb(b,armor,0,10,0,12,4.6,12);dome(b,plate,0,12,0,8,6,8);orb(b,under,0,7,0,8,3,8);hoop(b,steel,0,10,0,11.6,'y');
  for(let i=0;i<8;i++){const a=i*.785;orb(b,lit,Math.cos(a)*11.6,10,Math.sin(a)*11.6,.9)}for(let i=0;i<3;i++){const a=i*2.09,p=v(Math.cos(a)*10,3,Math.sin(a)*10);limb(b,v(Math.cos(a)*6,8,Math.sin(a)*6),p,1.1,under);for(const s of[-1,1])spike(b,p,v(p.x+Math.cos(a+s*.5)*4,0,p.z+Math.sin(a+s*.5)*4),.7,steel)}
- orb(b,gl,10,12,0,1.8);g.spin=M(b,'ring',gl,0,8,0,16);g.cargo=M(b,'gem',gl,0,21,0,6)}
+ orb(b,gl,10,12,0,1.8);g.cargo=M(b,'gem',gl,0,21,0,6)}
 const tro={m:[[22,19,0,3],[-8,32,-9,2]],k:[[33,62,0,6],[-6,97,11,3.4],[-6,97,-11,3.4]],i:[[18,32,0,4],[-4,58,0,3]],h:[[16,27,0,2.4]],z:[[10,42,0,3],[13.5,44,11,2.2],[13.5,44,-11,2.2]],l:[[46,6,0,5],[16,19,0,3]],w:[[15,3.6,0,1.8]]}[t];
 if(tro)for(const [x0,y0,z0,s0] of tro){skull(b,x0,y0,z0,s0);for(const d of[-1,1])spike(b,v(x0-s0*.4,y0+s0*.6,z0+d*s0*.7),v(x0-s0*1.4,y0+s0*2.4,z0+d*s0*2),s0*.34,bone);splat(b,x0+s0*.3,y0-s0*1.9,z0,s0*.8);chain(b,v(x0,y0,z0+s0*1.1),v(x0-s0*3,y0+s0*.4,z0+s0*3),s0,steel)}
 g.body=b;return g}
@@ -2033,7 +2039,7 @@ function tone(){for(const m of Object.values(mats)){if(!m||!m.color||!m.userData
  if(HD&&!(m.emissiveIntensity>.5)){m.color.getHSL(hsl);m.color.setHSL(hsl.h,hsl.s*.72,Math.min(.82,hsl.l*1.08+.012));if(m.metalness!==undefined){m.metalness=Math.min(.4,u.c0.m*.6);m.roughness=Math.max(.5,u.c0.r)}}}}
 
 // ---------- 3D scenery ----------
-const kit=propKit();
+const kit=propKit();window.SF_OBELISK=()=>kit.obelisk();
 // fold a prop made of many parts into one vertex-coloured mesh
 function weld(group){group.updateMatrixWorld(true);const pos=[],nor=[],col=[],p=new V(),n=new V(),nm=new THREE.Matrix3();
  group.traverse(o=>{if(!o.isMesh)return;const geom=o.geometry.index?o.geometry.toNonIndexed():o.geometry,A=geom.attributes.position,N=geom.attributes.normal,c=o.material.color,lift=o.material.emissiveIntensity>.5?2.2:1;nm.getNormalMatrix(o.matrixWorld);
@@ -2189,7 +2195,7 @@ const prior=gfxFrame;gfxFrame=function(dt){prior(dt);try{uGrit.value=HD?1:0;grit
 /* ---------- alien drop ships: every 5 minutes, one per active player, each unloading robots ---------- */
 (()=>{
 D.M={hp:120,r:9,sp:100,dmg:10,rng:90,cd:.7};D.N={hp:450,r:15,sp:70,dmg:26,rng:150,cd:1};D.P={hp:1600,r:26,sp:42,dmg:80,rng:200,cd:2.2};
-D.S={hp:1800,r:34};PRIZE.M=['gold',50];PRIZE.N=['gold',120];PRIZE.P=['gold',350];
+D.S={hp:1800,r:34};D.U={hp:5000,r:34,dmg:18,rng:160,cd:.7};HT.U=104;PRIZE.M=['gold',50];PRIZE.N=['gold',120];PRIZE.P=['gold',350];
 const EVERY=300,WARN=6,STAY=30,PACE=3.5,LOAD=['M','N','M','P','M','N'],CAP=36,bots=e=>e.own==9&&!e.wv&&'MNP'.includes(e.type);
 let wait=EVERY,ships=[],think=0;
 function zone(){const hives=E.filter(e=>e.type=='hive'),mine=E.filter(e=>e.own!=9);let any=null;
@@ -2200,7 +2206,7 @@ function zone(){const hives=E.filter(e=>e.type=='hive'),mine=E.filter(e=>e.own!=
 function wreck(s){const at=(k,n)=>loot.push({x:s.x+(Math.random()-.5)*110,y:s.y+(Math.random()-.5)*110,k,n,t:60});at('gold',600);at('moon',120);at(Math.random()<.5?'rage':'haste',0);at('heal',0);
  for(let i=0;i<7;i++)booms.push({x:s.x+(Math.random()-.5)*90,y:s.y+(Math.random()-.5)*90,t:-i*.05,r:40+Math.random()*50});sfx('bigboom',1,0);shake=Math.max(shake,9*hear(s.x,s.y));say('Carrier destroyed! Grab the loot');banner('Carrier down','Valuable salvage','#ffc24a')}
 function launch(){const n=mode=='surv'?1:Math.min(4,TEAM.filter((_,p)=>!dead[p]).length);for(let i=0;i<n;i++){const z=zone();ships.push({x:z.x,y:z.y,t:-WARN,n:0,a:Math.random()*6.283})}
- const [what,sub]=STATION?['boarding carrier','Security units are deploying']:JUNGLE?['spore carrier','Bramble beasts are dropping']:['alien drop ship','Robots are landing'];say(n+' '+what+(n>1?'s':'')+' inbound! Watch the red rings');banner(what[0].toUpperCase()+what.slice(1)+'s inbound',sub,'#ff5a3a');sfx('horn',1,1)}
+ const [what,sub]=STATION?['boarding carrier','Security units are deploying']:JUNGLE?['spore carrier','Bramble beasts are dropping']:['alien drop ship','Molten creatures are landing'];say(n+' '+what+(n>1?'s':'')+' inbound! Watch the red rings');banner(what[0].toUpperCase()+what.slice(1)+'s inbound',sub,'#ff5a3a');sfx('horn',1,1)}
 function release(s){const t=LOAD[s.n++];const live=E.filter(bots);
  // at the limit, the oldest idle robot is recalled so new waves still land
  if(live.length>=CAP){const old=live.find(e=>!e.tg&&e!==pov);if(!old)return;E=E.filter(e=>e!==old)}const r=D[t].r;
@@ -2212,7 +2218,7 @@ function dropStep(dt){
   if(!s.e&&!s.left&&s.t>=0&&s.t<STAY)s.e=add('S',9,s.x,s.y);
   if(s.e&&s.t>=STAY){E=E.filter(q=>q!==s.e);s.e=null;s.left=1}
   if(s.left&&s.t<STAY)s.left=0;
-  while(!s.left&&s.t<STAY&&s.n<(mode=='surv'?(level=='hard'?5:3):LOAD.length)&&s.t>=s.n*PACE)release(s)}
+  while(!s.left&&s.t<STAY&&s.n<(s.max||(mode=='surv'?(level=='hard'?5:3):LOAD.length))&&s.t>=s.n*PACE)release(s)}
  ships=ships.filter(s=>!s.dead&&s.t<STAY+3);
  if((think-=dt)>0)return;think=.5;
  // robots hunt anything that comes near their landing zone, and hold it otherwise
@@ -2221,10 +2227,49 @@ function dropStep(dt){
   e.tg=best;e.dest=best||dist(e,e.post)<90?null:{x:e.post.x,y:e.post.y}}}
 const oldStep=step;step=function(dt){oldStep(dt);if(!over)dropStep(dt)};
 const oldReset=reset;reset=function(){for(const s of ships)if(s.g)S.remove(s.g);ships=[];wait=EVERY;think=0;oldReset()};
-window.SF_DROP={clock:()=>Math.max(0,Math.ceil(wait-(wait>EVERY?EVERY:0))),ships:()=>ships,now:()=>{wait=WARN},craft:()=>craft()};
+window.SF_DROP={at:(x,y,max)=>{ships.push({x,y,t:-WARN,n:0,max,a:Math.random()*6.283});say('A drop ship is coming for the Core!');banner('Drop ship inbound','Guard the Core','#ff5a3a');sfx('horn',1,1)},clock:()=>Math.max(0,Math.ceil(wait-(wait>EVERY?EVERY:0))),ships:()=>ships,now:()=>{wait=WARN},craft:()=>craft()};
 // robot bodies
 const steel=()=>mat(STATION?0xc8ccd4:0x555b66,.7,.35),black=()=>mat(STATION?0x2a3040:0x1b1c22,.6,.45),rust=()=>mat(STATION?0xe87a1e:0x8a4a2c,.4,.6),eye=()=>mat(STATION?0x3aa0ff:0xff3a22,0,.3,1),core=()=>mat(STATION?0xffb030:0x55e0ff,0,.3,1);
-function robot(e){if(JUNGLE&&window.SF_BLOOMERS)return SF_BLOOMERS.unit(e);const g=new THREE.Group(),b=new THREE.Group(),hull=new THREE.Group();g.add(b);b.add(hull);g.body=b;g.legs=[];
+/* Ashen Wilds: what drops from the ships there are creatures of cooled rock with fire inside */
+function cinder(e){const g=new THREE.Group(),b=new THREE.Group(),hull=new THREE.Group();g.add(b);b.add(hull);g.body=b;g.legs=[];
+ const rock=mat(0x2e2428,.25,.8),slab=mat(0x4a3a3a,.2,.85),ash=mat(0x6e625c,.1,.9),horn=mat(0xb8a890,.1,.6),hot=mat(0xff6a14,0,.3,1),white=mat(0xffd060,0,.3,1),V3=(x,y,z)=>new V(x,y,z);
+ const spike=(p,a,c,r,m)=>{const q=M(p,'cone',m,0,0,0,r,1,r),d=new V().subVectors(c,a),len=d.length()||1;q.position.copy(a).addScaledVector(d,.5);q.quaternion.setFromUnitVectors(new V(0,1,0),d.normalize());q.scale.set(r,len,r);return q};
+ /* a jagged glowing fissure running through the listed points */
+ const crack=(w,...pts)=>{for(let i=1;i<pts.length;i++)rod(hull,V3(...pts[i-1]),V3(...pts[i]),w,hot)};
+ const leg=(px,py,pz,kx,ky,kz,fx,fz,th)=>{const l=new THREE.Group();l.position.set(px,py,pz);b.add(l);g.legs.push(l);const knee=V3(kx,ky,kz),foot=V3(fx,-py+1,fz);l.userData.knee=knee;rod(l,V3(0,0,0),knee,th,rock);rod(l,knee,foot,th*.75,slab);M(l,'gem',ash,kx,ky,kz,th*1.7,th*1.7,th*1.7);M(l,'ball',hot,kx,ky,kz,th*.8);M(l,'gem',rock,fx,-py+1.4,fz,th*1.9,th,th*1.6);for(const s of[-1,0,1])spike(l,V3(fx+th,-py+1.2,fz+s*th*.8),V3(fx+th*3.2,-py+.4,fz+s*th*1.3),th*.4,horn)};
+ const t=e.type;
+ if(t=='M'){/* cinder hound: lean, low and fast */
+  for(const d of[-1,1]){leg(6,11,d*4,9,-3,d*2.4,8,d*3,1.4);leg(-7,11,d*4,-6,-4,d*2.4,-2,d*3,1.5)}
+  M(hull,'gem',rock,2,12,0,9,6,6);M(hull,'gem',slab,-6,11.5,0,6,4.6,4.6);M(hull,'gem',rock,7,13,0,5.6,6,5.4);
+  crack(.7,[-10,13,2.6],[-4,15,1],[0,17,2],[5,18,.5]);for(const d of[-1,1])crack(.6,[-6,11,d*4.4],[0,9.5,d*5.6],[4,12,d*5.8]);
+  for(let i=0;i<5;i++)spike(hull,V3(6-i*3.6,16-i*.5,0),V3(2-i*4.2,24-i*1.4,0),1.4,i%2?horn:hot);
+  M(hull,'gem',slab,13,16,0,4.6,3.8,4);M(hull,'gem',rock,17,15,0,4,2,2.6);rod(hull,V3(13,13.6,0),V3(19,12,0),1.1,rock);M(hull,'ball',hot,17,13.4,0,1.6,1,2);
+  for(const d of[-1,1]){M(hull,'ball',white,15.4,17.4,d*2.6,.9);spike(hull,V3(12,18,d*2.6),V3(5,23,d*5),1.2,horn);for(let i=0;i<3;i++)spike(hull,V3(15+i*2,14.4,d*1.6),V3(15.4+i*2,12.4,d*1.8),.4,horn)}
+  let p=V3(-10,12,0);for(const q of[V3(-16,14,0),V3(-21,18,0),V3(-24,23,0)]){rod(hull,p,q,1.3,rock);p=q}M(hull,'ball',hot,-24,24,0,2)}
+ else if(t=='N'){/* magma lancer: an upright stone warrior with a burning spear and a slab shield */
+  for(const d of[-1,1])leg(0,18,d*5.4,5,-8,d*2,1,d*3,2.8);
+  M(hull,'gem',rock,0,21,0,6.4,5,7);M(hull,'ball',hot,0,26,0,4.6,4,5);M(hull,'gem',slab,1,32,0,9,9,10);M(hull,'gem',rock,-4,34,0,7,7,8);
+  crack(.8,[8,27,-3],[9.6,31,0],[8.4,34,-2],[9,38,1]);crack(.6,[9.6,31,0],[8.6,29,4]);
+  M(hull,'gem',rock,4,44,0,4.4,4.6,4.2);M(hull,'ball',white,8,44.6,0,1.1,.8,3);for(const d of[-1,1]){spike(hull,V3(3,47,d*3),V3(-1,58,d*9),1.8,horn);M(hull,'gem',slab,0,39,d*11,6,4.6,5.4);spike(hull,V3(-1,42,d*12),V3(-5,52,d*16),2,rock)}
+  for(let i=0;i<4;i++)spike(hull,V3(-7,27+i*4,0),V3(-15,31+i*4.6,0),1.6,i%2?hot:rock);
+  /* spear arm */
+  rod(hull,V3(0,37,11),V3(3,28,15),2.6,rock);rod(hull,V3(3,28,15),V3(11,29,14),2.3,slab);M(hull,'gem',ash,11,29,14,3,3,3);
+  rod(hull,V3(-6,26,14),V3(30,33,14),1,horn);spike(hull,V3(30,33,14),V3(42,35.4,14),3,hot);spike(hull,V3(30,33,14),V3(25,32,14),2.4,rock);for(const s of[-1,1])spike(hull,V3(30,33,14),V3(34,33+s*6,14),1.1,horn);
+  /* shield arm */
+  rod(hull,V3(0,37,-11),V3(3,29,-15),2.6,rock);rod(hull,V3(3,29,-15),V3(10,29,-13),2.3,slab);M(hull,'gem',slab,13,29,-13,3,13,9);M(hull,'gem',rock,14.6,29,-13,2,8,5.6);M(hull,'ball',hot,16.4,29,-13,1.6,2.6,2.6);for(const s of[-1,1])spike(hull,V3(13,29+s*11,-13),V3(16,29+s*19,-13),1.6,horn)}
+ else{/* obsidian colossus: a walking hill with a burning crater on its back */
+  for(const d of[-1,1]){leg(14,26,d*15,8,-6,d*8,10,d*10,5);leg(-15,26,d*15,-7,-7,d*8,-9,d*10,5.4)}
+  M(hull,'gem',rock,0,31,0,26,15,21);M(hull,'gem',slab,8,37,0,16,13,19);M(hull,'gem',rock,-12,38,0,17,13,17);
+  for(const d of[-1,1]){M(hull,'gem',slab,13,42,d*18,10,9,8);spike(hull,V3(14,46,d*20),V3(20,64,d*30),3.6,rock);spike(hull,V3(9,45,d*21),V3(5,57,d*31),2.4,horn);
+   crack(1.3,[-20,32,d*15],[-9,27,d*20],[0,33,d*21.4],[10,28,d*19],[20,32,d*13]);crack(1,[0,33,d*21.4],[-3,42,d*18]);for(let i=0;i<3;i++)spike(hull,V3(-6-i*8,44,d*12),V3(-10-i*9,55-i*2,d*20),2.6,ash)}
+  /* the crater */
+  M(hull,'cyl',rock,-9,50,0,13,9,13);M(hull,'cyl',slab,-9,57,0,10,7,10);M(hull,'cyl',rock,-9,62,0,8,4,8);M(hull,'ball',hot,-9,63.6,0,7,2.6,7);M(hull,'ball',white,-9,65,0,3.6,2,3.6);
+  for(let i=0;i<7;i++){const a=i*.898,c=Math.cos(a),s=Math.sin(a);spike(hull,V3(-9+c*8,62,s*8),V3(-9+c*13,73+(i%2)*4,s*13),2,i%2?horn:rock);crack(.8,[-9+c*8.4,63,s*8.4],[-9+c*11.6,54,s*11.6],[-9+c*13.6,47,s*13.6])}
+  M(hull,'gem',slab,27,33,0,11,9,11);M(hull,'gem',rock,26,39,0,9,5,12);M(hull,'gem',rock,33,27,0,8,4,8);M(hull,'ball',hot,32,30.4,0,5,1.6,6);
+  for(const d of[-1,1]){M(hull,'ball',white,35.4,35,d*5,1.8);spike(hull,V3(27,39,d*9),V3(38,54,d*17),3,horn);spike(hull,V3(36,26,d*6),V3(48,33,d*9),2.2,horn)}
+  let p=V3(-24,30,0);for(const [x,y,r] of[[-34,27,6],[-43,27,4.6],[-50,31,3.4]]){const q=V3(x,y,0);rod(hull,p,q,r,rock);M(hull,'gem',slab,x,y,0,r*1.3,r*1.3,r*1.3);p=q}M(hull,'ball',hot,-50,31,0,3);for(const s of[-1,1])spike(hull,V3(-50,31,0),V3(-59,37,s*8),2.2,horn)}
+ jointLegs(g);S.add(g);bake(hull,['ash',t].join('|'));return g}
+function robot(e){if(JUNGLE&&window.SF_BLOOMERS)return SF_BLOOMERS.unit(e);if(ASHEN)return cinder(e);const g=new THREE.Group(),b=new THREE.Group(),hull=new THREE.Group();g.add(b);b.add(hull);g.body=b;g.legs=[];
  const s=steel(),k=black(),u=rust(),red=eye(),V3=(x,y,z)=>new V(x,y,z);
  const leg=(px,py,pz,kx,ky,kz,fx,fz,th)=>{const l=new THREE.Group();l.position.set(px,py,pz);b.add(l);g.legs.push(l);const knee=V3(kx,ky,kz),foot=V3(fx,-py+1,fz);l.userData.knee=knee;rod(l,V3(0,0,0),knee,th,s);rod(l,knee,foot,th*.7,k);M(l,'ball',u,kx,ky,kz,th*1.25);M(l,'ball',s,fx,-py+1.2,fz,th*1.5,th*.6,th*1.2)};
  const t=e.type;
@@ -2350,7 +2395,7 @@ function broodCreature(t,own,g,b,T){
  const tentacles=(n,y,rad,len,w,x=0)=>{for(let i=0;i<n;i++){const a=i/n*6.283,c=Math.cos(a),s=Math.sin(a);limb(b,v(x+c*rad,y,s*rad),v(x+c*rad*1.8-len*.15,y-len*.55,s*rad*1.8),v(x+c*rad*.9-len*.4,y-len*(.85+rnd()*.3),s*rad*.9),w,.25,i%2?dk:vein,6)}};
  const sac=(p,x,y,z,s)=>{const m=ball(p,glow,x,y,z,s,s*.9,s);return m};
  if(t=='h'){legs(3,-7,7,11,6,12,1.4,.5);ball(b,dk,-2,13,0,11,6,8);ball(b,chit,9,14,0,6,5,6);eyes(13,16,3,1.2);jaws(13,12,3.5);for(const s of[-1,1])limb(b,v(-10,16,s*6),v(-8,30,s*9),v(2,27,s*5),1.4,.5,chit,5);g.cargo=sac(b,-7,23,0,7.5)}
- else if(t=='p'){ball(b,flesh,0,10,0,11,9,11);ball(b,dk,0,15,0,9,6,9);tentacles(8,5,7,24,2);eyes(10,10,3.5,1.5);g.spin=M(b,'ring',vein,0,6,0,13);g.spin.rotation.x=Math.PI/2;g.cargo=sac(b,0,21,0,6)}
+ else if(t=='p'){ball(b,flesh,0,10,0,11,9,11);ball(b,dk,0,15,0,9,6,9);tentacles(8,5,7,24,2);eyes(10,10,3.5,1.5);g.cargo=sac(b,0,21,0,6)}
  else if(t=='m'){legs(3,-14,14,11,11,14,2.4);ball(b,dk,-2,15,0,22,9,14);ball(b,chit,18,14,0,8,7,8);eyes(24,17,4,1.6);jaws(24,11,5);limb(b,v(-10,20,0),v(-8,42,0),v(8,44,0),10,6,flesh,7);M(b,'ring',chit,10,45,0,6).rotation.y=Math.PI/2;sac(b,11,45,0,4.5);for(let i=0;i<5;i++){const a=i*1.26;sac(b,-12+Math.cos(a)*7,23,Math.sin(a)*9,2.8)}}
  else if(t=='w'){ball(b,dk,0,0,0,13,6,6);ball(b,chit,13,3,0,6,5,5);eyes(17,4,3,1.3);jaws(17,0,3);wing(0,2,34,18);limb(b,v(-11,0,0),v(-26,-6,0),v(-36,5,0),4,.4,flesh,7);for(const s of[-1,1])limb(b,v(2,-4,s*4),v(6,-13,s*6),v(11,-12,s*5),1.6,.3,bone,4)}
  else if(t=='x'){legs(2,-6,10,17,4,12,1.3,.55);ball(b,dk,-3,19,0,9,5,5);limb(b,v(3,20,0),v(8,30,0),v(9,36,0),3.5,2.4,chit,5);ball(b,flesh,11,37,0,4.5,3.5,3.5);eyes(14,38,2.4,1.1);limb(b,v(-10,20,0),v(-20,46,0),v(2,44,0),3.5,1.8,flesh,7);limb(b,v(2,44,0),v(18,40,0),v(38,30,0),1.8,.3,bone,6);sac(b,2,44,0,3)}
@@ -2358,11 +2403,11 @@ function broodCreature(t,own,g,b,T){
  else if(t=='j'){for(const s of[-1,1]){leg(-6,16,s*5,-9,s*9,2.2,.85);leg(5,11,s*4,7,s*6,1.2)}ball(b,dk,-2,17,0,9,5,5);ball(b,chit,8,20,0,5,4.5,4.5);eyes(12,22,2.6,1.3);jaws(12,17,2.6);wing(-2,21,19,14);for(const s of[-1,1])limb(b,v(5,18,s*5),v(15,22,s*9),v(20,12,s*4),1.8,.25,bone,5)}
  else if(t=='r'){leg(-1,15,-5,2,-3,2.4,.6);leg(-1,15,5,2,3,2.4,.6);limb(b,v(-2,15,0),v(-6,28,0),v(4,32,0),4.5,5,pale,6);for(let i=0;i<3;i++){const y=20+i*4;for(const s of[-1,1])limb(b,v(-3,y,0),v(2,y+2,s*10),v(7,y-1,s*4),1.1,.4,bone,4)}ball(b,flesh,7,37,0,5,4.5,4.5);eyes(11,38,2.4,1.1);jaws(10,33,2.8);for(const s of[-1,1])limb(b,v(0,30,s*7),v(14,28,s*16),v(28,15,s*7),2.6,.25,bone,7);sac(b,0,24,0,3)}
  else if(t=='i'){for(const s of[-1,1]){leg(-9,21,s*11,-6,s*7,4);leg(9,21,s*11,7,s*7,4)}ball(b,flesh,0,28,0,18,13,15);for(let i=0;i<4;i++)ball(b,chit,-12+i*7.5,37+(i==1||i==2?3:0),0,7,8,17-Math.abs(i-1.5)*2);ball(b,dk,20,31,0,9,8,9);eyes(27,34,4,1.7);jaws(27,27,6);for(const s of[-1,1]){limb(b,v(8,34,s*16),v(26,36,s*24),v(38,20,s*15),5,3.6,chit,5);limb(b,v(38,20,s*15),v(50,18,s*13),v(52,28,s*6),3.6,.4,bone,5)}spikes(4,-14,8,43,12,2.4)}
- else if(t=='v'){ball(b,dk,0,6,0,10,12,10);ball(b,flesh,0,16,0,13,7,13);tentacles(9,0,6,30,2.2);sac(b,7,7,0,4.5);for(let i=0;i<5;i++){const a=i*1.256;limb(b,v(Math.cos(a)*9,19,Math.sin(a)*9),v(Math.cos(a)*16,28,Math.sin(a)*16),v(Math.cos(a)*9,34,Math.sin(a)*9),2,.3,chit,5)}g.spin=M(b,'ring',glow,0,4,0,20)}
+ else if(t=='v'){ball(b,dk,0,6,0,10,12,10);ball(b,flesh,0,16,0,13,7,13);tentacles(9,0,6,30,2.2);sac(b,7,7,0,4.5);for(let i=0;i<5;i++){const a=i*1.256;limb(b,v(Math.cos(a)*9,19,Math.sin(a)*9),v(Math.cos(a)*16,28,Math.sin(a)*16),v(Math.cos(a)*9,34,Math.sin(a)*9),2,.3,chit,5)}}
  else if(t=='z'){for(const s of[-1,1]){leg(-6,30,s*12,-9,s*12,4.5,.45);leg(8,30,s*11,11,s*9,4,.45)}ball(b,dk,-4,38,0,18,14,17);limb(b,v(2,42,0),v(10,58,0),v(16,60,0),10,7,flesh,5);ball(b,chit,20,62,0,9,8,8);eyes(27,64,4,1.8);jaws(27,57,5.5);for(const s of[-1,1]){limb(b,v(2,50,s*16),v(18,58,s*34),v(36,30,s*22),5,2.5,chit,8);limb(b,v(36,30,s*22),v(46,20,s*16),v(52,34,s*6),2.6,.3,bone,5);sac(b,-8,48,s*14,6)}spikes(4,-16,8,50,22,3)}
- else if(t=='q'){tentacles(7,18,9,20,3);limb(b,v(0,16,0),v(-9,30,0),v(2,42,0),9,6,dk,7);ball(b,pale,4,50,0,12,13,13);ball(b,flesh,-2,56,0,11,9,14);sac(b,15,49,0,5);ball(b,maw,19.5,49,0,1.2,3.6,1.6);for(let i=-2;i<=2;i++)limb(b,v(-2,60,i*5),v(-6,76,i*11),v(3,74-Math.abs(i)*3,i*13),2,.3,bone,5);g.spin=M(b,'ring',vein,0,50,0,19);const aura=M(b,'ring',glow,0,2,0,40);aura.rotation.x=Math.PI/2;aura.scale.z=4;aura.castShadow=false}
+ else if(t=='q'){tentacles(7,18,9,20,3);limb(b,v(0,16,0),v(-9,30,0),v(2,42,0),9,6,dk,7);ball(b,pale,4,50,0,12,13,13);ball(b,flesh,-2,56,0,11,9,14);sac(b,15,49,0,5);ball(b,maw,19.5,49,0,1.2,3.6,1.6);for(let i=-2;i<=2;i++)limb(b,v(-2,60,i*5),v(-6,76,i*11),v(3,74-Math.abs(i)*3,i*13),2,.3,bone,5);const aura=M(b,'ring',glow,0,2,0,40);aura.rotation.x=Math.PI/2;aura.scale.z=4;aura.castShadow=false}
  else if(t=='k'){for(const s of[-1,1]){leg(-22,62,s*18,-24,s*30,6,.55);leg(2,64,s*22,6,s*36,6,.55);leg(22,62,s*18,30,s*28,6,.55)}ball(b,dk,-4,68,0,34,20,26);ball(b,flesh,-10,86,0,26,18,20);for(let i=0;i<6;i++){const a=i*1.05;sac(b,-10+Math.cos(a)*22,90,Math.sin(a)*17,6)}ball(b,chit,30,68,0,15,13,14);eyes(43,74,7,2.8);jaws(42,60,10);limb(b,v(8,90,0),v(30,120,0),v(56,96,0),9,4,flesh,8);ball(b,maw,57,95,0,4,5,5);sac(b,55,96,0,5);spikes(5,-30,11,100,34,4.5);for(const s of[-1,1])tentacles(3,54,5,28,2.6,s*12)}
- else if(t=='l'){ball(b,dk,0,0,0,48,15,19);ball(b,flesh,-10,9,0,32,13,15);ball(b,chit,40,1,0,17,11,14);eyes(54,5,7,2.6);jaws(54,-5,8);wing(-4,4,68,40);limb(b,v(-42,0,0),v(-72,10,0),v(-96,-8,0),11,.8,flesh,10);for(let i=0;i<6;i++)sac(b,26-i*11,-12,(i%2?6:-6),4);spikes(5,-30,13,16,18,3);tentacles(6,-9,8,26,2.4,6);g.spin=M(b,'ring',glow,-6,26,0,14);g.spin.rotation.x=Math.PI/2}
+ else if(t=='l'){ball(b,dk,0,0,0,48,15,19);ball(b,flesh,-10,9,0,32,13,15);ball(b,chit,40,1,0,17,11,14);eyes(54,5,7,2.6);jaws(54,-5,8);wing(-4,4,68,40);limb(b,v(-42,0,0),v(-72,10,0),v(-96,-8,0),11,.8,flesh,10);for(let i=0;i<6;i++)sac(b,26-i*11,-12,(i%2?6:-6),4);spikes(5,-30,13,16,18,3);tentacles(6,-9,8,26,2.4,6)}
  else if(t=='n'){for(const s of[-1,1]){leg(-22,24,s*18,-20,s*22,7,.3);leg(16,24,s*18,20,s*22,7,.3)}ball(b,dk,-6,32,0,32,22,25);for(let i=0;i<5;i++)ball(b,flesh,-30+i*11,44-Math.abs(i-2)*3,0,10,11,20);ball(b,flesh,28,30,0,18,15,17);ball(b,maw,42,28,0,8,9,13);for(let i=-3;i<=3;i++){limb(b,v(42,39,i*4),v(52,36,i*4.5),v(49,28,i*3.5),2,.3,bone,3);limb(b,v(42,17,i*4),v(52,20,i*4.5),v(49,27,i*3.5),2,.3,bone,3)}eyes(40,45,10,3);for(const s of[-1,1])limb(b,v(24,44,s*13),v(44,66,s*26),v(62,46,s*14),5,.5,bone,8);limb(b,v(-34,30,0),v(-60,44,0),v(-70,18,0),10,1,dk,9);spikes(4,-28,13,52,24,4)}
  else{for(const s of[-1,1]){leg(-10,26,s*10,-14,s*14,4,.5);leg(7,26,s*9,12,s*11,3.6,.5);leg(-2,26,s*12,-1,s*19,3.2,.5)}ball(b,flesh,-20,26,0,17,12,13);for(let i=0;i<5;i++)sac(b,-24+Math.cos(i*1.3)*10,35,Math.sin(i*1.3)*10,4);limb(b,v(-6,28,0),v(-2,46,0),v(8,52,0),10,7,dk,6);ball(b,chit,13,58,0,9,9,8);eyes(20,60,4,1.7);jaws(20,53,5);for(let i=-3;i<=3;i++)limb(b,v(10,64,i*3.5),v(-2,82,i*9),v(12,84-Math.abs(i)*4,i*11),2.6,.3,bone,6);for(const s of[-1,1]){limb(b,v(2,46,s*11),v(14,66,s*30),v(34,44,s*20),4.5,2.6,chit,7);limb(b,v(34,44,s*20),v(50,34,s*14),v(56,16,s*5),2.8,.3,bone,6)}spikes(3,-28,8,37,18,3)}}
 const BROODU=new Set('hpmwxfjrivzqklnc'.split(''));
@@ -2401,18 +2446,18 @@ else if(t=='r'){soldier(1.15,'saw','saw',15);for(let i=0;i<4;i++)M(b,'gem',bone,
 else if(t=='i'){for(const d of[-1,1])leg(0,20,d*10,2,d*12,3.4);ball(b,iron,0,24,0,9,7,13);torso(0,38,1.55);head(6,54,1.1);arm(0,42,-1,1.5,'shield');arm(0,42,1,1.5,'shield')}
 else if(t=='c'){soldier(1.75,'blade','gun');for(const d of[-1,1])for(let i=0;i<3;i++){const tip=v(-22-i*4,66+i*7,d*(10+i*7));tube(b,v(-8,46,d*5),v(-22,70,d*6),tip,1.4-i*.2,chrome);ball(b,glow,tip.x,tip.y,tip.z,2.2)}
  for(let i=0;i<7;i++){const a=(i-3)*.42;M(b,'gem',i%2?bone:amber,3,73+Math.cos(a)*4,Math.sin(a)*8,1.1,4.5,1.1)}}
-else if(t=='q'){soldier(1,'hand','hand');for(const d of[-1,1])for(const [y,r] of[[36,14],[24,11]]){const tip=v(10,y,d*r);tube(b,v(-5,30,d*4),v(-8,y+14,d*r*1.6),tip,.7,chrome);ball(b,amber,tip.x,tip.y,tip.z,1.3)}g.spin=M(b,'ring',glow,0,51,0,9)}
+else if(t=='q'){soldier(1,'hand','hand');for(const d of[-1,1])for(const [y,r] of[[36,14],[24,11]]){const tip=v(10,y,d*r);tube(b,v(-5,30,d*4),v(-8,y+14,d*r*1.6),tip,.7,chrome);ball(b,amber,tip.x,tip.y,tip.z,1.3)}}
 else if(t=='h'){for(const [a,c] of[[1,1],[1,-1],[-1,1],[-1,-1]])leg(a*7,13,c*6,a*11,c*11,1.3);ball(b,iron,0,15,0,12,6,9);ball(b,sinew,-6,23,0,9,9,8);for(let i=0;i<3;i++){const r=M(b,'ring',chrome,-6,18+i*4,0,9-i);r.rotation.x=Math.PI/2}head(12,19,1);for(const d of[-1,1]){tube(b,v(10,15,d*7),v(22,24,d*9),v(23,8,d*5),1.2,muscle);M(b,'gem',bone,23,6,d*5,2,4,2)}g.cargo=M(b,'gem',glow,-6,34,0,6)}
-else if(t=='p'){for(let i=0;i<3;i++){const a=i*2.09;leg(Math.cos(a)*5,18,Math.sin(a)*5,Math.cos(a)*13,Math.sin(a)*13,1.2)}rod(b,v(0,16,0),v(0,38,0),3,chrome);for(let i=0;i<3;i++)ball(b,i%2?glow:sinew,0,23+i*6,0,7-i);g.spin=M(b,'ring',chrome,0,36,0,13);g.cargo=M(b,'gem',glow,0,46,0,5,9,5)}
+else if(t=='p'){for(let i=0;i<3;i++){const a=i*2.09;leg(Math.cos(a)*5,18,Math.sin(a)*5,Math.cos(a)*13,Math.sin(a)*13,1.2)}rod(b,v(0,16,0),v(0,38,0),3,chrome);for(let i=0;i<3;i++)ball(b,i%2?glow:sinew,0,23+i*6,0,7-i);g.cargo=M(b,'gem',glow,0,46,0,5,9,5)}
 else if(t=='m'){for(const d of[-1,1]){box(b,iron,0,5,d*13,34,9,7);for(let i=-2;i<3;i++){const w=M(b,'cyl',chrome,i*7,5,d*13,4.6,8.4,4.6);w.rotation.x=Math.PI/2}}ball(b,muscle,-3,14,0,17,9,11);for(let i=0;i<4;i++){const r=M(b,'ring',bone,-14+i*7,14,0,10.5);r.rotation.y=Math.PI/2}
  rod(b,v(0,18,0),v(28,34,0),6,sinew);rod(b,v(8,23,0),v(34,38,0),3.6,iron);const r=M(b,'ring',chrome,34,38,0,5.6);r.rotation.y=Math.PI/2;r.rotation.z=.55;ball(b,amber,33,37,0,3);ball(b,glow,-16,20,0,4);head(8,26,.8)}
 else if(t=='z'){for(const d of[-1,1])leg(-2,28,d*14,2,d*18,4);rod(b,v(-2,28,-14),v(-2,28,14),4,iron);rod(b,v(-2,28,0),v(0,42,0),5,muscle);torso(0,45,1.9);head(8,66,1.5);for(const d of[-1,1]){rod(b,v(-4,60,d*15),v(30,58,d*18),5,iron);rod(b,v(6,60,d*15),v(34,58,d*18),2.6,chrome);ball(b,amber,35,58,d*18,3.4);M(b,'gem',bone,-12,68,d*14,4,12,4)}}
 else if(t=='w'){ball(b,iron,0,0,0,11,4,6);ball(b,muscle,-3,1,0,8,5,4);ball(b,glow,11,0,0,2.6);for(const d of[-1,1]){const tip=v(-9,6,d*27);tube(b,v(2,1,d*4),v(8,12,d*16),tip,1,chrome);box(b,sinew,-4,3,d*14,9,.7,17).rotation.y=d*.35;M(b,'gem',bone,tip.x,tip.y,tip.z,7,1,2.2);tube(b,v(-8,0,d*2),v(-18,-4,d*5),v(-24,1,d*3),.7,sinew)}}
-else if(t=='v'){ball(b,sinew,0,8,0,12,9,12);for(let i=0;i<9;i++){const a=i*.698;ball(b,muscle,Math.cos(a)*7,12+i%3*2,Math.sin(a)*7,4.5)}ball(b,glow,7,8,0,4);for(let i=0;i<6;i++){const a=i*1.047,tip=v(Math.cos(a)*14,-16,Math.sin(a)*14);tube(b,v(Math.cos(a)*6,2,Math.sin(a)*6),v(Math.cos(a)*18,-2,Math.sin(a)*18),tip,.8,chrome);ball(b,amber,tip.x,tip.y,tip.z,1.3)}g.spin=M(b,'ring',glow,0,8,0,19)}
+else if(t=='v'){ball(b,sinew,0,8,0,12,9,12);for(let i=0;i<9;i++){const a=i*.698;ball(b,muscle,Math.cos(a)*7,12+i%3*2,Math.sin(a)*7,4.5)}ball(b,glow,7,8,0,4);for(let i=0;i<6;i++){const a=i*1.047,tip=v(Math.cos(a)*14,-16,Math.sin(a)*14);tube(b,v(Math.cos(a)*6,2,Math.sin(a)*6),v(Math.cos(a)*18,-2,Math.sin(a)*18),tip,.8,chrome);ball(b,amber,tip.x,tip.y,tip.z,1.3)}}
 else if(t=='k'){for(const [a,c] of[[1,1],[1,-1],[-1,1],[-1,-1]])leg(a*16,48,c*18,a*30,c*30,5);ball(b,iron,0,55,0,30,14,23);ball(b,muscle,-4,70,0,28,19,21);for(let i=0;i<6;i++){const r=M(b,'ring',bone,-22+i*8,68,0,21.5-Math.abs(i-2.5)*1.6);r.rotation.y=Math.PI/2}
  head(32,66,2.4);rod(b,v(-10,86,0),v(26,100,0),7,iron);rod(b,v(2,90,0),v(34,103,0),3.4,chrome);for(let i=0;i<4;i++){const r=M(b,'ring',glow,6+i*7,92+i*2.7,0,7-i*.6);r.rotation.y=Math.PI/2}ball(b,amber,35,103,0,5);for(const d of[-1,1]){ball(b,glow,-10,72,d*20,7);tube(b,v(-24,60,d*10),v(-34,96,d*16),v(-4,86,d*8),2,sinew)}}
 else if(t=='l'){ball(b,muscle,0,0,0,40,15,17);ball(b,sinew,-6,-8,0,28,11,14);for(let i=0;i<7;i++){const r=M(b,'ring',bone,-27+i*9,0,0,17.6-Math.abs(i-3)*1.7);r.rotation.y=Math.PI/2}box(b,iron,-2,15,0,44,6,11);ball(b,bone,42,2,0,12,9,10);ball(b,glow,52,3,0,4.5);
- for(const d of[-1,1]){const tip=v(-22,6,d*56);tube(b,v(14,8,d*12),v(12,26,d*36),tip,2.6,chrome);box(b,vein,-5,6,d*32,24,1.4,36).rotation.y=d*.4;rod(b,v(-20,-2,d*14),v(-46,-2,d*18),5,iron);ball(b,amber,-48,-2,d*18,4)}for(let i=0;i<6;i++)ball(b,i%2?glow:amber,-24+i*10,-17,(i%3-1)*6,3.6);g.spin=M(b,'ring',glow,-4,26,0,13)}
+ for(const d of[-1,1]){const tip=v(-22,6,d*56);tube(b,v(14,8,d*12),v(12,26,d*36),tip,2.6,chrome);box(b,vein,-5,6,d*32,24,1.4,36).rotation.y=d*.4;rod(b,v(-20,-2,d*14),v(-46,-2,d*18),5,iron);ball(b,amber,-48,-2,d*18,4)}for(let i=0;i<6;i++)ball(b,i%2?glow:amber,-24+i*10,-17,(i%3-1)*6,3.6)}
 else if(t=='n'){for(const [a,c] of[[1,1],[1,-1],[-1,1],[-1,-1]])leg(a*17,27,c*15,a*22,c*24,3.6,a>0?.55:-.6);ball(b,muscle,-3,34,0,29,17,17);ball(b,iron,-16,44,0,17,9,13);for(let i=0;i<5;i++){M(b,'gem',bone,-22+i*10,51-Math.abs(i-2)*2,0,3,11,3)}
  ball(b,bone,30,37,0,13,11,12);box(b,iron,35,27,0,15,5,13);for(const d of[-1,1]){ball(b,glow,40,40,d*6,2.8);tube(b,v(26,45,d*8),v(30,62,d*18),v(48,56,d*13),2.2,chrome);for(let i=0;i<3;i++)M(b,'gem',bone,37+i*3,30,d*(2+i*1.8),1,3.6,1)}
  let q=v(-30,38,0);for(let i=1;i<=6;i++){const p=v(-30-i*8,38+i*i*1.1,Math.sin(i)*3);rod(b,q,p,5-i*.6,i%2?chrome:sinew);q=p}ball(b,amber,q.x,q.y,q.z,4)}}
@@ -2423,21 +2468,21 @@ if(t=='wall'){for(let i=-1;i<2;i++){box(b,iron,0,11,i*10,13,22,9);ball(b,bone,4,
 cyl(iron,0,3,0,r*1.45,6);ring(bone,0,7,0,r*1.28);around(8,.2,(c,s,i)=>{box(b,i%2?bone:iron,c*r*1.34,6,s*r*1.34,r*.3,10,r*.3);ball(b,glow,c*r*1.5,8,s*r*1.5,r*.06)});
 /* buttress pistons with muscle over them */
 const struts=(n,top,w)=>around(n,.5,(c,s)=>{const a=v(c*r*1.35,4,s*r*1.35),m=v(c*r*1.15,top*.8,s*r*1.15),d=v(c*r*.45,top,s*r*.45);rod(b,a,m,w,chrome);rod(b,m,d,w*.75,iron);ball(b,bone,m.x,m.y,m.z,w*1.8);tube(b,v(c*r*1.05,6,s*r*1.05),v(c*r*1.3,top*.6,s*r*1.3),d,w*.9,muscle)});
-if(t=='hive'){cyl(iron,0,18,0,r*.95,24);ball(b,muscle,0,34,0,r*.8,r*.6,r*.8);for(let i=0;i<3;i++)ring(bone,0,28+i*11,0,r*(.82-i*.1));ball(b,glow,0,r*1.25,0,r*.34);g.spin=M(b,'ring',chrome,0,r*1.25,0,r*.55);struts(5,r*1.05,r*.1);
+if(t=='hive'){cyl(iron,0,18,0,r*.95,24);ball(b,muscle,0,34,0,r*.8,r*.6,r*.8);for(let i=0;i<3;i++)ring(bone,0,28+i*11,0,r*(.82-i*.1));ball(b,glow,0,r*1.25,0,r*.34);struts(5,r*1.05,r*.1);
  around(5,1.1,(c,s,i)=>{const x=c*r*.92,z=s*r*.92;cyl(chrome,x,22,z,r*.13,34);ball(b,i%2?amber:glow,x,42,z,r*.13,r*.2,r*.13);ring(iron,x,34,z,r*.16);tube(b,v(x,44,z),v(x*.6,r*1.7,z*.6),v(0,r*1.3,0),r*.035,sinew)});
  box(b,maw,r*.82,14,0,r*.3,22,r*.42);box(b,bone,r*.95,28,0,r*.2,6,r*.55);for(const d of[-1,1])M(b,'gem',bone,r*.98,18,d*r*.26,r*.07,r*.22,r*.07)}
-else if(t=='gate'){cyl(iron,0,14,0,r*.75,20);for(const d of[-1,1]){tube(b,v(d*r*.15,4,-r),v(d*r*.2,r*2.4,-r*.4),v(d*r*.1,r*1.5,0),r*.13,d>0?muscle:chrome);tube(b,v(d*r*.15,4,r),v(d*r*.2,r*2.4,r*.4),v(d*r*.1,r*1.5,0),r*.13,d>0?chrome:muscle)}ball(b,sinew,0,26,0,r*.7,r*.62,r*.7);around(4,0,(c,s)=>ball(b,glow,c*r*.66,28,s*r*.66,r*.13));g.spin=M(b,'ring',glow,0,r*1.85,0,r*.35)}
-else if(t=='spire'){struts(3,30,r*.11);for(let i=0;i<5;i++){cyl(i%2?chrome:iron,0,12+i*13,0,r*(.5-i*.06),i<4?13:17);ring(bone,0,18+i*13,0,r*(.55-i*.07))}ball(b,sinew,0,80,0,r*.45);ball(b,glow,r*.3,81,0,r*.22);g.spin=M(b,'ring',chrome,0,80,0,r*.7);for(const d of[-1,1])rod(b,v(0,84,d*r*.2),v(-r*.3,106,d*r*.7),2,bone)}
-else if(t=='o'){cyl(iron,0,16,0,r*.7,22);for(const d of[-1,1]){cyl(chrome,0,24,d*r*.85,r*.28,36);ball(b,amber,0,44,d*r*.85,r*.28,r*.34,r*.28);tube(b,v(0,46,d*r*.85),v(0,70,d*r*.4),v(0,34,0),r*.1,muscle)}ball(b,sinew,0,32,0,r*.55,r*.7,r*.55);g.spin=M(b,'ring',glow,0,52,0,r*.35)}
-else if(t=='throne'){cyl(iron,0,14,0,r*1.05,18);around(6,0,(c,s,i)=>{const d=v(c*r*.55,r*1.9,s*r*.55);tube(b,v(c*r,18,s*r),v(c*r*1.45,r*1.5,s*r*1.45),d,r*.09,i%2?bone:chrome);ball(b,amber,d.x,d.y,d.z,r*.09)});ball(b,muscle,0,36,0,r*.5,r*.85,r*.5);ball(b,glow,0,r*1.55,0,r*.26,r*.4,r*.26);g.spin=M(b,'ring',chrome,0,r*1.55,0,r*.6);struts(3,r*.8,r*.08)}
-else if(t=='frost'){struts(3,26,r*.13);cyl(chrome,0,26,0,r*.35,40);around(5,0,(c,s)=>M(b,'gem',glow,c*r*.65,52,s*r*.65,3.4,13,3.4));M(b,'gem',glow,0,62,0,7,15,7);ball(b,sinew,0,44,0,r*.45);g.spin=M(b,'ring',bone,0,52,0,r*1.05)}
+else if(t=='gate'){cyl(iron,0,14,0,r*.75,20);for(const d of[-1,1]){tube(b,v(d*r*.15,4,-r),v(d*r*.2,r*2.4,-r*.4),v(d*r*.1,r*1.5,0),r*.13,d>0?muscle:chrome);tube(b,v(d*r*.15,4,r),v(d*r*.2,r*2.4,r*.4),v(d*r*.1,r*1.5,0),r*.13,d>0?chrome:muscle)}ball(b,sinew,0,26,0,r*.7,r*.62,r*.7);around(4,0,(c,s)=>ball(b,glow,c*r*.66,28,s*r*.66,r*.13))}
+else if(t=='spire'){struts(3,30,r*.11);for(let i=0;i<5;i++){cyl(i%2?chrome:iron,0,12+i*13,0,r*(.5-i*.06),i<4?13:17);ring(bone,0,18+i*13,0,r*(.55-i*.07))}ball(b,sinew,0,80,0,r*.45);ball(b,glow,r*.3,81,0,r*.22);for(const d of[-1,1])rod(b,v(0,84,d*r*.2),v(-r*.3,106,d*r*.7),2,bone)}
+else if(t=='o'){cyl(iron,0,16,0,r*.7,22);for(const d of[-1,1]){cyl(chrome,0,24,d*r*.85,r*.28,36);ball(b,amber,0,44,d*r*.85,r*.28,r*.34,r*.28);tube(b,v(0,46,d*r*.85),v(0,70,d*r*.4),v(0,34,0),r*.1,muscle)}ball(b,sinew,0,32,0,r*.55,r*.7,r*.55)}
+else if(t=='throne'){cyl(iron,0,14,0,r*1.05,18);around(6,0,(c,s,i)=>{const d=v(c*r*.55,r*1.9,s*r*.55);tube(b,v(c*r,18,s*r),v(c*r*1.45,r*1.5,s*r*1.45),d,r*.09,i%2?bone:chrome);ball(b,amber,d.x,d.y,d.z,r*.09)});ball(b,muscle,0,36,0,r*.5,r*.85,r*.5);ball(b,glow,0,r*1.55,0,r*.26,r*.4,r*.26);struts(3,r*.8,r*.08)}
+else if(t=='frost'){struts(3,26,r*.13);cyl(chrome,0,26,0,r*.35,40);around(5,0,(c,s)=>M(b,'gem',glow,c*r*.65,52,s*r*.65,3.4,13,3.4));M(b,'gem',glow,0,62,0,7,15,7);ball(b,sinew,0,44,0,r*.45)}
 else if(t=='mortar'){ball(b,muscle,0,18,0,r*.95,r*.75,r*.95);for(let i=0;i<3;i++)ring(bone,0,12+i*9,0,r*(1-i*.12));rod(b,v(-4,24,0),v(20,56,0),9,iron);rod(b,v(8,40,0),v(24,61,0),5,sinew);const q=M(b,'ring',chrome,24,61,0,10);q.rotation.y=1.5708;q.rotation.z=.9;ball(b,amber,23,60,0,6);struts(4,24,r*.1)}
 else if(t=='flak'){struts(3,28,r*.12);ball(b,iron,0,34,0,r*.7);ball(b,sinew,0,38,0,r*.55);ball(b,glow,r*.55,38,0,r*.2);for(const d of[-1,1])for(let i=0;i<3;i++){rod(b,v(-2,38+i*5,d*(5+i*3)),v(20+i*3,62+i*9,d*(9+i*5)),1.8,bone);ball(b,amber,20+i*3,62+i*9,d*(9+i*5),2.2)}}
 else{ // the three free-standing turrets
  struts(3,26,r*.13);cyl(iron,0,18,0,r*.55,26);ball(b,muscle,0,36,0,r*.7,r*.6,r*.7);
  if(t=='Z'){g.spin=M(b,'gem',glow,0,56,0,9,11,9);for(const d of[-1,1])rod(b,v(0,38,d*r*.4),v(r*1.6,40,d*r*.3),2.8,chrome)}
  else if(t=='Y'){rod(b,v(0,40,0),v(r*1.2,62,0),7,iron);ball(b,amber,r*1.25,64,0,7);const q=M(b,'ring',bone,r*.8,52,0,9);q.rotation.y=1.57}
- else{around(6,0,(c,s)=>rod(b,v(0,40,0),v(c*r,66,s*r),1.6,chrome));g.spin=M(b,'ring',glow,0,66,0,r)}}
+ else{around(6,0,(c,s)=>rod(b,v(0,40,0),v(c*r,66,s*r),1.6,chrome))}}
 return finish();
 function finish(){S.add(g);bake(b,['graft',t,e.own,r].join('|'),new Set([g.spin]));dress();patchAll();return g}}
 {const old=model;model=function(e){if(!GFU.has(e.type)||!graft(e.own))return old(e);const g=new THREE.Group(),b=new THREE.Group();g.add(b);g.legs=[];g.body=b;graftCreature(e.type,e.own,g,b);return g}}
@@ -2671,7 +2716,7 @@ function buildingArt(e){const g=new THREE.Group(),b=new THREE.Group();g.add(b);g
  else{M(b,org?'ball':'cyl',stone,0,org?3:6,0,r*1.35,org?10:12,r*1.35);
   if(org){for(let i=0;i<5;i++){const a=i*1.257;rod(b,v(Math.cos(a)*r*1.7,1,Math.sin(a)*r*1.7),v(Math.cos(a)*r*.7,14,Math.sin(a)*r*.7),4,stone);rod(b,v(Math.cos(a)*r*.7,14,Math.sin(a)*r*.7),v(Math.cos(a+.6)*r*.3,38,Math.sin(a+.6)*r*.3),3,metal)}M(b,'ball',stone,0,36,0,r*.6,r*.8,r*.6)}
   else{rod(b,v(0,8,0),v(0,36,0),r*.45,metal);for(let i=0;i<3;i++){const a=i*2.09;rod(b,v(Math.cos(a)*r*1.2,6,Math.sin(a)*r*1.2),v(0,28,0),2.4,metal)}M(b,'cyl',trim,0,36,0,r*.8,8,r*.8)}
-  if(t=='frost'){for(let i=0;i<5;i++){const a=i*1.257;M(b,'gem',lit,Math.cos(a)*r*.7,48,Math.sin(a)*r*.7,3,12,3)}g.spin=M(b,'ring',lit,0,48,0,r);M(b,'gem',lit,0,56,0,6,13,6)}
+  if(t=='frost'){for(let i=0;i<5;i++){const a=i*1.257;M(b,'gem',lit,Math.cos(a)*r*.7,48,Math.sin(a)*r*.7,3,12,3)}M(b,'gem',lit,0,56,0,6,13,6)}
   if(t=='mortar'){rod(b,v(-4,38,0),v(14,58,0),9,org?stone:metal);M(b,'ring',org?bone:trim,14,58,0,9).rotation.y=1.5708;M(b,'ball',lit,13,57,0,6)}
   if(t=='flak'){for(const z of[-6,6]){rod(b,v(0,40,z),v(10,70,z*1.5),org?2.6:2,org?bone:metal);M(b,'ball',lit,10,70,z*1.5,2.6)}M(b,'ball',lit,0,44,0,6)}}
  S.add(g);bake(b,['nb',t,e.own,org].join('|'),new Set([g.spin]));dress();patchAll();return g}
@@ -2847,7 +2892,7 @@ function buildPlant(){const g=volcano,still=new THREE.Group();g.add(still);
  /* moving parts: the core, its halo and three gyro rings */
  const core=mesh(new THREE.IcosahedronGeometry(30,3),new THREE.MeshBasicMaterial({color:0xcffaff}),0,PLANT_TOP,0,g);core.castShadow=false;
  const halo=[[40,0x55d8ff,.34],[54,0x8a5cff,.18]].map(([r,c,o])=>{const q=mesh(new THREE.IcosahedronGeometry(r,3),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,blending:THREE.AdditiveBlending}),0,PLANT_TOP,0,g);q.castShadow=false;return q});
- const rings=[[46,2.4,cyan],[58,2,bronze],[70,1.5,violet]].map(([r,t,m])=>mesh(new THREE.TorusGeometry(r,t,8,56),m,0,PLANT_TOP,0,g));
+ const rings=[];
  plant3={core,halo,rings,t:0};dress();patchAll()}
 function animatePlant(dt){if(!plant3)return;const hot=erupting>0?1:eruptIn<12?.6:0,p=plant3;p.t+=dt*(1+hot*3);
  p.core.scale.setScalar(1+Math.sin(p.t*3)*(.04+hot*.1));p.core.rotation.y=p.t*.6;
@@ -3011,7 +3056,7 @@ const lay=(geoms,spots)=>{const NX=5,NY=5,tiles=new Map();for(const p of spots){
 const clumps=(n,r,size)=>{const out=[];for(let i=0;i<n*5&&out.length<n;i++){const x=rn()*W,z=rn()*H;for(let j=0;j<size&&out.length<n;j++){const u=x+(rn()-.5)*r*6,v=z+(rn()-.5)*r*6;if(open_(u,v,r))out.push([u,v,.8+rn()*.6,rn()*6.3])}}return out};
 for(const [name,n,r,size] of[['crates',330,12,4],['canisters',300,9,5],['hydro',420,11,5],['cables',620,11,4],['vents',260,11,3],['antenna',190,8,2],['terminal',170,8,2],['droid',130,10,2],['pipes',260,13,3],['lamp',300,6,1]]){const at_=clumps(phone?n:n*1.6|0,r,size),R={crates:10,canisters:7,hydro:9,vents:9,antenna:6,terminal:7,droid:8,pipes:10,lamp:4}[name];lay(PROP[name](),at_);if(R)at_.forEach(([x,z,k],i)=>SOL.add(x,z,R*k,0,(i*.618)%1))}}
 
-function goMap(name){try{if(name!='camp')localStorage.setItem('sf_map',name)}catch(e){}try{history.replaceState(null,'','#'+name)}catch(e){try{location.hash=name}catch(f){}}location.reload()}
+function goMap(name){try{if(!/^camp/.test(name))localStorage.setItem('sf_map',name)}catch(e){}try{history.replaceState(null,'','#'+name)}catch(e){try{location.hash=name}catch(f){}}location.reload()}
 $('mapBtn').textContent='Map: '+{ashen:'Ashen Wilds',station:'Station Ruins',jungle:'Alien Jungle'}[MAP]+'  ⇄';
 $('mapBtn').onclick=ev=>{ev.stopPropagation();save();goMap({ashen:'station',station:'jungle',jungle:'ashen'}[MAP])};
 $('shuffleBtn').hidden=false;$('shuffleBtn').onclick=ev=>{ev.stopPropagation();save();location.reload()};
@@ -3588,11 +3633,32 @@ const oldBuild=build;build=function(e){const wild='abdEFG'.includes(e.type)&&e.o
 /* jungle drop wave: bramble beasts and a floating spore carrier */
 if(JUNGLE)window.SF_BLOOMERS={
  unit(e){const g=fresh(),b=g.body,t=e.type,bark=mat(0x6a4a2a,.05,.9),vine=mat(0x3e6a24,.05,.8),thorn=mat(0xd8caa0,.05,.55),petal=mat(0xd0306a,.05,.55),eye=mat(0xffe040,0,.3,1);
-  const k=t=='M'?1:t=='N'?1.7:2.8,h=10*k,body=part(g,b,0,h,0,'breathe');ball(body,bark,0,0,0,6*k,5*k,5.4*k);ball(body,vine,-1*k,2.6*k,0,5.4*k,3.6*k,5*k);
-  for(let i=0;i<7;i++){const a=i*.9;cone(body,v(Math.cos(a)*3*k,3*k,Math.sin(a)*3.6*k),v(Math.cos(a)*7*k-2*k,8.5*k,Math.sin(a)*7.6*k),.9*k,thorn)}
-  const hd=part(g,b,5*k,h+2*k,0,'head');ball(hd,vine,1.6*k,0,0,3*k);for(let i=0;i<6;i++){const a=i*1.047;cone(hd,v(2*k,Math.sin(a)*1.6*k,Math.cos(a)*1.6*k),v(5.6*k,Math.sin(a)*4.2*k,Math.cos(a)*4.2*k),1.3*k,petal)}ball(hd,eye,4*k,0,0,1.4*k);
-  for(const d of[-1,1]){if(t!='N'){leg(g,3*k,h-1*k,d*4*k,3*k,d*6*k,1.1*k,bark,bark,vine,t=='M');leg(g,-3*k,h-1*k,d*4*k,-3*k,d*6*k,1.1*k,bark,bark,vine,t=='M')}else leg(g,0,h-1*k,d*3.4*k,1*k,d*3*k,1.8*k,bark,bark,vine);
-   if(t!='M'){const arm=part(g,body,1*k,1*k,d*6*k,'pincer',{d});rod(arm,v(0,0,0),v(5*k,-2*k,d*3*k),1.5*k,bark);rod(arm,v(5*k,-2*k,d*3*k),v(10*k,-4*k,d*1*k),1.2*k,vine);ball(arm,bark,10*k,-4*k,d*1*k,2.2*k);for(const s of[-1,0,1])cone(arm,v(10*k,-4*k,d*k),v(14*k,-4*k+s*2*k,d*k+s*1.6*k),.6*k,thorn)}}
+  if(t=='M'){const h=10,body=part(g,b,0,h,0,'breathe');ball(body,bark,0,0,0,6,5,5.4);ball(body,vine,-1,2.6,0,5.4,3.6,5);
+   for(let i=0;i<7;i++){const a=i*.9;cone(body,v(Math.cos(a)*3,3,Math.sin(a)*3.6),v(Math.cos(a)*7-2,8.5,Math.sin(a)*7.6),.9,thorn)}
+   const hd=part(g,b,5,h+2,0,'head');ball(hd,vine,1.6,0,0,3);for(let i=0;i<6;i++){const a=i*1.047;cone(hd,v(2,Math.sin(a)*1.6,Math.cos(a)*1.6),v(5.6,Math.sin(a)*4.2,Math.cos(a)*4.2),1.3,petal)}ball(hd,eye,4,0,0,1.4);
+   for(const d of[-1,1]){leg(g,3,h-1,d*4,3,d*6,1.1,bark,bark,vine,true);leg(g,-3,h-1,d*4,-3,d*6,1.1,bark,bark,vine,true)}}
+  else if(t=='N'){/* line beast: a tall two-legged thorn stalker with long sickle arms and a narrow hooded head */
+   const lime=mat(0x8aa832,.08,.7),amber=mat(0xff9a20,0,.3,1),body=part(g,b,0,22,0,'breathe');
+   ball(body,bark,0,-1,0,5,5,4.6);ball(body,lime,1.5,6,0,6,9,6.4);ball(body,bark,-2,9,0,5,8,5);
+   for(let i=0;i<5;i++)cone(body,v(-4,2+i*3.2,0),v(-13,6+i*3.8,0),1.5,thorn);
+   for(const d of[-1,1])cone(body,v(0,11,d*4),v(-6,23,d*10),3,lime);
+   const hd=part(g,b,6,37,0,'head');ball(hd,bark,1,0,0,3.4,3,3);cone(hd,v(2,0,0),v(12,-3,0),2.6,lime);cone(hd,v(0,1.5,0),v(-11,9,0),2.8,lime);ball(hd,amber,4.6,.8,0,1.7);
+   for(const d of[-1,1])cone(hd,v(4,-2,d*1.6),v(9,-8,d*2.6),.7,thorn);
+   for(const d of[-1,1]){leg(g,0,19,d*4,2,d*4,1.7,bark,lime,bark);
+    const arm=part(g,body,2,8,d*6,'pincer',{d});ball(arm,lime,0,0,0,2.8);rod(arm,v(0,0,0),v(-1,-5,d*6),1.5,bark);rod(arm,v(-1,-5,d*6),v(9,-4,d*6),1.3,lime);ball(arm,bark,9,-4,d*6,2);
+    cone(arm,v(9,-4,d*6),v(22,1,d*5),1.8,thorn);cone(arm,v(20,.2,d*5),v(27,-9,d*3.5),1.1,thorn)}}
+  else{/* siege beast: a huge six-legged shell-back carrying a flower-bud mortar, with tusks and a club tail */
+   const shell=mat(0x4a2a5a,.15,.55),plate=mat(0x6e3c74,.15,.5),hot=mat(0xff6a20,0,.3,1),body=part(g,b,0,22,0,'breathe');
+   ball(body,bark,0,-3,0,24,10,19);ball(body,shell,-4,4,0,23,13,20);for(let i=0;i<4;i++){const x=12-i*10;ball(body,plate,x,12-Math.abs(i-1.5)*1.6,0,6,5,17-Math.abs(i-1.5)*2)}
+   for(const d of[-1,1])for(let i=0;i<4;i++)cone(body,v(10-i*10,8,d*17),v(6-i*10,15,d*29),2.6,thorn);
+   /* the mortar */
+   rod(body,v(-8,13,0),v(4,31,0),8,vine);ball(body,vine,5,33,0,9);ball(body,hot,9,38,0,5.4);
+   for(let i=0;i<7;i++){const a=i*.898,c=Math.cos(a),s=Math.sin(a);cone(body,v(6+c*3,33-c*2,s*7),v(17+c*7,45-c*6,s*14),3.6,petal)}
+   for(const d of[-1,1])rod(body,v(-14,10,d*9),v(1,29,d*6),2,bark);
+   const hd=part(g,b,22,20,0,'head');ball(hd,shell,3,0,0,9,7,9);ball(hd,plate,3,4,0,7,3.6,10);
+   for(const d of[-1,1]){ball(hd,eye,10,1.6,d*4.4,1.8);rod(hd,v(7,-4,d*6),v(17,-7,d*10),2,thorn);cone(hd,v(17,-7,d*10),v(27,0,d*7),2,thorn)}
+   let a=v(-24,0,0);for(const q of[v(-33,2,0),v(-40,7,0)]){rod(body,a,q,3.6,bark);a=q}ball(body,shell,-42,9,0,6);for(let i=0;i<6;i++){const k=i*1.047;cone(body,v(-42,9,0),v(-47,9+Math.sin(k)*11,Math.cos(k)*11),1.7,thorn)}
+   for(const d of[-1,1])for(const [x,fx] of[[13,8],[-2,0],[-17,-8]])leg(g,x,19,d*14,fx,d*13,3.4,bark,bark,shell)}
   jointLegs(g);weld(g.body,'bloom'+t);S.add(g);return g},
  ship(){const g=new THREE.Group(),h=new THREE.Group();g.add(h);const skin=mat(0x7a3a6a,.1,.5),rib=mat(0x3e6a24,.05,.8),petal=mat(0xd0306a,.05,.55),glow=mat(0x9aff60,0,.3,1),bark=mat(0x5a4024,.05,.9);
   ball(h,skin,0,8,0,46,30,42);ball(h,petal,0,30,0,26,14,24);ball(h,bark,0,-16,0,26,14,24);ball(h,glow,0,-27,0,11,7,11);
@@ -3638,7 +3704,7 @@ let shown=[];
 function manual(){const [title,list]=GROUPS[tab];
  shown=typeof list=='string'?(window.SF_VIEW?SF_VIEW[list]:[]):list.map(t=>{const k=t=='g'?'gate':t=='u'?'spire':t;return{id:t,t:k,own:0,n:nameOf(t,pick.f),d:NOTE[t]}});
  const body=shown.map((it,i)=>{const d=it.t&&it.own===0&&!it.up?D[it.t]||{}:{},au=d.aether||d.ae||d.mo||0,stat=[d.cost?'◆'+d.cost:'',au?'✦'+au:'',d.hp?'HP '+d.hp:'',d.dmg?'Damage '+d.dmg:'',d.rng?'Range '+d.rng:''].filter(Boolean).join(' · ');return`<button class="entry" data-v="${i}"><strong>${it.n} ›</strong><small>${it.d}</small>${stat?`<em>${stat}</em>`:''}</button>`}).join('');
- return`<div class="pick three">${FACS.map((f,i)=>`<button data-mf="${i}" class="${i==pick.f?'on':''}">${f[0]}</button>`).join('')}</div><div class="pick five">${GROUPS.map((g,i)=>`<button data-tab="${i}" class="${i==tab?'on':''}">${g[0]}</button>`).join('')}</div><div id="entries">${body}</div>`}
+ return`<p class="hint">Map</p><div class="pick three">${Object.keys(MAPS).map(m=>`<button data-mm="${m}" class="${m==MAP?'on':''}">${MAPS[m][0]}</button>`).join('')}</div><p class="hint">Faction</p><div class="pick three">${FACS.map((f,i)=>`<button data-mf="${i}" class="${i==pick.f?'on':''}">${f[0]}</button>`).join('')}</div><div class="pick five">${GROUPS.map((g,i)=>`<button data-tab="${i}" class="${i==tab?'on':''}">${g[0]}</button>`).join('')}</div><div id="entries">${body}</div>`}
 /* ----- screens ----- */
 const STEPS=['mode','map','faction','enemy','level'],HEAD={mode:'Choose a battle',map:'Choose a map',faction:'Choose your faction',enemy:'Choose the enemy',level:'Choose difficulty',manual:'Units and structures',camp:'Missions',hub:'Choose your game'};
 function campDiff(){let d;try{d=localStorage.getItem('sf_cdiff')}catch(e){}return pick.cd||d||'medium'}
@@ -3656,7 +3722,7 @@ function show(name){screen=name;const i=STEPS.indexOf(name);
  if(name=='level')h=card('data-d="easy"','Easy','A slow opponent with a small army.')+card('data-d="normal"','Normal','A fair fight.')+card('data-d="hard"','Hard','Fast, rich and aggressive.');
  if(name=='manual')h=manual();
  if(name=='hub')h=card('data-hub="camp"','Campaign','Story missions with objectives. Build a base, train an army and push down the trail.')+card('data-hub="mode"','Skirmish','Battles against the computer: one on one, teams or free for all.')+card('data-m="surv"',MODE_NAMES.surv,ABOUT.surv+(sv.best?' Best: wave '+sv.best+'.':''))+card('data-m="tut"',MODE_NAMES.tut,ABOUT.tut);
- if(name=='camp')h=`<div class="pick three">${FACS.map((f,i)=>`<button data-cf="${i}" class="${i==pick.f?'on':''}">${f[0]}</button>`).join('')}</div>`+`<p class="hint">Difficulty</p><div class="pick four">${[['easy','Easy'],['medium','Medium'],['hard','Hard'],['brutal','Brutal']].map(([k,n])=>`<button data-cd="${k}" class="${k==campDiff()?'on':''}">${n}</button>`).join('')}</div><p class="hint">${{easy:'Weaker enemies, rare raids, extra bloodstone.',medium:'A fair fight.',hard:'Tougher, larger enemy forces and more raids.',brutal:'Huge forces, constant raids, little bloodstone and a longer hold.'}[campDiff()]}</p>`+card('data-mission="1"','1 · The Green Descent','Build a base, train an army and push down a jungle trail. Clear the nest, hold the beacon, then bring down the Elder.')+'<p class="hint">More missions to come.</p>';
+ if(name=='camp')h=`<div class="pick three">${FACS.map((f,i)=>`<button data-cf="${i}" class="${i==pick.f?'on':''}">${f[0]}</button>`).join('')}</div>`+`<p class="hint">Difficulty</p><div class="pick four">${[['easy','Easy'],['medium','Medium'],['hard','Hard'],['brutal','Brutal']].map(([k,n])=>`<button data-cd="${k}" class="${k==campDiff()?'on':''}">${n}</button>`).join('')}</div><p class="hint">${{easy:'Weaker enemies, rare raids, extra bloodstone.',medium:'A fair fight.',hard:'Tougher, larger enemy forces and more raids.',brutal:'Huge forces, constant raids, little bloodstone and a longer hold.'}[campDiff()]}</p>`+card('data-mission="1"','1 · The Green Descent','Build a base, train an army and push down a jungle trail. Clear the nest, hold the beacon, then bring down the Elder.')+card('data-mission="2"','2 · The Siege Core','Ashen Wilds. Escort a siege crawler across the lava fields and seal the volcano.')+'<p class="hint">More missions to come.</p>';
  $('mBody').innerHTML=h;root.scrollTop=0}
 root.classList.add('m2');
 root.innerHTML=`<div id="mTitle"><div class="logo"><b>SHARDFALL</b><span>Hold the last hive</span></div><div class="foot"><button id="tapStart">TAP TO START</button><button id="cont" hidden></button><button id="manualBtn">Units and structures</button><div class="pick"><button id="mHd"></button><button id="mSnd"></button></div></div></div>
@@ -3704,7 +3770,7 @@ root.onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagati
  if(b.id=='manualBtn'){tab=0;return show('manual')}
  if(d.cf!==undefined){pick.f=+d.cf;return show('camp')}
  if(d.cd){pick.cd=d.cd;put('sf_cdiff',d.cd);return show('camp')}
- if(d.mission){put('sf_faction',pick.f);window.name='sfcamp:'+pick.f+':'+campDiff();$('mHead').textContent='Loading mission…';$('mBody').innerHTML='';return goMap('camp')}
+ if(d.mission){put('sf_faction',pick.f);window.name='sfcamp:'+pick.f+':'+campDiff();$('mHead').textContent='Loading mission…';$('mBody').innerHTML='';return goMap(d.mission=='2'?'camp2':'camp')}
  if(b.id=='cont')return resume();
  if(b.id=='mHd'){$('hd').click();return show('title')}
  if(b.id=='mSnd'){$('mute').click();return show('title')}
@@ -3712,14 +3778,18 @@ root.onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagati
  if(d.v!==undefined){if(window.SF_VIEW)SF_VIEW.open(shown,+d.v,pick.f);return}
  if(d.tab!==undefined){tab=+d.tab;return show('manual')}
  if(d.mf!==undefined){pick.f=+d.mf;return show('manual')}
+ /* each map has its own creatures and machines, so its art is loaded by reopening this screen there */
+ if(d.mm){if(d.mm==MAP)return;window.name='sfman:'+tab+':'+pick.f;$('mHead').textContent='Loading '+MAPS[d.mm][0]+'…';$('mBody').innerHTML='';try{history.replaceState(null,'','#'+d.mm)}catch(e){try{location.hash=d.mm}catch(f){}}return location.reload()}
  if(d.m){if(d.m=='tut')return play('tut');pick.mode=d.m;put('sf_pick',JSON.stringify({mode:d.m}));return show('map')}
  if(d.map){if(d.map==MAP)return show('faction');put('sf_pick',JSON.stringify({mode:pick.mode}));window.name='sfwiz:'+pick.mode;$('mHead').textContent='Loading '+MAPS[d.map][0]+'…';$('mBody').innerHTML='';return goMap(d.map)}
  if(d.f!==undefined){pick.f=+d.f;return show('enemy')}
  if(d.e!==undefined){pick.e=d.e;return show('level')}
  if(d.d)return play(d.d)};
 for(const id of['re','quit']){const b=$(id),old=b&&b.onclick;if(b)b.onclick=function(...a){if(old)old.apply(this,a);show('title')}}
-let start='title';if(String(window.name).startsWith('sfwiz:')){start='faction';const m=window.name.slice(6);if(MODE_NAMES[m])pick.mode=m;window.name=''}
+let start='title';if(String(window.name).startsWith('sfman:')){const a=window.name.split(':');start='manual';tab=+a[1]||0;pick.f=+a[2]||0;window.name=''}else if(String(window.name).startsWith('sfwiz:')){start='faction';const m=window.name.slice(6);if(MODE_NAMES[m])pick.mode=m;window.name=''}
 show(start);
+/* the model lists are filled by code further down, so draw this screen again once it has run */
+if(start=='manual')setTimeout(()=>{if(screen=='manual')show('manual')},0);
 window.SF_MENU={show,pick,play,demo:()=>demo,scene};
 })();
 /* ---------- audio polish: map creatures and ambience, interface cues, result stings ---------- */
@@ -3848,10 +3918,10 @@ window.SF_POL={settings,records,stats:()=>MS,rec,finish:finishMatch,thin:()=>thi
 (()=>{
 if(!document.body||!document.body.appendChild)return;
 const WILD_={ashen:{a:'Ash stalker',b:'Cinder brute',d:'Behemoth',E:'Ember bat',F:'Sky ravager',G:'Ash wyrm'},station:{a:'Scrap crawler',b:'Loader brute',d:'Breaker hulk',E:'Sweeper drone',F:'Hunter drone',G:'Gunship sentinel'},jungle:{a:'Thicket stalker',b:'Vine brute',d:'Elder beast',E:'Spore bat',F:'Canopy hunter',G:'Sky serpent'}}[MAP];
-const BOTS={M:'Scout robot',N:'Line robot',P:'Siege robot'},TUR={Z:'Flesh turret, red',Y:'Flesh turret, green',X:'Flesh turret, blue'},NEST=STATION?'Fabricator bay':JUNGLE?'Egg den':'Nest';
+const BOTS=JUNGLE?{M:'Thorn scout',N:'Sickle stalker',P:'Siege shellback'}:ASHEN?{M:'Cinder hound',N:'Magma lancer',P:'Obsidian colossus'}:{M:'Scout robot',N:'Line robot',P:'Siege robot'},TUR={Z:'Flesh turret, red',Y:'Flesh turret, green',X:'Flesh turret, blue'},NEST=STATION?'Fabricator bay':JUNGLE?'Egg den':'Nest';
 const cap=(n,kind,unit)=>({id:'cap_'+kind,n,d:'Hold it with fighters, then tap it to train the '+unit+'.',cap:kind}),mach=(k,n,d)=>({id:'m_'+k,n,d,mach:k});
 const FIELD_=[cap('Ossuary','ossuary','Revenant'),cap('Foundry','foundry','Ironclad'),cap('Storm aerie','aerie','Stormcaller'),mach('ext','Extractor','Captured: steady bloodstone and moonlight.'),mach('heal','Repair beacon','Captured: heals your units nearby.'),mach('eye','Watch array','Captured: reveals the area around it.'),mach('obe','Obelisk','Captured: a trickle of resources.'),
- {id:'y',n:NEST,d:'Keeps breeding wild creatures until destroyed.',t:'y',own:9},{id:'S',n:'Drop ship',d:'Arrives every 5 minutes and unloads robots. Destroy it for rich loot.',t:'S',own:9},
+ {id:'y',n:NEST,d:'Keeps breeding wild creatures until destroyed.',t:'y',own:9},{id:'S',n:'Drop ship',d:'Arrives every 5 minutes and unloads '+(ASHEN?'molten creatures':JUNGLE?'thorn beasts':'robots')+'. Destroy it for rich loot.',t:'S',own:9},
  ...Object.keys(TUR).map(t=>({id:t,n:TUR[t],d:'Neutral defence that fires on anyone close. Can be destroyed.',t,own:9})),{id:'up',n:'Upgrades',d:'Weapons, armour and harvest upgrades at your forge. Leader upgrades at your Sanctum.',t:'gate',own:0,up:1}];
 const WLIST=[['a','Small ground'],['b','Medium ground'],['d','Large ground'],['E','Small flyer'],['F','Medium flyer'],['G','Large flyer'],['M','Arrives by drop ship'],['N','Arrives by drop ship'],['P','Arrives by drop ship']].map(([t,d])=>({id:t,n:BOTS[t]||WILD_[t],d,t,own:9}));
 const css=document.createElement('style');css.textContent=`
@@ -3875,7 +3945,7 @@ function scene(){if(VS)return;VS=new THREE.Scene();VS.background=new THREE.Color
 function make(it,nc){const f0=FAC,p0=PF,key=it.id+'|'+(it.own===0?fac:'');let v=!nc&&cache.get(key);if(v)return v;
  let g;try{FAC=fac;PF=fac==1;
   if(it.cap)g=capModel({id:-9,kind:it.cap,x:0,y:0,own:-1});
-  else if(it.mach){g=machModel({id:-9,k:it.mach,x:0,y:0,own:-1});if(it.mach=='obe'){try{g.add(kit.obelisk())}catch(e){}}}
+  else if(it.mach){g=machModel({id:-9,k:it.mach,x:0,y:0,own:-1});if(it.mach=='obe'){try{g.glow[0].material=mat(0xff3a2a,0,.3,1);g.add(window.SF_OBELISK())}catch(e){console.error(e)}}}
   else if(it.t=='S'){g=SF_DROP.craft();S.add(g);if(g.hull)g.hull.position.set(0,60,0);if(g.beam)g.beam.visible=false}
   else{const d=D[it.t]||{},own=it.own;g=build({type:it.t,own,x:0,y:0,...d,r:(d.r||12)+(own===0?(fac+1)*1e-6:0),hp:d.hp||100,max:d.hp||100,wait:0,load:0,flash:0,a:0,q:[]})}}
  catch(e){console.error(e);g=new THREE.Group()}finally{FAC=f0;PF=p0}
@@ -4098,8 +4168,8 @@ function list(){const L=[],add_=(ref,x,y,r,h,c,info,lift,quiet)=>L.push({ref,x,y
  for(const e of E){if(e.own==9||e.sp||e.type=='cap'||e.hp<=0)continue;const foe=foeOf(0,e.own);if(foe&&!visAt(e))continue;
   add_(e,e.x,e.y,e.r,0,e.own?CSS[e.own]:'#ffc24a',()=>{const k=e.type=='gate'?'g':e.type=='spire'?'u':e.type,f=Math.max(0,facOf(e.own)),B=BUILD_[k];
    const st=(e.own?(foe?'Enemy':'Ally'):'Yours')+' · '+Math.ceil(e.hp)+' / '+Math.round(e.max)+' health'+(e.bt>0?' · building':'')+(e.q&&e.q.length?' · training '+e.q.length:'');
-   let act=null;if(!e.own&&e.type!='hive'){const n=Math.round(e.bt>0?costOf(e.type):costOf(e.type)/2);act={label:(e.bt>0?'Cancel build  +◆':'Sell  +◆')+n,fn:()=>sell(e)}}
-   return[B?B[f]:'Structure',ABOUT_[k]||'',st,act]},30,true)}
+   let act=null;if(!e.own&&e.type!='hive'&&e.type!='U'){const n=Math.round(e.bt>0?costOf(e.type):costOf(e.type)/2);act={label:(e.bt>0?'Cancel build  +◆':'Sell  +◆')+n,fn:()=>sell(e)}}
+   if(e.type=='U')return['Siege Core','Escort it to the volcano. It rolls only while your fighters are beside it.',st,null];return[B?B[f]:'Structure',ABOUT_[k]||'',st,act]},30,true)}
  const worker=GFN&&graft(0)?GFN:brood(0)?BN:null,nm=(k,d)=>(worker&&worker[k])||d;
  for(const k of K)if(k.n>0&&known(k))add_(k,k.x,k.y,44,70,COL.ore,()=>['Bloodstone deposit',nm('h','Gatherers')+(worker?'s':'')+' mine this and haul it to your base to pay for units and buildings.',Math.ceil(k.n)+' bloodstone left']);
  for(const k of A)if(k.n>0&&known(k))add_(k,k.x,k.y,46,90,COL.moon,()=>['Moonlight well','Send a '+nm('p','Censer')+' to draw moonlight. Heroes and elite units cost it.',Math.ceil(k.n)+' moonlight left']);
@@ -4283,7 +4353,7 @@ for(const t of['pointerup','pointercancel'])document.addEventListener(t,let_go,t
 })();
 /* ---------- mission 1: clear the nest, hold the beacon, kill the Elder ---------- */
 (()=>{
-if(!CAMP||!document.body||!document.body.appendChild)return;
+if(!(CAMP||CAMP2)||!document.body||!document.body.appendChild)return;
 const css=document.createElement('style');css.textContent=`
 body.camp #sfSel div{width:44px;height:52px}body.camp #sfSel img{width:42px;height:39px}body.camp #sfSel button{height:36px!important}
 body.camp #stat{display:none!important}
@@ -4381,33 +4451,124 @@ function think_(dt){const S_=squad();
    const b=foe_('n',bx-60,by,'boss');b.hp=b.max=DF.boss;b.dmg=36*DF.dmg;b.r=46;M_.boss=b;foe_('s',bx+40,by-130,'boss');foe_('s',bx+40,by+130,'boss');say('The beacon is lit. Something huge is waking.')}}
  else{const b=M_.boss;if(!b||b.hp<=0){over='Victory';return}
   if(M_.calls<2&&b.hp<b.max*(M_.calls?.33:.66)){M_.calls++;for(let i=0;i<4;i++)foe_('t',b.x+Math.cos(i*1.57)*90,b.y+Math.sin(i*1.57)*90,'boss');say('The Elder calls its brood!')}}}
-{const old=step;step=function(dt){if(mode!='camp'||!M_)return old(dt);eruptIn=1e9;old(dt);if(!over)think_(dt)}}
-{const old=reset;reset=function(){old();if(mode=='camp'){document.body.classList.add('camp');setup()}}}
-{const old=begin;begin=function(l){old(l);if(mode=='camp')say(DF.name+' mission. '+INTRO)}}
+/* ---------- mission 2: escort the Siege Core across the lava fields to the volcano ---------- */
+const coreLen=(()=>{const a=[0];for(let i=1;i<ROAD.length;i++)a.push(a[i-1]+Math.hypot(ROAD[i][0]-ROAD[i-1][0],ROAD[i][1]-ROAD[i-1][1]));return a})();
+const at_=s=>{let i=1;while(i<ROAD.length-1&&coreLen[i]<s)i++;const k=Math.max(0,Math.min(1,(s-coreLen[i-1])/(coreLen[i]-coreLen[i-1]))),[ax,ay]=ROAD[i-1],[bx,by]=ROAD[i];return{x:ax+(bx-ax)*k,y:ay+(by-ay)*k,a:Math.atan2(by-ay,bx-ax)}};
+const INTRO2='Stay beside the Siege Core to move it. Get it to the volcano.';
+const CHP={Easy:6500,Medium:5000,Hard:4500,Brutal:4000},SHIP={Easy:2,Medium:3,Hard:4,Brutal:6},CSPD=24;
+/* leg ends (road index), and ambush points as a share of the whole road */
+const RELAY=[3,6],AMB=[.1,.23,.45,.57,.77,.9];
+function side_(p,d,sgn){for(let k=0;k<8;k++){const a=p.a+sgn*1.5708+(k%2?1:-1)*k*.2,x=p.x+Math.cos(a)*d,y=p.y+Math.sin(a)*d;if(y>H/2+120&&!blocked(x,y,30))return[x,y]}return[p.x,p.y+d]}
+function ambush(n){const C_=M_.core,p=at_(Math.min(coreLen[coreLen.length-1],M_.s+240)),[x,y]=side_(p,330,n%2?1:-1),c=many(5+n*.8|0);
+ for(let i=0;i<c;i++){const e=foe_(n>1&&i%4==3?'s':'t',x+(i%3)*30,y+(i/3|0)*30,'amb');e.tg=C_;e.hunt=i%3==0}
+ if(n>=2){const h=foe_('x',x-30,y-20,'amb');h.tg=C_;h.hunt=true}if(n>=4)foe_('s',x+40,y+40,'amb').tg=C_;
+ say(n%2?'Ambush from the flank!':'Raiders in the ash. Protect the Core!');sfx('horn',.8,1)}
+function ship_(){const p=M_.core,a=Math.random()*6.283;for(let k=0;k<14;k++){const t=a+k*.9,x=p.x+Math.cos(t)*340,y=p.y+Math.sin(t)*340;if(x>100&&x<W-100&&y>H/2+150&&y<H-120&&!blocked(x,y,60))return window.SF_DROP&&SF_DROP.at(x,y,SHIP[DF.name])}}
+function setup2(){GATES=[];eruptIn=100;money=DF.money;aether=60;E=E.filter(e=>e.type=='bug'||e.own==0);sel=[];
+ resolid();const [sx,sy]=BASES[0];
+ unit('p',0,sx-40,sy-100);unit('c',0,sx+190,sy-10);unit('q',0,sx+160,sy+50);['t','t','t','t','t','t'].forEach((t,i)=>unit(t,0,sx+200+(i%3)*32,sy-90+(i/3|0)*44));unit('s',0,sx+300,sy-40);unit('s',0,sx+300,sy+40);unit('x',0,sx+150,sy-60);unit('x',0,sx+150,sy+90);
+ const [cx,cy]=ROAD[0],core=add('U',0,cx,cy);core.max=core.hp=CHP[DF.name];core.a=at_(0).a;
+ M_={m:2,core,s:0,leg:0,charge:0,need:0,amb:0,raid:DF.first+20,raids:0,boss:null,done:0,state:'wait',ship:false};
+ cam={x:cx+60,y:cy-40};zoom=innerWidth>innerHeight?1:1.25;updateFog();menu();say(DF.name+' mission. '+INTRO2)}
+function think2(dt){const C_=M_.core,S_=squad();
+ if(!C_||C_.hp<=0){over='Defeat';return}
+ const near=S_.some(u=>dist(u,C_)<280),threat=E.some(e=>e.hp>0&&e.own!=0&&e.type!='bug'&&e.dmg&&dist(e,C_)<190);
+ if(near&&!threat)C_.hp=Math.min(C_.max,C_.hp+9*dt);
+ if((M_.raid-=dt)<=0){M_.raid=DF.every*1.35;M_.raids++;const p=at_(Math.max(0,M_.s-500)),[x,y]=side_(p,260,M_.raids%2?1:-1),n=many(Math.min(6,1+M_.raids));
+  for(let i=0;i<n;i++){const e=foe_(i%4==3?'s':'t',x+(i%3)*28,y+(i/3|0)*28,'raid');e.atk=true}say('A raiding party is heading for your base!')}
+ /* enemies turn on whichever escort is closest, or else the Core */
+ for(const e of E)if(e.camp&&e.camp!='raid'&&!e.hunt&&e.hp>0&&!(e.tg&&e.tg.hp>0&&(e.tg!==C_||!S_.some(u=>dist(u,e)<200)))){let best=C_,bd=dist(e,C_);for(const u of S_){const d=dist(e,u);if(d<bd){bd=d;best=u}}e.tg=best}
+ const total=coreLen[coreLen.length-1];
+ while(M_.amb<AMB.length&&M_.s>=total*AMB[M_.amb])ambush(M_.amb++);
+ if(M_.state=='charge'){M_.charge+=near?dt:0;M_.near=near;
+  if((M_.wave-=dt)<=0&&M_.charge<M_.need-5){M_.wave=14;const p=at_(M_.s),[x,y]=side_(p,380,(M_.n=(M_.n||0)+1)%2?1:-1),c=many(M_.leg==2?4:3);for(let i=0;i<c;i++)foe_(i==3?'s':'t',x+(i%3)*30,y+(i/3|0)*30,'wave').tg=C_;if(M_.n%2==0)foe_('x',x-30,y,'wave').tg=C_}
+  if(!M_.ship&&M_.charge>M_.need*.3){M_.ship=true;ship_()}
+  if(M_.charge>=M_.need){if(M_.leg<2){M_.leg++;M_.state='wait';money+=600;aether+=60;C_.hp=Math.min(C_.max,C_.hp+C_.max*.5);reinforce([C_.x-70,C_.y+60]);say('Relay charged. Core repaired. Move out!')}
+    else if(!M_.boss||M_.boss.hp<=0){over='Victory'}}
+  return}
+ M_.near=near;M_.threat=threat;M_.state=!near?'wait':threat?'blocked':'roll';
+ if(M_.state!='roll')return;
+ const end=M_.leg<2?coreLen[RELAY[M_.leg]]:total;M_.s=Math.min(end,M_.s+CSPD*dt);const p=at_(M_.s);C_.x=p.x;C_.y=p.y;C_.a=p.a;
+ for(const u of E)if(u.sp&&!flies(u)){const d=dist(u,C_),m=u.r+C_.r;if(d<m&&d>0){const x=u.x+(u.x-C_.x)/d*(m-d),y=u.y+(u.y-C_.y)/d*(m-d);if(!blocked(x,y,u.r)){u.x=x;u.y=y}}}
+ if(M_.s>=end){M_.state='charge';M_.charge=0;M_.ship=false;M_.wave=5;M_.need=M_.leg<2?Math.round(DF.hold*.55):DF.hold;
+  if(M_.leg<2)say('Relay reached. Stay close while the Core charges.');
+  else{eruptIn=Math.min(eruptIn,20);const [x,y]=side_(at_(M_.s),300,1),b=foe_('n',x,y,'boss');b.hp=b.max=DF.boss;b.dmg=34*DF.dmg;b.r=46;b.tg=C_;M_.boss=b;foe_('s',x+60,y-40,'boss').tg=C_;foe_('s',x-60,y-40,'boss').tg=C_;say('The Core is charging. A Magma Guardian is rising!')}
+  sfx('bigboom',.8,.2)}}
+function info2(){const C_=M_.core,total=coreLen[coreLen.length-1],hp=C_?Math.max(0,Math.round(C_.hp/C_.max*100)):0,title=['1 of 3 · Reach the first relay','2 of 3 · Cross the lava fields','3 of 3 · Seal the volcano'][M_.leg];
+ let d,bar,blue=false;
+ if(M_.state=='charge'){const left=Math.ceil(M_.need-M_.charge),b=M_.boss;d=left>0?(M_.near?'Charging: '+left+'s':'Get back to the Core!'):'Kill the Guardian';bar=Math.min(1,M_.charge/M_.need);blue=true;if(left<=0&&b){bar=b.hp/b.max;blue=false}}
+ else{d=M_.state=='roll'?'Core rolling':M_.state=='blocked'?'Clear the enemies by the Core':'Move fighters to the Core';const a=M_.leg?coreLen[RELAY[M_.leg-1]]:0,b=M_.leg<2?coreLen[RELAY[M_.leg]]:total;bar=(M_.s-a)/(b-a);blue=true}
+ return[[title,d+' · Core '+hp+'%'],bar,blue]}
+/* the crawler model: plain triangle lists, one per material; x forward, y up, z across */
+function coreData(){const out={hull:[],plate:[],trim:[],tread:[],glow:[]};
+ const rod=(m,a,b,r0,r1,n)=>{let dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];const L=Math.hypot(dx,dy,dz)||1;dx/=L;dy/=L;dz/=L;let ux,uy,uz;if(Math.abs(dy)<.9){ux=-dz;uy=0;uz=dx}else{ux=0;uy=dz;uz=-dy}const U=Math.hypot(ux,uy,uz);ux/=U;uy/=U;uz/=U;
+  const vx=dy*uz-dz*uy,vy=dz*ux-dx*uz,vz=dx*uy-dy*ux,P=(c,r,i)=>{const t=(i+.5)/n*6.2832,p=Math.cos(t)*r,q=Math.sin(t)*r;return[c[0]+ux*p+vx*q,c[1]+uy*p+vy*q,c[2]+uz*p+vz*q]},o=out[m],tri=(p,q,r)=>o.push(...p,...q,...r);
+  for(let i=0;i<n;i++){const p=P(a,r0,i),q=P(a,r0,i+1),u=P(b,r1,i),w=P(b,r1,i+1);tri(p,q,w);if(r1>0){tri(p,w,u);tri(b,u,w)}tri(a,q,p)}};
+ /* box with bevelled upper edges */
+ const slab=(m,x0,x1,y0,y1,w,bev,zc=0)=>{const o=out[m],ring=x=>[[x,y0,zc-w],[x,y1-bev,zc-w],[x,y1,zc-w+bev],[x,y1,zc+w-bev],[x,y1-bev,zc+w],[x,y0,zc+w]],A=ring(x0),B=ring(x1),tri=(p,q,r)=>o.push(...p,...q,...r);
+  for(let i=0;i<6;i++){const j=(i+1)%6;tri(A[i],B[i],B[j]);tri(A[i],B[j],A[j])}for(let i=1;i<5;i++){tri(A[0],A[i],A[i+1]);tri(B[0],B[i+1],B[i])}};
+ for(const d of[-1,1]){const z=d*29;
+  /* track: belt, road wheels, cleats and an armoured skirt */
+  for(let i=0;i<6;i++){const x=-38+i*15.2;rod('tread',[x,10,z-6],[x,10,z+6],9.5,9.5,12);rod('trim',[x,10,z+d*6],[x,10,z+d*8.5],4.5,3,10);for(let k=0;k<5;k++){const t=k*1.2566;rod('plate',[x+Math.cos(t)*6,10+Math.sin(t)*6,z+d*6],[x+Math.cos(t)*6,10+Math.sin(t)*6,z+d*7.4],1,1,6)}}
+  for(let x=-44;x<=44;x+=6){rod('plate',[x,20.5,z-7],[x,20.5,z+7],1.5,1.5,4);rod('plate',[x,.8,z-7],[x,.8,z+7],1.5,1.5,4)}
+  for(const e of[-1,1])for(let k=0;k<8;k++){const t=-1.5708+k*.449,x=e*(38+Math.cos(t)*10.8),y=10.5+Math.sin(t)*10.8;rod('plate',[x,y,z-7],[x,y,z+7],1.5,1.5,4)}
+  for(let i=0;i<5;i++){const x=-42+i*17;slab('hull',x,x+15.5,21,29,3,1.5,d*32);}
+  for(let i=0;i<5;i++){const x=-34.5+i*17;rod('trim',[x,26,d*33],[x,26,d*35],1.6,1,8);rod('glow',[x-5,23.5,d*32.6],[x+5,23.5,d*32.6],.9,.9,6)}
+  rod('plate',[-44,24,d*33],[44,24,d*33],2.6,2.6,8);
+  /* exhaust stacks */
+  rod('plate',[-36,30,d*14],[-41,56,d*16],4.6,3.8,10);rod('trim',[-40,50,d*15.6],[-40.6,53,d*15.8],5,5,10);rod('glow',[-41,56,d*16],[-41.6,59,d*16.2],2.8,.5,8)}
+ slab('plate',-42,40,8,24,22,3);slab('hull',-40,34,24,38,24,7);slab('plate',-34,20,38,43,17,4);
+ /* sloped prow and ram with teeth */
+ slab('hull',34,46,16,32,20,6);slab('plate',44,52,8,22,26,4);for(let z=-22;z<=22;z+=11){rod('trim',[50,14,z],[64,9,z*1.08],3.4,0,6);rod('trim',[50,20,z+5],[58,23,z+5],2,0,5)}
+ for(const d of[-1,1]){rod('glow',[46,26,d*12],[47.5,26,d*12],3,2.6,10);rod('trim',[45,26,d*12],[46.5,26,d*12],4.4,4.4,10)}
+ /* rivet lines and hatches */
+ for(let x=-36;x<=30;x+=7)for(const d of[-1,1]){rod('trim',[x,37,d*21],[x,39,d*22.4],1,.6,6);rod('trim',[x,43,d*11.5],[x,44.4,d*11.5],.9,.5,6)}
+ rod('trim',[24,38,0],[24,42,0],8,7,12);rod('plate',[24,42,0],[24,44,0],6,5,12);
+ /* forward gun */
+ rod('plate',[22,47,0],[36,47,0],6,5,10);for(const d of[-1,1]){rod('hull',[30,47,d*3],[60,47,d*3],2.4,2,10);rod('trim',[57,47,d*3],[62,47,d*3],3,3,10);rod('glow',[62,47,d*3],[63,47,d*3],1.6,1,8)}
+ /* the core: a cradle, four pylons and the burning heart */
+ rod('trim',[-10,42,0],[-10,47,0],17,15,16);rod('plate',[-10,47,0],[-10,50,0],13,11,16);
+ rod('glow',[-10,50,0],[-10,58,0],4,11,10);rod('glow',[-10,58,0],[-10,66,0],11,11,10);rod('glow',[-10,66,0],[-10,76,0],11,2,10);
+ for(let k=0;k<4;k++){const a=k*1.5708+.785,c=Math.cos(a),s=Math.sin(a),p=[-10+c*15,45,s*15],q=[-10+c*18,62,s*18],r=[-10+c*7,82,s*7];rod('hull',p,q,3.4,2.8,8);rod('hull',q,r,2.8,1.6,8);rod('trim',q,[q[0]+c*4,q[1]+2,q[2]+s*4],3,1,8);rod('glow',[p[0]+c*3,p[1]+4,p[2]+s*3],[q[0]+c*2.6,q[1]-3,q[2]+s*2.6],.8,.8,5)}
+ rod('trim',[-10,81,0],[-10,86,0],8,4,12);rod('glow',[-10,86,0],[-10,96,0],2,0,8);
+ return out}
+let coreView=null;
+function coreMesh(){const f=Math.max(0,facOf({own:0})),P_=[{hull:0x44566f,plate:0x26262e,trim:0xc09a4a,glow:0xffa23a},{hull:0x74301f,plate:0x3a2418,trim:0xd8c496,glow:0x96ff4a},{hull:0xcfc6ae,plate:0x34363f,trim:0x9a3436,glow:0x3affd8}][f];
+ const g=new THREE.Group(),body=new THREE.Group(),b=new THREE.Group(),data=coreData();g.add(body);body.add(b);g.body=body;g.legs=[];
+ const std=(color,o)=>new THREE.MeshStandardMaterial(Object.assign({color,flatShading:true,side:THREE.DoubleSide},o)),mats={hull:std(P_.hull,{roughness:.5,metalness:.5,emissive:0x0c0a10}),plate:std(P_.plate,{roughness:.6,metalness:.6}),trim:std(P_.trim,{roughness:.35,metalness:.6,emissive:0x140e06}),tread:std(0x17161a,{roughness:.95}),glow:new THREE.MeshBasicMaterial({color:P_.glow,toneMapped:false,side:THREE.DoubleSide})};
+ for(const k in data){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(data[k]),3));geo.computeVertexNormals();const q=new THREE.Mesh(geo,mats[k]);if(k!='glow'){q.castShadow=true;q.receiveShadow=true}b.add(q)}
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(19,1.3,8,32),mats.glow);ring.position.set(-10,62,0);ring.rotation.x=Math.PI/2;ring.visible=false;b.add(ring);
+ coreView={g,b,ring};return g}
+{const old=step;step=function(dt){if(mode!='camp'||!M_)return old(dt);if(!CAMP2)eruptIn=1e9;old(dt);if(!over)CAMP2?think2(dt):think_(dt)}}
+{const old=reset;reset=function(){old();if(mode=='camp'){document.body.classList.add('camp');CAMP2?setup2():setup()}}}
+{const old=begin;begin=function(l){old(l);if(mode=='camp')say(DF.name+' mission. '+(CAMP2?INTRO2:INTRO))}}
 /* objective banner and a pointer to the next goal */
 function paint(){if(!M_||!running){hud.hidden=true;return}
- let h,bar=null;if(M_.stage==0){const n=left_('clear');h=['1 of 3 · Clear the nest',nestAlive()?'Destroy the nest'+(n?' and '+n+' guards':''):n+' guards left']}
+ let h,bar=null,blue=M_.stage==1;if(CAMP2){[h,bar,blue]=info2()}else if(M_.stage==0){const n=left_('clear');h=['1 of 3 · Clear the nest',nestAlive()?'Destroy the nest'+(n?' and '+n+' guards':''):n+' guards left']}
  else if(M_.stage==1){h=['2 of 3 · Hold the beacon',!M_.go?'Move into the blue ring':(M_.on?'Holding: ':'Get back in the ring! ')+Math.ceil(M_.t)+'s'];bar=1-M_.t/DF.hold}
  else{const b=M_.boss;h=['3 of 3 · Kill the Elder',b&&b.hp>0?Math.ceil(b.hp)+' health':'Down'];bar=b?Math.max(0,b.hp/b.max):0}
- const key=h.join()+(bar===null?'':bar.toFixed(2));if(hud.k!==key){hud.k=key;hud.innerHTML='';const t=document.createElement('b'),d=document.createElement('span');t.textContent=h[0];d.textContent=h[1];hud.appendChild(t);hud.appendChild(d);if(bar!==null){const i=document.createElement('i'),u=document.createElement('u');u.style.width=bar*100+'%';if(M_.stage==1)u.style.background='#4ab8ff';i.appendChild(u);hud.appendChild(i)}}
+ const key=h.join()+(bar===null?'':bar.toFixed(2));if(hud.k!==key){hud.k=key;hud.innerHTML='';const t=document.createElement('b'),d=document.createElement('span');t.textContent=h[0];d.textContent=h[1];hud.appendChild(t);hud.appendChild(d);if(bar!==null){const i=document.createElement('i'),u=document.createElement('u');u.style.width=bar*100+'%';if(blue)u.style.background='#4ab8ff';i.appendChild(u);hud.appendChild(i)}}
  hud.hidden=false;if(barGlow)barGlow.opacity=.72+.26*Math.sin(performance.now()/260);
  const st=hud.style,notes=$('notes');
  if(pov){st.top='40px';st.left='50%';st.transform='translateX(-50%)';st.width='210px';if(notes)notes.style.marginTop=hud.offsetHeight+6+'px';return}
  /* same row as the level badge, filling the space to its right */
  const l=$('lvl').getBoundingClientRect(),hd=$('hd').getBoundingClientRect(),left=Math.round(l.right)+5,end=hd.width&&Math.abs(hd.top-l.top)<14&&hd.left>left?hd.left-6:innerWidth-5;
  st.transform='none';st.left=left+'px';st.top=Math.round(l.top)+'px';st.width=Math.round(Math.min(230,end-left))+'px';st.minHeight=Math.round(l.height)+'px';if(notes)notes.style.marginTop='0px'}
-function arrow(){if(!M_||!running||over||pov)return;const [gx,gy]=goal(),v=view(),p=proj(gx,30,gy),inside=p.x>30&&p.x<v.w-30&&p.y>90&&p.y<v.h-90;if(inside)return;
+function arrow(){if(!M_||!running||over||pov)return;const [gx,gy]=CAMP2?[M_.core.x,M_.core.y]:goal(),v=view(),p=proj(gx,30,gy),inside=p.x>30&&p.x<v.w-30&&p.y>90&&p.y<v.h-90;if(inside)return;
  const cx=v.w/2,cy=v.h/2,a=Math.atan2(gy-cam.y,gx-cam.x),rx=v.w*.32,ry=v.h*.24,px=cx+Math.cos(a)*rx,py=cy+Math.sin(a)*ry;
  x.save();x.translate(px,py);x.rotate(a);x.fillStyle='#ffc24a';x.shadowColor='#000';x.shadowBlur=6;x.beginPath();x.moveTo(16,0);x.lineTo(-10,-12);x.lineTo(-4,0);x.lineTo(-10,12);x.closePath();x.fill();x.restore()}
 {const old=draw;draw=function(){
  /* leaving for the menu reloads the ordinary map */
- if(started&&document.body.classList.contains('inmenu')){started=false;let m='jungle';try{m=localStorage.getItem('sf_map')||'jungle';history.replaceState(null,'','#'+m)}catch(e){try{location.hash=m}catch(f){}}location.reload();return}
+ if(started&&document.body.classList.contains('inmenu')){started=false;let m=CAMP2?'ashen':'jungle';try{m=localStorage.getItem('sf_map')||m;history.replaceState(null,'','#'+m)}catch(e){try{location.hash=m}catch(f){}}location.reload();return}
  old();try{paint();arrow()}catch(e){console.error(e)}}}
 /* the page was loaded for the mission: skip the menus and start */
 let f=null;try{const part=String(window.name).split(':'),own=part[0]=='sfcamp';f=own?+part[1]:+localStorage.getItem('sf_faction')||0;DF=LEVELS[own&&part[2]||localStorage.getItem('sf_cdiff')]||LEVELS.medium}catch(e){f=f||0}window.name='';
 SF_MENU.pick.f=f||0;SF_MENU.pick.mode='camp';
 setTimeout(()=>{try{SF_MENU.play('normal');document.body.classList.remove('inmenu');started=true}catch(e){console.error(e)}},60);
-window.SF_CAMP={state:()=>M_,squad,goal};
+if(CAMP2){const ob=build;build=function(e){return e.type=='U'?coreMesh():ob(e)};
+ const od=draw;draw=function(){const c=M_&&M_.core;if(c&&coreView){coreView.b.rotation.y=-(c.a||0);coreView.ring.rotation.z=performance.now()/600}od()};
+ const om=miniExtras;miniExtras=function(mx,sc){om(mx,sc);const c=M_&&M_.core;if(c&&c.hp>0){x.fillStyle='#ffc24a';x.fillRect(mx+c.x*sc-3,6+c.y*sc-3,6,6);x.strokeStyle='#000';x.lineWidth=1;x.strokeRect(mx+c.x*sc-3,6+c.y*sc-3,6,6)}}}
+window.SF_CAMP={state:()=>M_,squad,goal,road:ROAD,core:coreData};
 })();
 /* ---------- body cam: every fighter in every faction has its own weapon, reticle, motion and attack ---------- */
 function unitKit(fac,kind){
