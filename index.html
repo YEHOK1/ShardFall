@@ -3023,11 +3023,47 @@ for(let i=0;i<22000;i++){const x=rn()*W,y=rn()*H,r=1.5+rn()**2*5,a=rn()*6.3;g.fi
 g.lineCap='round';for(let i=0;i<520;i++){let x=rn()*W,y=rn()*H,a=rn()*6.3;g.strokeStyle='rgba(48,32,18,.75)';g.lineWidth=2+rn()*4;g.beginPath();g.moveTo(x,y);for(let j=0;j<6;j++){a+=(rn()-.5)*1.4;x+=Math.cos(a)*16;y+=Math.sin(a)*16;g.lineTo(x,y)}g.stroke()}
 for(let i=0;i<150;i++){const x=rn()*W,y=rn()*H;glow(x,y,14+rn()*22,i%3?'90,255,190':'220,110,255',.3)}
 g.restore()}
+/* craggy jungle mountain in unit space (footprint radius about 1.2, height about 1): returns flat-shaded triangles with colours */
+function mountainData(seed,N,R){let s=seed*7919+11;const rn=()=>(s=s*16807%2147483647)/2147483647;
+ const hs=(a,b)=>{const q=Math.sin(a*127.1+b*311.7+seed*17.3)*43758.5453;return q-Math.floor(q)};
+ const vn=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g);return hs(i,j)*(1-u)*(1-v)+hs(i+1,j)*u*(1-v)+hs(i,j+1)*(1-u)*v+hs(i+1,j+1)*u*v};
+ const ridge=(x,y)=>1-Math.abs(vn(x,y)*2-1);
+ const peaks=[[(rn()-.5)*.2,(rn()-.5)*.2,1,1.2]],a0=rn()*6.28;
+ for(let i=0;i<4;i++){const a=a0+i*1.57+(rn()-.5),d=.42+rn()*.22;peaks.push([Math.cos(a)*d,Math.sin(a)*d,.36+rn()*.42,.42+rn()*.22])}
+ const height=(x,z)=>{const wx=x+(vn(x*3+5,z*3)-.5)*.22,wz=z+(vn(x*3,z*3+9)-.5)*.22;let h=0;for(const [px,pz,ph,pr] of peaks){const d=Math.hypot(wx-px,wz-pz)/pr;if(d<1)h=Math.max(h,ph*Math.pow(1-d,1.15))}
+  if(h<=0)return 0;const crag=ridge(x*3.2+2,z*3.2)*.72+ridge(x*7,z*7+3)*.22+vn(x*15,z*15)*.06;h*=.64+crag*.56;
+  /* broken ledges */const k=h*5,fl=Math.floor(k),fr=k-fl,st=(fl+Math.min(1,Math.max(0,(fr-.38)*3.4)))/5;return h*.3+st*.7};
+ const V=[];for(let j=0;j<=R;j++){const row=[];for(let i=0;i<N;i++){const a=(i+(j%2)*.5)/N*6.2832,f=j/R,edge=1.22*(.86+vn(Math.cos(a)*2.4+7,Math.sin(a)*2.4)*.2),d=edge*(1-f);
+   let x=Math.cos(a)*d,z=Math.sin(a)*d;if(j&&j<R){x+=(rn()-.5)*.3/N*6*d;z+=(rn()-.5)*.3/N*6*d}
+   row.push([x,j?height(x,z):-.04,z])}V.push(row)}
+ let top=0;for(const r of V)for(const p of r)top=Math.max(top,p[1]);for(const r of V)for(const p of r)if(p[1]>0)p[1]/=top||1;
+ const pos=[],col=[];
+ const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+ const tri=(a,b,c,fix)=>{const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,len=Math.hypot(nx,ny,nz);if(len<1e-7)return;
+  let k=fix;if(!k){const y=(a[1]+b[1]+c[1])/3,x=(a[0]+b[0]+c[0])/3,z=(a[2]+b[2]+c[2])/3,flat=Math.abs(ny/len),/* mountains are drawn about twice as tall as wide, so slopes read steeper than here */
+    band=vn(y*19+vn(x*3,z*3)*2.2,.5),rock=mix([.19,.205,.19],[.40,.39,.33],band);k=y>.8?mix(rock,[.66,.70,.64],Math.min(1,(y-.8)*5)):rock;
+    const mossy=vn(x*3+3,z*3)*.8+flat*1.25-y*.85;if(mossy>.6&&y<.8)k=mix([.10,.24,.09],[.27,.43,.15],vn(x*11,z*11));else if(vn(x*14,z*2.5)>.8&&y<.6)k=mix(k,[.09,.2,.1],.7);
+    const m=.86+rn()*.28;k=[k[0]*m,k[1]*m,k[2]*m]}
+  for(const p of[a,b,c]){pos.push(p[0],p[1],p[2]);const ao=fix?1:.68+.32*Math.min(1,p[1]*3.5);col.push(k[0]*ao,k[1]*ao,k[2]*ao)}};
+ for(let j=0;j<R;j++)for(let i=0;i<N;i++){const n=(i+1)%N,a=V[j][i],b=V[j][n],c=V[j+1][n],d=V[j+1][i];if(j%2){tri(a,d,n==0?b:b);tri(b,d,c)}else{tri(a,d,c);tri(a,c,b)}}
+ /* boulders at the foot, scrub on the ledges */
+ const T=(1+Math.sqrt(5))/2,I=[[-1,T,0],[1,T,0],[-1,-T,0],[1,-T,0],[0,-1,T],[0,1,T],[0,-1,-T],[0,1,-T],[T,0,-1],[T,0,1],[-T,0,-1],[-T,0,1]],FI=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+ const lump=(cx,cy,cz,r,ry,c)=>{const P=I.map(([x,y,z])=>{const m=r*(.6+rn()*.55)/1.9;return[cx+x*m,cy+y*m*ry,cz+z*m]});for(const [a,b,d] of FI){const m=.8+rn()*.4;tri(P[a],P[b],P[d],[c[0]*m,c[1]*m,c[2]*m])}};
+ const hi=N>30;
+ for(let i=0;i<(hi?14:0);i++){const a=rn()*6.28,d=1.0+rn()*.2;lump(Math.cos(a)*d,.02,Math.sin(a)*d,.07+rn()*.1,.55,rn()<.4?[.17,.3,.13]:[.3,.31,.27])}
+ for(let i=0,n=0;i<300&&n<(hi?34:6);i++){const a=rn()*6.28,d=.12+rn()*.85,x=Math.cos(a)*d,z=Math.sin(a)*d,y=height(x,z)/(top||1);if(y<.08||y>.68)continue;n++;lump(x,y+.012,z,.055+rn()*.06,.5,rn()<.5?[.13,.31,.11]:[.25,.45,.16])}
+ return{pos,col}}
+
 function jungleWorld(){let s=626;const rn=()=>(s=s*16807%2147483647)/2147483647;
 const rockM=mat(0x4c524a,.05,.95),moss=mat(0x35662f,0,.95),peak=mat(0x8f9a8a,.05,.9),stone=mat(0x6d705e,.1,.9),vine=mat(0x2c5424,0,.9),bloomG=mat(0x6affc0,0,.4,1),bloomP=mat(0xe070ff,0,.4,1);
 const cone=(m,x,y,z,r,h,sides=9)=>{const q=new THREE.Mesh(new THREE.ConeGeometry(1,1,sides),m);q.position.set(x,y,z);q.scale.set(r,h,r);q.castShadow=q.receiveShadow=true;q.userData.b=1;S.add(q);return q};
-const mountain=(a,b,r,h)=>{cone(rockM,a,h/2,b,r*1.12,h);cone(moss,a,h*.2,b,r*1.22,h*.4,11);cone(peak,a,h*.86,b,r*.33,h*.3);
- for(let i=0;i<4;i++){const t=i*1.7+a,c=Math.cos(t),d=Math.sin(t),hh=h*(.42+rn()*.3);cone(rockM,a+c*r*.62,hh/2,b+d*r*.62,r*.55,hh,7);cone(moss,a+c*r*.62,hh*.82,b+d*r*.62,r*.2,hh*.36,7)}
+/* a few sculpted shapes, turned and stretched differently at each site; coarser ones for the horizon */
+const crags={},cragM=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,metalness:0,roughness:.95,flatShading:true});
+const crag=(v,far_)=>{const k=v+(far_?'f':'');if(!crags[k]){const d=far_?mountainData(v+1,24,10):mountainData(v+1,56,24),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(d.pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(d.col,3));g.computeVertexNormals();crags[k]=g}return crags[k]};
+let nth=0;
+const mountain=(a,b,r,h)=>{for(let i=0;i<4;i++)rn();/* keeps the rest of the scenery where it was */
+ const far_=a<-60||a>W+60||b<-60||b>H+60,q=new THREE.Mesh(crag(nth%(far_?2:5),far_),cragM),turn=nth*2.39996;nth++;
+ q.position.set(a,0,b);q.scale.set(r,h*1.04,r);q.rotation.y=turn;q.castShadow=!far_;q.receiveShadow=true;S.add(q);
  for(let i=0;i<9;i++){const t=i*.698+b;M(S,'leaves',i%2?moss:vine,a+Math.cos(t)*r*1.05,5,b+Math.sin(t)*r*1.05,9+rn()*9,7,9+rn()*9)}};
 geo.leaves=PLANT.leaves();
 for(const [a,b,r] of CLIFFS)mountain(a,b,r,r*(2.3+rn()*.7));
