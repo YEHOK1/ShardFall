@@ -304,7 +304,7 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function add(type,own,px,py){const e={type,own,x:px,y:py,...D[type],q:type=='hive'||type=='gate'||type=='throne'?[]:undefined,max:D[type].hp,wait:0,load:0};E.push(e);return e}
 const TIME={H:14,c:30,throne:35,r:15,i:30,v:22,h:10,p:10,t:8,s:16,m:22,w:18,x:14,f:12,j:14,gate:30,spire:20,o:35,z:35,q:30,k:60,l:65,n:55};
 const FORGE='smwxfjkln',NAMES={H:'Field medic',h:'Gatherer',p:'Censer',t:'Trooper',z:'Warden',q:'Oracle',k:'Cathedral',l:'Dreadship',n:'Justicar',r:'Revenant',i:'Ironclad',v:'Stormcaller',c:'Warlord'};
-const LCOST=[[500,30,30],[800,60,45],[1200,100,60]],PERK=['War cry aura','Regeneration','Shockwave'],BN={H:'Mender grub',h:'Scavenger',p:'Siphon',t:'Swarmling',s:'Ravager',m:'Spore mortar',w:'Wing fiend',x:'Spine spitter',f:'Bile belcher',j:'Leaper',r:'Husk stalker',i:'Carapace brute',v:'Storm jelly',z:'Hive guard',q:'Seer',k:'Colossus',l:'Leviathan',n:'Elder maw',c:'Brood Sovereign'},HN={...NAMES,s:'Heavy',m:'Bombard',w:'Gargoyle',x:'Marksman',f:'Flamer',j:'Jump trooper'},leadName=o=>brood(o)?'Brood Sovereign':graft(o)?'Archgraft':'Warlord',unitName=(t,o)=>(brood(o)?BN:graft(o)?GFN:HN)[t];
+const LCOST=[[500,30,30],[800,60,45],[1200,100,60]],LPERKS=[['War cry aura','Regeneration','Shockwave'],['Swarm cry aura','Regrowth','Spore burst'],['Directive aura','Self repair','Nerve shock']],BN={H:'Mender grub',h:'Scavenger',p:'Siphon',t:'Swarmling',s:'Ravager',m:'Spore mortar',w:'Wing fiend',x:'Spine spitter',f:'Bile belcher',j:'Leaper',r:'Husk stalker',i:'Carapace brute',v:'Storm jelly',z:'Hive guard',q:'Seer',k:'Colossus',l:'Leviathan',n:'Elder maw',c:'Brood Sovereign'},HN={...NAMES,s:'Heavy',m:'Bombard',w:'Gargoyle',x:'Marksman',f:'Flamer',j:'Jump trooper'},leadName=o=>brood(o)?'Brood Sovereign':graft(o)?'Archgraft':'Warlord',unitName=(t,o)=>(brood(o)?BN:graft(o)?GFN:HN)[t];
 const DIFF={easy:{inc:.5,think:3,first:480,every:210,size:4,towers:1,workers:3,speed:.6,hero:720,sup:1200,cap:18},
 normal:{inc:.9,think:1.5,first:300,every:140,size:7,towers:3,workers:5,speed:1,hero:450,sup:720,cap:50},
 hard:{inc:1.25,think:.8,first:220,every:110,size:10,towers:4,workers:6,speed:1.2,hero:300,sup:510,cap:65}};
@@ -1251,10 +1251,10 @@ if(k=='none'){sel=[];say('Selection cleared')}
 if(k=='base'){const h=hive(0);if(h){cam.x=h.x;cam.y=h.y-60;zoom=1;clamp()}}};
 let tab='units',tick=0;
 function menu(){capPanel();for(const b of $('bar').children){const a=b.dataset.a,type=a=='g'?'gate':a=='u'?'spire':a,q=D[type]||{},au=q.aether||q.ae||q.mo||0,gold=q.cost||0;b.hidden=b.dataset.t!=tab;if(UPG[a]){const [k,name]=UPG[a],lv=tech[0][k],r=research[0],c=(k=='l'?LCOST:UCOST)[lv],forge=ready(0,k=='l'?'throne':'gate').length,on=r&&r.k==k;
-const h=name+' '+'I'.repeat(Math.min(3,lv+1))+(k=='l'&&lv<3?': '+PERK[lv]:'')+'<br>'+(lv>=3?'Maxed':on?'Researching '+Math.ceil(r.t)+'s':!forge?(k=='l'?'Needs Sanctum':'Needs forge'):'◆'+c[0]+(c[1]?' ✦'+c[1]:''));b.classList.toggle('off',!on&&(lv>=3||!forge||!!r||money<c[0]||aether<c[1]));if(b.h!==h){b.h=h;b.innerHTML=broodWords(h)}continue}
+const h=(k=='l'?['Warlord','Sovereign','Archgraft'][facOf(0)]:name)+' '+'I'.repeat(Math.min(3,lv+1))+(k=='l'&&lv<3?': '+LPERKS[facOf(0)][lv]:'')+'<br>'+(lv>=3?'Maxed':on?'Researching '+Math.ceil(r.t)+'s':!forge?(k=='l'?'Needs Sanctum':'Needs forge'):'◆'+c[0]+(c[1]?' ✦'+c[1]:''));b.classList.toggle('off',!on&&(lv>=3||!forge||!!r||money<c[0]||aether<c[1]));const w_=broodWords(h);if(b.h!==w_){b.h=w_;b.innerHTML=w_}continue}
 let n=0,left=0;for(const e of[...E,...CAPS])if(e.own==0&&e.q)e.q.forEach((k,i)=>{if(k==type){n++;if(!i)left=Math.ceil(e.qt)}});
 const alive=E.some(u=>!u.own&&u.type==type),why=unique(type)&&alive?'Deployed':type=='throne'&&alive?'Built':type=='c'&&!ready(0,'throne').length?'Needs Sanctum':FORGE.includes(type)&&!ready(0,'gate').length?'Needs forge':SITE[type]&&!CAPS.some(c=>c.kind==SITE[type]&&c.own==0)?'Capture '+SITEINFO[SITE[type]][0]:'';
-b.classList.toggle('off',!n&&(!!why||money<gold||aether<au));const h=b.dataset.n+'<br>'+(n?(left?'Training '+left+'s':'Queued')+(n>1?' ×'+n:''):why||[gold?'◆'+gold:'',au?'✦'+au:''].join(' '));if(b.h!==h){b.h=h;b.innerHTML=broodWords(h)}}
+b.classList.toggle('off',!n&&(!!why||money<gold||aether<au));const h=b.dataset.n+'<br>'+(n?(left?'Training '+left+'s':'Queued')+(n>1?' ×'+n:''):why||[gold?'◆'+gold:'',au?'✦'+au:''].join(' '));const w_=broodWords(h);if(b.h!==w_){b.h=w_;b.innerHTML=w_}}
 for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.tab==tab)}
 $('capTrain').onclick=()=>{const c=sel[0];if(!c||c.type!='cap'||over)return;const t=SITEINFO[c.kind][1],why=order(0,t,c);say(why||'Training '+NAMES[t]+' ('+TIME[t]+'s)');menu()};
 $('capClose').onclick=()=>{sel=[];inspect=null;menu()};
@@ -5122,7 +5122,7 @@ function cards(){const by=new Map();
  for(const a of host.querySelectorAll('.ab')){const us=sel.filter(u=>u.type==a.dataset.t&&u.own==0&&u.hp>0),w=us.length?Math.min(...us.map(u=>pwWait(u,0))):0,t=w>0?String(Math.ceil(w)):'';const n_=a.lastChild;if(n_.textContent!==t){n_.textContent=t;a.classList.toggle('off',!!t)}}
  place_()}
 function buttons(){const bar=$('bar');if(!bar)return;const f=facOf(0);
- for(const b of bar.children){const a=b.dataset.a;if(!a||UPG[a])continue;const t=a=='g'?'gate':a=='u'?'spire':a,k=f+'|'+t;if(b.pk===k)continue;const u=get(t,f);if(u){b.style.setProperty('--pic','url('+u+')');b.classList.add('th');b.pk=k}}}
+ for(const b of bar.children){const a=b.dataset.a;if(!a||UPG[a]&&a!='U_l')continue;const t=a=='U_l'?'c':a=='g'?'gate':a=='u'?'spire':a,k=f+'|'+t;if(b.pk===k)continue;const u=get(t,f);if(u){b.style.setProperty('--pic','url('+u+')');b.classList.add('th');b.pk=k}}}
 {const old=draw;draw=function(){
  try{if(running&&queue.size&&!document.body.classList.contains('viewing')&&++tick%3==0){const [k,[t,f]]=queue.entries().next().value;queue.delete(k);let u='';try{u=SF_VIEW.snap(t,f)}catch(e){console.error(e)}pics.set(k,u)}
   if(running)buttons();cards()}catch(e){console.error(e)}
