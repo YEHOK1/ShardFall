@@ -694,7 +694,7 @@ scatter(new THREE.CylinderGeometry(.6,1,1,7),green(0xffffff),320,i=>{const [a,b,
 const graves=(g,m)=>scatter(g,m,260,i=>{const [a,b]=spot(12),h=12+rnd()*10;return[a,h/2,b,i%2?7:3,h,0x77716c]},true,5);
 graves(new THREE.BoxGeometry(1,1,.45),green(0xffffff));graves(new THREE.CylinderGeometry(.5,1,1,4),green(0xffffff))}
 }
-for(const [a,b] of [...BRIDGES.flatMap(x=>[-112,112].flatMap(z=>[[x-62,H/2+z],[x+62,H/2+z]])),...BASES.flatMap(([x,y])=>[[x-90,y-40],[x+90,y-40]])]){rod(S,new V(a,0,b),new V(a,34,b),1.8,dark);M(S,'ball',mat(STATION?0x52d8ff:0xffa030,0,.3,1),a,37,b,4);M(S,'gem',dark,a,44,b,6,4,6);LAMPS.push([a,b])}
+for(const [a,b] of [...BRIDGES.flatMap(x=>[-112,112].flatMap(z=>[[x-62,H/2+z],[x+62,H/2+z]])),...BASES.flatMap(([x,y])=>[[x-90,y-40],[x+90,y-40]])]){rod(S,new V(a,0,b),new V(a,34,b),1.8,dark);M(S,'ball',mat(STATION?0x52d8ff:0xffa030,0,.3,1),a,37,b,4);M(S,'gem',dark,a,44,b,6,4,6);SOL.add(a,b,5,0);LAMPS.push([a,b])}
 if(STATION)stationWorld();if(JUNGLE)jungleWorld();
 function build(e){const g=new THREE.Group(),b=new THREE.Group();g.add(b);g.legs=[];const isB=brood(e.own),col=HEX[e.own],paintM=mat(col,.6,.35),lit=mat(col,0,.3,1),hull=mat(isB?0x14161a:0x4a4640,.85,.28),r=e.r;
 const leg=(px,pz,y,ox,oz)=>{const l=new THREE.Group();l.position.set(px,y,pz);const knee=new V(ox*.6,4,oz*.6),foot=new V(ox,-y,oz);l.userData.knee=knee;rod(l,new V(),knee,2.4,hull);rod(l,knee,foot,1.8,dark);M(l,'ball',hull,knee.x,knee.y,knee.z,3);M(l,'ball',dark,foot.x,foot.y+1,foot.z,3,1.5,3);b.add(l);g.legs.push(l)};
@@ -745,10 +745,10 @@ if(isB&&!'ts'.includes(t))for(let i=0;i<7;i++){const a=i*.9,u=Math.cos(a)*r*.8,v
 g.body=b;S.add(g);return g}
 const puff=paint(128,128,g=>{g.fillStyle='#000';g.fillRect(0,0,128,128);for(let i=0;i<22;i++){const a=40+Math.random()*48,b=40+Math.random()*48,q=g.createRadialGradient(a,b,0,a,b,34);if(q){q.addColorStop(0,'rgba(255,255,255,.3)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q}g.fillRect(0,0,128,128)}});
 const smoke=[];{const rust=mat(0x4a3326,.6,.7),olive=mat(0x3c4232,.5,.65),spots=[];for(let i=0;spots.length<34&&i<2400;i++){const a=(i*733)%W,b=(i*i*19+i*211)%H;if(!taken(a,b,40)&&!spots.some(p=>Math.hypot(p[0]-a,p[1]-b)<230))spots.push([a,b])}
-spots.forEach(([a,b],n)=>{const g=new THREE.Group();g.position.set(a,0,b);g.rotation.y=n*2;S.add(g);M(g,'box',olive,0,9,0,44,16,24).rotation.z=.18;M(g,'box',dark,8,22,0,20,12,18).rotation.x=.3;rod(g,new V(14,24,0),new V(46,34,8),3,dark);for(let i=0;i<4;i++){const w=M(g,'cyl',dark,-18+i*12,6,i%2?16:-16,8,6,8);w.rotation.x=1.4}
+spots.forEach(([a,b],n)=>{const g=new THREE.Group();g.position.set(a,0,b);g.rotation.y=n*2;S.add(g);for(const d of[-14,14])SOL.add(a+Math.cos(n*2)*d,b-Math.sin(n*2)*d,18,0);M(g,'box',olive,0,9,0,44,16,24).rotation.z=.18;M(g,'box',dark,8,22,0,20,12,18).rotation.x=.3;rod(g,new V(14,24,0),new V(46,34,8),3,dark);for(let i=0;i<4;i++){const w=M(g,'cyl',dark,-18+i*12,6,i%2?16:-16,8,6,8);w.rotation.x=1.4}
 for(let i=0;i<14;i++)M(g,'box',i%2?rust:olive,Math.cos(i*2.4)*(24+i*2),2,Math.sin(i*2.4)*(22+i),4+i%5*2,3,3+i%3*3).rotation.set(i,i*2,i*.3)
 if(n%3==0)for(let i=0;i<9;i++){const q=new THREE.Sprite(new THREE.SpriteMaterial({alphaMap:puff,color:i<2?0x4a3026:0x3c4240,transparent:true,depthWrite:false}));S.add(q);smoke.push({q,a,b,o:i/9})}});
-for(let n=0,i=0;n<220&&i<2400;i++){const a=(i*457)%W,b=(i*i*11+i*97)%H;if(taken(a,b,14))continue;n++;const q=M(S,n%3?'cyl':'box',n%2?rust:olive,a,n%4?7:5,b,n%3?6:13,13,n%3?6:11);if(!(n%4))q.rotation.z=Math.PI/2;q.rotation.y=n}}
+for(let n=0,i=0;n<220&&i<2400;i++){const a=(i*457)%W,b=(i*i*11+i*97)%H;if(taken(a,b,14))continue;n++;SOL.add(a,b,n%3?6:8,0);const q=M(S,n%3?'cyl':'box',n%2?rust:olive,a,n%4?7:5,b,n%3?6:13,13,n%3?6:11);if(!(n%4))q.rotation.z=Math.PI/2;q.rotation.y=n}}
 const calm=typeof matchMedia=='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 let shake=0,prevT=0,corpses=[],parts=[],pi=0,ci=0;
 const sparks=new THREE.InstancedMesh(new THREE.OctahedronGeometry(.34),new THREE.MeshBasicMaterial({color:0xffffff}),320),od=new THREE.Object3D();sparks.frustumCulled=false;S.add(sparks);
@@ -1447,9 +1447,9 @@ try{let n=29;const rnd=()=>(n=n*16807%2147483647)/2147483647,bone=mat(0xc4b28a,.
 const at=r=>{let a,c,k=0;do{a=rnd()*W;c=rnd()*H}while((taken(a,c,r)||BASES.some(([x0,y0])=>Math.hypot(x0-a,y0-c)<170))&&++k<60);return k<60?[a,c]:null};
 const skull=(a,y,c,k,turn)=>{const fx_=Math.cos(turn),fz=Math.sin(turn);M(S,'ball',bone,a,y,c,k);M(S,'box',bone,a+fx_*k*.4,y-k*.85,c+fz*k*.4,k*1.05,k*.55,k*1.05).rotation.y=-turn;for(const d of[-.4,.4])M(S,'ball',hole,a+fx_*k*.82-fz*k*d,y,c+fz*k*.82+fx_*k*d,k*.27)};
 const pool=(a,c,r)=>{const q=new THREE.Mesh(disc,stainMat(0x3a0304));q.rotation.x=-Math.PI/2;q.position.set(a,1.45,c);q.scale.set(r,r,1);q.rotation.z=rnd()*6.3;S.add(q)};
-for(let i=0;i<46;i++){const p=at(24);if(!p)continue;const [a,c]=p,h=26+rnd()*20,t=rnd()*6.3;rod(S,new V(a,0,c),new V(a+rnd()*8-4,h,c+rnd()*8-4),1.4,iron);skull(a,h+2,c,4.2,t);M(S,'ball',meat,a,h-3,c,2,4,2);pool(a,c,10+rnd()*12);for(let j=0;j<3;j++)skull(a+rnd()*24-12,2.6,c+rnd()*24-12,2.8,rnd()*6.3)}
+for(let i=0;i<46;i++){const p=at(24);if(!p)continue;const [a,c]=p,h=26+rnd()*20,t=rnd()*6.3;SOL.add(a,c,4,0);rod(S,new V(a,0,c),new V(a+rnd()*8-4,h,c+rnd()*8-4),1.4,iron);skull(a,h+2,c,4.2,t);M(S,'ball',meat,a,h-3,c,2,4,2);pool(a,c,10+rnd()*12);for(let j=0;j<3;j++)skull(a+rnd()*24-12,2.6,c+rnd()*24-12,2.8,rnd()*6.3)}
 for(let i=0;i<60;i++){const p=at(18);if(!p)continue;const [a,c]=p;for(let j=0;j<5;j++){const u=a+rnd()*30-15,v_=c+rnd()*30-15,t=rnd()*6.3,len=5+rnd()*9;rod(S,new V(u,1.6,v_),new V(u+Math.cos(t)*len,2.2,v_+Math.sin(t)*len),1,old_)}skull(a,3,c,3.2,rnd()*6.3);if(i%3==0)pool(a,c,16+rnd()*16)}
-for(let i=0;i<14;i++){const p=at(46);if(!p)continue;const [a,c]=p,t=rnd()*6.3,dx=Math.cos(t),dz=Math.sin(t);
+for(let i=0;i<14;i++){const p=at(46);if(!p)continue;const [a,c]=p,t=rnd()*6.3,dx=Math.cos(t),dz=Math.sin(t);for(const d of[-22,0,22,42])SOL.add(a+dx*d,c+dz*d,d>30?12:16,0);
  for(let j=0;j<6;j++){const u=a+dx*(j-2.5)*11,v_=c+dz*(j-2.5)*11,w=18-Math.abs(j-2.5)*2.6;for(const d of[-1,1]){const m=new V(u-dz*d*w,w*1.3,v_+dx*d*w);rod(S,new V(u-dz*d*w*.6,0,v_+dx*d*w*.6),m,2,bone);rod(S,m,new V(u-dz*d*w*.15,w*1.85,v_+dx*d*w*.15),1.3,bone)}M(S,'ball',old_,u,3,v_,4,3,4)}
  skull(a+dx*40,9,c+dz*40,11,t);for(const d of[-1,1])rod(S,new V(a+dx*40-dz*d*7,14,c+dz*40+dx*d*7),new V(a+dx*52-dz*d*19,30,c+dz*52+dx*d*19),2.4,bone);pool(a,c,42)}
 }catch(e){console.error(e)}
@@ -3469,6 +3469,19 @@ function g3Dress(e,g){const body=g.body;if(!body||!e.sp||e.own>5||body.userData.
    const cl=new THREE.Mesh(gm,cm);cl.position.set(a.x+r*.08,a.y,0);cl.castShadow=true;capeCollar(cl,w,r);body.add(cl);g.userData.cloak=cl}}}
 {const old=build;build=function(e){const g=g3Sculpt(()=>old(e));if(HD&&g)g3try('dress',()=>g3Dress(e,g));return g}}
 
+/* cloaks move as cloth: pinned at the shoulders, heavier toward the hem, easing in and out of a stride
+   with slow ripples that travel down the fabric */
+function capeFlow(cl,dt,moving,seed){const p=cl.geometry&&cl.geometry.attributes&&cl.geometry.attributes.position;if(!p||!p.array)return;
+ let c=cl.userData.cloth_;if(!c){const base=Float32Array.from(p.array);let drop=1,wide=1;for(let i=0;i<p.count;i++){drop=Math.max(drop,-base[i*3+1]);wide=Math.max(wide,Math.abs(base[i*3+2]))}
+  c=cl.userData.cloth_={base,drop,wide,lift:.03,wind:0,ph:(seed%6.283)||0}}
+ const ease=1-Math.exp(-dt*2.2);c.lift+=((moving?.4:.03)-c.lift)*ease;c.wind+=((moving?1:0)-c.wind)*ease;c.ph+=dt*(1.3+c.wind*2.4);
+ const B=c.base,a=p.array,drop=c.drop,wide=c.wide;
+ for(let i=0;i<p.count;i++){const x0=B[i*3],y0=B[i*3+1],z0=B[i*3+2],t=Math.min(1,Math.max(0,-y0/drop)),u=z0/wide,
+   bend=c.lift*(.25+.75*t),cs=Math.cos(bend),sn=Math.sin(bend),amp=drop*(.022+c.wind*.04)*t*Math.sqrt(t),
+   ripple=Math.sin(c.ph-t*3.6+u*1.9)+.45*Math.sin(c.ph*.63-t*2.1-u*3.3);
+  a[i*3]=x0*cs+y0*sn+ripple*amp;a[i*3+1]=-x0*sn+y0*cs+Math.abs(u)*ripple*amp*.25;a[i*3+2]=z0*(1-c.wind*t*.08)+Math.sin(c.ph*.55-t*2.4)*drop*.035*t*t}
+ p.needsUpdate=true;cl.geometry.computeVertexNormals()}
+
 /* ---- attack, hit and stride motion layered on the existing animation ---- */
 {const old=animate;animate=function(dt){
  for(const g of meshes.values()){const u=g.userData,b=g.body;if(u.ox===undefined||!b)continue;b.position.x-=u.ox;b.rotation.z-=u.oz;b.rotation.x-=u.ow}
@@ -3481,7 +3494,7 @@ function g3Dress(e,g){const body=g.body;if(!body||!e.sp||e.own>5||body.userData.
   const sw=u.atk<=0?0:strike?(k<.3?-k/.3*.55:-.55+Math.min(1,(k-.3)/.2)*1.55-Math.max(0,k-.6)*2.5):Math.sin(Math.min(1,k*3)*1.57)*(1-k)*1.3;
   u.ox=(strike?sw*r*.32:-sw*r*.22);u.oz=(strike?-sw*.24:sw*.13)+(u.fl>0?Math.sin(u.fl*12)*.14:0);u.ow=u.fl>0?Math.sin(u.fl*38)*.12*(u.fl/.26):0;
   b.position.x+=u.ox;b.rotation.z+=u.oz;b.rotation.x+=u.ow;
-  if(u.cloak)u.cloak.rotation.z=-(u.move>0?.42:.06)-Math.sin(clock*(u.move>0?9:2)+e.x)*.07}})}}
+  if(u.cloak)capeFlow(u.cloak,dt,u.move>0,e.x)}})}}
 
 /* ---- sparks, embers, blood, muzzle light, blade trails and scorch marks ---- */
 const g3Fx={n:matchMedia_()?420:900,i:0};
