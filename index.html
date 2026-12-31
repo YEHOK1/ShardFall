@@ -4162,4 +4162,22 @@ function corner(){const W_=innerWidth,H_=innerHeight;if(W_<=H_||pov||!running)re
  tab_.style.right=(W_-(d&&d.width?d.left-1:W_))+'px';tab_.style.top=Math.round(Math.max(44,bottom-sh-6-th))+'px'}
 {const old=draw;draw=function(){old();try{corner()}catch(e){console.error(e)}}}
 })();
+
+/* ---------- army and base: round in landscape, and both visibly react when pressed ---------- */
+(()=>{
+if(!document.head||!document.head.appendChild||!document.addEventListener)return;
+const css=document.createElement('style');css.textContent=`
+body #tools #k_all,body #tools #k_base{position:relative;overflow:visible;transition:transform .12s,background-color .12s,box-shadow .12s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+@media (orientation:landscape){body #tools{align-items:center}
+ body #tools #k_all,body #tools #k_base{flex:0 0 60px!important;width:60px!important;min-width:60px!important;max-width:60px;height:60px!important;min-height:60px!important;max-height:60px;border-radius:50%!important;padding:0!important;font-size:13px!important}}
+body #tools button#k_all.press,body #tools button#k_base.press{transform:scale(.88);background:#f4f0ff!important;color:#170d14!important;text-shadow:none!important;box-shadow:0 0 18px #fff,0 0 34px #fff!important}
+#tools #k_all.ping::after,#tools #k_base.ping::after{content:'';position:absolute;inset:-2px;border:2px solid #fff;border-radius:inherit;pointer-events:none;animation:sfping .45s ease-out forwards}
+@keyframes sfping{from{transform:scale(1);opacity:1}to{transform:scale(1.35);opacity:0}}`;
+document.head.appendChild(css);
+let held=null,since=0;
+document.addEventListener('pointerdown',e=>{const b=e.target&&e.target.closest&&e.target.closest('#k_all,#k_base');if(!b)return;held=b;since=performance.now();b.classList.remove('ping');void b.offsetWidth;b.classList.add('press','ping')},true);
+/* a quick tap still shows the pressed look for a moment */
+const let_go=()=>{const b=held;if(!b)return;held=null;setTimeout(()=>{if(held!==b)b.classList.remove('press')},Math.max(0,140-(performance.now()-since)))};
+for(const t of['pointerup','pointercancel'])document.addEventListener(t,let_go,true);
+})();
 </script></body></html>
