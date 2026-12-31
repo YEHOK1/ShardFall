@@ -3800,7 +3800,15 @@ function render(){const now=performance.now(),dt=Math.min(.05,(now-stamp)/1000||
  R.setRenderTarget(null);R.render(VS,VC)}
 {const old=draw;draw=function(){if(cur&&!box.hidden){try{render()}catch(e){console.error(e);close()}return}old()}}
 {const old=begin;begin=function(l){close();old(l)}}
-window.SF_VIEW={open,close,field:FIELD_,wild:WLIST,now:()=>cur&&list[at]};
+/* still portrait of a model, drawn in a corner of the game canvas just before the next frame paints over it */
+let pc=null;
+function snap(type,f){scene();const f0=fac;fac=f;let v;try{v=make({id:type,t:type,own:0})}finally{fac=f0}
+ const pr=R.getPixelRatio(),n=128,s_=n/pr,cv=R.domElement;VS.add(v.hold);
+ try{v.hold.rotation.y=.65;const d=v.size*1.08/(2*Math.tan(VC.fov*Math.PI/360));VC.clearViewOffset&&VC.clearViewOffset();VC.aspect=1;VC.position.set(0,v.mid+d*.45,d);VC.lookAt(0,v.mid,0);VC.updateProjectionMatrix();
+  R.setRenderTarget(null);R.setViewport(0,0,s_,s_);R.setScissor(0,0,s_,s_);R.setScissorTest(true);R.clear();R.render(VS,VC);
+  pc=pc||document.createElement('canvas');pc.width=pc.height=n;const q=pc.getContext('2d');q.drawImage(cv,0,cv.height-n,n,n,0,0,n,n);return pc.toDataURL('image/png')}
+ finally{const z=view();R.setScissorTest(false);R.setViewport(0,0,z.w,z.h);R.setScissor(0,0,z.w,z.h);VS.remove(v.hold)}}
+window.SF_VIEW={snap,open,close,field:FIELD_,wild:WLIST,now:()=>cur&&list[at]};
 })();
 /* ---------- HUD redesign: main menu, resources, level, strike wheel, one column for notes ---------- */
 (()=>{
@@ -4017,5 +4025,48 @@ let from=null;
 for(const [,x,y] of RELICS)SOL.add(x,y,40,0);
 for(const [x,y] of MSPOTS)SOL.add(x,y,30,0);
 window.SF_LAND={list,pick,close};
+})();
+
+/* ---------- unit pictures: on every build button, and a card per selected type with its count ---------- */
+(()=>{
+if(!document.body||!document.body.appendChild||!window.SF_VIEW)return;
+const pics=new Map(),queue=new Map();let tick=0;
+const get=(type,f)=>{const k=f+'|'+type;if(pics.has(k))return pics.get(k);queue.set(k,[type,f]);return''};
+const css=document.createElement('style');css.textContent=`
+body #dock #bar button.th[data-a],body #bar button.th[data-a]{background-image:var(--pic)!important;background-repeat:no-repeat!important;background-position:2px center!important;background-size:38px 38px!important;padding:2px 2px 2px 41px!important}
+body #dock #bar.four button.th[data-a]{background-size:30px 30px!important;padding-left:32px!important;font-size:9px!important}
+@media (orientation:landscape){body #dock #bar button.th[data-a],body #bar button.th[data-a]{background-size:28px 28px!important;padding-left:30px!important}}
+#sfSel{position:fixed;z-index:4;display:flex;gap:4px;justify-content:center;align-items:flex-end;flex-wrap:wrap-reverse;pointer-events:none}
+#sfSel[hidden]{display:none}
+#sfSel div{position:relative;width:52px;height:62px;border:1px solid #ffc24a;border-radius:7px;background:#140c0ef0;box-shadow:0 0 7px #ffc24a99;overflow:hidden}
+#sfSel img{display:block;width:50px;height:48px;object-fit:cover}#sfSel b{position:absolute;right:0;top:0;min-width:17px;padding:0 3px;border-radius:0 0 0 7px;background:#ffc24a;color:#170d08;font:bold 12px/16px system-ui;text-align:center}
+#sfSel span{display:block;font:8px/12px system-ui;color:#f4e9d8;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 1px}
+body:is(.inmenu,.viewing,.pov) #sfSel,body:has(#start:not([hidden])) #sfSel{display:none!important}`;document.head.appendChild(css);
+const host=document.createElement('div');host.id='sfSel';host.hidden=true;document.body.appendChild(host);
+const rect=id=>{const e=$(id);if(!e)return null;const r=e.getBoundingClientRect();return r.width&&r.height?r:null};
+function place_(){const W_=innerWidth,H_=innerHeight,land=W_>H_,m=window.SF_HUD&&SF_HUD.map;
+ const left=m?m.x+MW/2+MR+6:6;let right=W_-6,bottom=H_-6;const sb=rect('strikeBtn'),bar=rect('bar'),tl=rect('tools');
+ if(!land&&tl)bottom=tl.top-4;
+ if(land&&bar&&bar.left>W_/2)right=Math.min(right,bar.left-6);
+ if(land&&tl&&tl.left>W_/2)right=Math.min(right,tl.left-6);
+ if(sb&&sb.left>W_/2&&sb.bottom>bottom-70)right=Math.min(right,sb.left-6);
+ const cp=rect('cap');if(cp)bottom=Math.min(bottom,cp.top-4);
+ host.style.left=left+'px';host.style.width=Math.max(52,right-left)+'px';host.style.bottom=(H_-bottom)+'px'}
+function cards(){const by=new Map();
+ if(running&&!over)for(const e of sel)if(e.own==0&&e.hp>0&&e.type!='cap')by.set(e.type,(by.get(e.type)||0)+1);
+ host.hidden=!by.size;if(!by.size)return;
+ const f=facOf(0),L=[...by].sort((a,b)=>b[1]-a[1]),h=L.map(([t,n])=>t+n+(get(t,f)?1:0)).join()+f;
+ if(host.h!==h){host.h=h;host.innerHTML='';for(const [t,n] of L){const d=document.createElement('div'),u=get(t,f);
+   if(u){const im=document.createElement('img');im.src=u;im.alt='';d.appendChild(im)}else{const im=document.createElement('img');im.alt='';im.style.visibility='hidden';d.appendChild(im)}
+   for(const [tag,v] of[['b',n],['span',b_name({type:t,own:0})]]){const q=document.createElement(tag);q.textContent=v;d.appendChild(q)}host.appendChild(d)}}
+ place_()}
+function buttons(){const bar=$('bar');if(!bar)return;const f=facOf(0);
+ for(const b of bar.children){const a=b.dataset.a;if(!a||UPG[a])continue;const t=a=='g'?'gate':a=='u'?'spire':a,k=f+'|'+t;if(b.pk===k)continue;const u=get(t,f);if(u){b.style.setProperty('--pic','url('+u+')');b.classList.add('th');b.pk=k}}}
+{const old=draw;draw=function(){
+ try{if(running&&queue.size&&!document.body.classList.contains('viewing')&&++tick%3==0){const [k,[t,f]]=queue.entries().next().value;queue.delete(k);let u='';try{u=SF_VIEW.snap(t,f)}catch(e){console.error(e)}pics.set(k,u)}
+  if(running)buttons();cards()}catch(e){console.error(e)}
+ old()}}
+{const old=reset;reset=function(){host.hidden=true;host.h='';old()}}
+window.SF_PICS={pics,queue,get};
 })();
 </script></body></html>
