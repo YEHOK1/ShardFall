@@ -2396,7 +2396,7 @@ if(msg&&msg.parentNode&&msg.parentNode.insertBefore){const b=document.createElem
  stats.style.cssText='position:fixed;left:6px;bottom:calc(env(safe-area-inset-bottom,0px) + 4px);z-index:30;font:11px ui-monospace,monospace;color:#9dffc4;background:#000a;padding:2px 6px;border-radius:4px;pointer-events:none;display:none';
  b.onclick=()=>{stats.style.display=stats.style.display=='none'?'block':'none'};msg.parentNode.insertBefore(b,$('hd'));document.body.appendChild(stats)}
 // phones that struggle lose bloom and shading extras but keep the ink style
-{const full=renderScene;renderScene=function(){if(post)post.fin.uniforms.inkD.value=pov?0:1;if(HD&&post&&postOff&&lite){const v=view(),k=Math.min(devicePixelRatio,2,R.getPixelRatio()),w=Math.max(4,Math.round(v.w*k)),h=Math.max(4,Math.round(v.h*k));if(w!==post.w||h!==post.h)sizePost(w,h);
+{const full=renderScene;renderScene=function(){if(post)post.fin.uniforms.inkD.value=pov?0:1;if(HD&&post&&postOff&&lite&&!window.SF_NOINK){const v=view(),k=Math.min(devicePixelRatio,2,R.getPixelRatio()),w=Math.max(4,Math.round(v.w*k)),h=Math.max(4,Math.round(v.h*k));if(w!==post.w||h!==post.h)sizePost(w,h);
  R.setRenderTarget(post.a);R.render(S,P);post.quad.material=lite;post.fin.uniforms.tColor.value=post.a.texture;post.fin.uniforms.tDepth.value=post.a.depthTexture;post.fin.uniforms.px.value.set(1/w,1/h);R.setRenderTarget(null);return R.render(post.scene,post.cam2)}return full()}}
 if(SF_SAFE){lite=null;post=null;ratio=1.25;R.setPixelRatio(ratio);R.shadowMap.enabled=false;setTimeout(()=>say('Safe mode: lighter graphics after a failed start'),600)}
 const oldFrame=gfxFrame;gfxFrame=function(dt){oldFrame(dt);try{
@@ -5709,4 +5709,124 @@ o.addEventListener('pointerdown',e=>{if(pov||pinch){held=null;show(false);return
 const let_go=e=>{if(e.pointerId!==held)return;held=null;clearTimeout(timer);timer=setTimeout(()=>show(false),350)};
 o.addEventListener('pointerup',let_go);o.addEventListener('pointercancel',let_go);
 const old=draw;draw=function(){old.apply(this,arguments);if(!open_)return;if(pov||pinch||over){held=null;show(false);return}try{paintLoupe()}catch(e){console.error(e);show(false)}}}
+
+/* ---------- speed: parts of a unit that share a surface are drawn in one go (same shapes, same colours) ---------- */
+const M4mul=(a,b)=>{const o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o};
+function fuseUnit(g,key){const held=new Set(),seen=new Set(),plain=new Set(Object.values(mats));
+ /* anything the game keeps a handle on (legs, capes, spinners, glows, wings) is left alone */
+ const see=(v,d)=>{if(!v||typeof v!=='object'||d>5||seen.has(v))return;seen.add(v);if(v.isMesh||v.isObject3D||Array.isArray(v.children)){held.add(v);return}if(Array.isArray(v)){for(const x of v)see(x,d+1);return}if(Object.getPrototypeOf(v)===Object.prototype)for(const k in v)see(v[k],d+1)};
+ const scan=o=>{for(const k in o.userData||{})see(o.userData[k],0);for(const c of o.children||[])scan(c)};
+ for(const k in g)if(k!=='parent'&&k!=='children'&&k!=='userData')see(g[k],0);scan(g);
+ const wings=new Set((g.anim||[]).filter(a=>a.kind==='wing').map(a=>a.q));
+ const solid=m=>plain.has(m)&&!m.transparent&&!m.vertexColors&&!m.side&&!(m.emissiveIntensity>0&&m.emissive&&(m.emissive.r||m.emissive.g||m.emissive.b))&&!(m.userData&&(m.userData.art||m.userData.cloth));
+ const loose=q=>q.isMesh&&!q.isInstancedMesh&&!held.has(q)&&q.visible!==false&&!(q.children&&q.children.length)&&!q.renderOrder&&q.frustumCulled!==false&&q.material&&!Array.isArray(q.material)&&solid(q.material)&&Object.keys(q.userData||{}).every(k=>k==='b')&&q.geometry&&q.geometry.attributes&&q.geometry.attributes.position&&q.geometry.attributes.normal&&!q.geometry.attributes.color;
+ /* one shared white material per surface family; the part's own colour goes onto its points */
+ const family=m=>{const id=t=>t?t.uuid:'',k='vc'+[m.type,m.metalness,m.roughness,m.bumpScale,id(m.map),id(m.bumpMap),id(m.roughnessMap),id(m.normalMap),id(m.envMap),m.envMapIntensity,!!m.flatShading];let n=mats[k];
+  if(!n){n=mats[k]=m.clone();n.color.set(0xffffff);n.vertexColors=true;n.onBeforeCompile=m.onBeforeCompile;n.customProgramCacheKey=m.customProgramCacheKey;n.needsUpdate=true}return n};
+ /* sub-groups nothing ever moves are folded into the part that holds them */
+ const still=q=>!held.has(q)&&!wings.has(q)&&!q.isMesh&&q.visible!==false&&Object.keys(q.userData||{}).every(k=>k==='plain');
+ const walk=(node,path)=>{if(wings.has(node)||(node.userData&&node.userData.flap))return;const groups=new Map();
+  const take=(o,q,rel,i)=>{if(q.children&&q.children.length){if(still(q)){q.updateMatrix();const M2=rel?M4mul(rel,q.matrix.elements):q.matrix.elements;q.children.slice().forEach((c,j)=>take(q,c,M2,i+'_'+j))}else walk(q,path+'.'+i)}
+   else if(loose(q)){const m=family(q.material),k=m.uuid+'|'+!!q.castShadow;q.updateMatrix();(groups.get(k)||groups.set(k,{m,list:[]}).get(k)).list.push({q,o,m:rel?M4mul(rel,q.matrix.elements):q.matrix.elements})}};
+  node.children.slice().forEach((q,i)=>take(node,q,null,i));
+  let n=0;for(const {m,list} of groups.values()){const id=key+path+'#'+(n++)+partSig(list.map(x=>x.q))+list.map(x=>x.q.material.uuid.slice(0,8)+Math.round(x.m[12]*9+x.m[13]*31+x.m[14]*87+x.m[0]*13)).join();if(list.length<2&&list[0].o===node)continue;let geom=baked.get(id);
+   if(!geom){const col=[],out=mergeParts(list.map(x=>{const t=x.q.geometry,A=t.attributes,c=x.q.material.color;for(let i=A.position.array.length/3;i>0;i--)col.push(c.r,c.g,c.b);return{pos:A.position.array,nor:A.normal.array,uv:A.uv&&A.uv.array,idx:t.index&&t.index.array,m:x.m}}));
+    geom=new THREE.BufferGeometry();geom.setAttribute('position',new THREE.Float32BufferAttribute(out.pos,3));geom.setAttribute('normal',new THREE.Float32BufferAttribute(out.nor,3));geom.setAttribute('uv',new THREE.Float32BufferAttribute(out.uv,2));geom.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geom.setIndex(out.idx);baked.set(id,geom)}
+   const q=new THREE.Mesh(geom,m);q.castShadow=list[0].q.castShadow;q.receiveShadow=true;for(const x of list)x.o.remove(x.q);node.add(q)}};
+ walk(g,'')}
+{const old=build;build=function(e){const g=old(e);try{fuseUnit(g,['fuse',MAP,e.type,e.own,e.r,e.tier||0,e.u?1:0].join())}catch(err){console.warn(err)}return g}}
+/* ---------- speed: plants, rocks and clutter outside the view are not sent to be drawn ---------- */
+const culled=new Map(),CULL={last:null,stamp:0};
+function cullInfo(q){let c=culled.get(q);const M0=q.instanceMatrix;
+ const cv=q.instanceColor?q.instanceColor.version:0;
+ if(c){if(c.src===M0&&c.ver===M0.version&&c.cv===cv)return c;if(++c.changes>2){c.off=true;return c}}else c={changes:0};
+ const P=q.geometry.attributes.position.array;let r=0;for(let i=0;i<P.length;i+=3)r=Math.max(r,P[i]*P[i]+P[i+1]*P[i+1]+P[i+2]*P[i+2]);r=Math.sqrt(r);
+ const n=M0.array.length/16,A=M0.array,w=q.matrixWorld.elements,at=new Float32Array(n*4);
+ for(let i=0;i<n;i++){const o=i*16,x=A[o+12],y=A[o+13],z=A[o+14],k=Math.sqrt(Math.max(A[o]*A[o]+A[o+1]*A[o+1]+A[o+2]*A[o+2],A[o+4]*A[o+4]+A[o+5]*A[o+5]+A[o+6]*A[o+6],A[o+8]*A[o+8]+A[o+9]*A[o+9]+A[o+10]*A[o+10]));
+  at[i*4]=w[0]*x+w[4]*y+w[8]*z+w[12];at[i*4+1]=w[1]*x+w[5]*y+w[9]*z+w[13];at[i*4+2]=w[2]*x+w[6]*y+w[10]*z+w[14];at[i*4+3]=r*k}
+ const make=S0=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(S0.array.length),S0.itemSize,S0.normalized);if(a.setUsage)a.setUsage(35048);return a};
+ c.src=M0;c.ver=M0.version;c.cv=cv;c.at=at;c.m=c.m&&c.m.array.length===A.length?c.m:make(M0);c.col=q.instanceColor?(c.col||make(q.instanceColor)):null;c.stamp=-1;c.want=-1;culled.set(q,c);return c}
+const cullFr=new THREE.Frustum(),cullM=new THREE.Matrix4(),cullS=new THREE.Sphere();
+function cullPick(q,c,want){const A=c.src.array,B=c.m.array,C=q.instanceColor&&q.instanceColor.array,D=c.col&&c.col.array,at=c.at,z=C?q.instanceColor.itemSize:0;let n=0;
+ for(let i=0;i<want;i++){cullS.center.set(at[i*4],at[i*4+1],at[i*4+2]);cullS.radius=at[i*4+3]+(q.castShadow?150:45);if(!cullFr.intersectsSphere(cullS))continue;
+  for(let k=0;k<16;k++)B[n*16+k]=A[i*16+k];if(D)for(let k=0;k<z;k++)D[n*z+k]=C[i*z+k];n++}
+ c.n=n;c.want=want;c.stamp=CULL.stamp;c.m.needsUpdate=true;if(c.col)c.col.needsUpdate=true}
+if(THREE.Frustum&&THREE.InstancedBufferAttribute){const real=R.render.bind(R),list=[],back=[];let scan=0;
+ R.render=function(scene,cam){if(scene!==S||!cam||!cam.projectionMatrix)return real(scene,cam);
+  try{if(scan++%60===0){S.updateMatrixWorld();list.length=0;const walk=o=>{if(o.isInstancedMesh&&o.instanceMatrix&&o.instanceMatrix.array&&o.instanceMatrix.array.length>=64)list.push(o);for(const k of o.children||[])walk(k)};walk(S)}
+   cam.updateMatrixWorld();cam.matrixWorldInverse.copy(cam.matrixWorld).invert();cullM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
+   const e=cullM.elements,L=CULL.last;let moved=!L;if(L)for(let i=0;i<16;i++)if(Math.abs(e[i]-L[i])>(i>=12?.02:.004)){moved=true;break}
+   if(moved){CULL.last=Array.from(e);CULL.stamp++}cullFr.setFromProjectionMatrix(cullM);
+   for(const q of list){if(!q.visible||q.count<1)continue;const c=cullInfo(q);if(c.off)continue;const want=Math.min(q.count,c.at.length/4);if(c.stamp!==CULL.stamp||c.want!==want)cullPick(q,c,want);
+    back.push(q,q.instanceMatrix,q.instanceColor,q.count);q.instanceMatrix=c.m;if(c.col)q.instanceColor=c.col;q.count=c.n}}catch(err){console.warn(err)}
+  try{real(scene,cam)}finally{for(let i=0;i<back.length;i+=4){const q=back[i];q.instanceMatrix=back[i+1];q.instanceColor=back[i+2];q.count=back[i+3]}back.length=0}}}
+
+/* ---------- speed: scenery that holds still and shares a material is drawn in one go ---------- */
+const BATCH={list:[],seen:new WeakMap(),banned:new WeakSet(),inside:new WeakSet(),frame:0,turn:0};
+function snap(q){const A=q.geometry.attributes;return{g:q.geometry,m:q.material,p:q.parent,v:A.position.version||0,c:q.castShadow,r:q.receiveShadow,e:Array.from(q.matrixWorld.elements)}}
+function shown(q){for(let o=q;o;o=o.parent){if(o.visible===false)return false;if(o===S)return true}return false}
+function same(q,t){if(q.geometry!==t.g||q.material!==t.m||q.parent!==t.p||q.castShadow!==t.c||q.receiveShadow!==t.r||(q.geometry.attributes.position.version||0)!==t.v)return false;
+ const e=q.matrixWorld.elements;for(let i=0;i<16;i++)if(Math.abs(e[i]-t.e[i])>1e-4)return false;return shown(q)}
+function fits(q){const m=q.material,G=q.geometry;if(!q.isMesh||q.isInstancedMesh||q.isSkinnedMesh||!m||Array.isArray(m)||m.transparent||m.depthWrite===false||m.depthTest===false||m.isShaderMaterial)return false;
+ if(q.renderOrder||q.frustumCulled===false||BATCH.banned.has(q)||!G||!G.attributes||!G.attributes.position||!G.attributes.normal||G.morphAttributes&&Object.keys(G.morphAttributes).length)return false;
+ if(m.vertexColors&&!G.attributes.color)return false;if(G.drawRange&&G.drawRange.count!==Infinity&&G.drawRange.count<(G.index?G.index.count:G.attributes.position.count))return false;
+ const e=q.matrixWorld.elements,det=e[0]*(e[5]*e[10]-e[6]*e[9])-e[4]*(e[1]*e[10]-e[2]*e[9])+e[8]*(e[1]*e[6]-e[2]*e[5]);return det>0}
+function dropBatch(b){S.remove(b.mesh);b.mesh.geometry.dispose&&b.mesh.geometry.dispose();for(const x of b.items){x.q.layers.set(0);BATCH.inside.delete(x.q)}b.dead=true}
+function checkBatches(){const n=BATCH.list.length;if(!n)return;let dropped=false;
+ /* visibility is checked every frame; position and shape in turns */
+ const third=BATCH.turn++%3;
+ for(let k=0;k<n;k++){const b=BATCH.list[k];for(let i=0;i<b.items.length;i++){const x=b.items[i];if(shown(x.q)&&x.q.parent===x.t.p&&(i%3!==third||same(x.q,x.t)))continue;
+   if(shown(x.q)||x.q.parent!==x.t.p)BATCH.banned.add(x.q);dropBatch(b);dropped=true;break}}
+ if(dropped)BATCH.list=BATCH.list.filter(b=>!b.dead)}
+function buildBatches(){const units=new Set(meshes.values());for(const c of corpses)units.add(c.g);const groups=new Map(),T=450;
+ const walk=o=>{if(units.has(o)||o.visible===false)return;if(o.isMesh&&!BATCH.inside.has(o)&&o.layers&&fits(o)){const was=BATCH.seen.get(o);
+    if(was&&same(o,was)){const e=o.matrixWorld.elements,k=o.material.uuid+'|'+(e[12]/T|0)+'|'+(e[14]/T|0)+'|'+(o.castShadow?1:0)+(o.receiveShadow?1:0);(groups.get(k)||groups.set(k,[]).get(k)).push({q:o,t:was})}
+    else{if(was&&was.g===o.geometry&&was.p===o.parent&&shown(o))BATCH.banned.add(o);else BATCH.seen.set(o,snap(o))}}
+  for(const c of o.children||[])walk(c)};walk(S);
+ for(const items of groups.values()){if(items.length<3)continue;const m=items[0].q.material,col=[];
+  const out=mergeParts(items.map(({q})=>{const A=q.geometry.attributes;if(m.vertexColors){const C=A.color;for(let i=0;i<C.count;i++)col.push(C.getX(i),C.getY(i),C.getZ(i))}return{pos:A.position.array,nor:A.normal.array,uv:A.uv&&A.uv.array,idx:q.geometry.index&&q.geometry.index.array,m:q.matrixWorld.elements}}));
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(out.pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(out.nor,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(out.uv,2));if(m.vertexColors)g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(out.idx);
+  const mesh=new THREE.Mesh(g,m);mesh.castShadow=items[0].q.castShadow;mesh.receiveShadow=items[0].q.receiveShadow;mesh.matrixAutoUpdate=false;S.add(mesh);BATCH.inside.add(mesh);
+  for(const x of items){x.q.layers.set(5);BATCH.inside.add(x.q)}BATCH.list.push({mesh,items})}}
+{const real=R.render.bind(R);R.render=function(scene,cam){if(scene===S&&THREE.BufferGeometry&&THREE.Float32BufferAttribute)try{checkBatches();const f=++BATCH.frame;if(f<=360?f%90===0:f%900===0)buildBatches()}catch(err){console.warn(err)}real(scene,cam)}}
+/* ---------- speed test: freezes the fight and switches one thing off at a time ---------- */
+{const box=$('stats');let test=null;
+ const b=document.createElement('button');b.id='spdTest';b.textContent='Speed test';
+ b.style.cssText='position:fixed;left:6px;bottom:calc(env(safe-area-inset-bottom,0px) + 52px);z-index:61;min-height:36px;padding:4px 12px;font:12px ui-monospace,monospace;color:#9dffc4;background:#000d;border:1px solid #9dffc4;border-radius:6px;display:none';
+ const out=document.createElement('div');out.id='spdOut';out.style.cssText='position:fixed;left:6px;right:6px;top:30%;z-index:62;font:14px/1.7 ui-monospace,monospace;color:#9dffc4;background:#000e;border:1px solid #9dffc4;border-radius:8px;padding:10px;white-space:pre-wrap;display:none';
+ out.onclick=()=>{if(!test)out.style.display='none'};
+ if(document.body&&document.body.appendChild){document.body.appendChild(b);document.body.appendChild(out)}
+ /* only touch meshes that are showing now, so parts already hidden by the grouping stay hidden */
+ const hide=(root,list,skip)=>{if(!root||skip&&skip.has(root))return;if(root.layers&&root.isMesh&&root.layers.mask===1){root.layers.set(5);list.push(root)}for(const c of root.children||[])hide(c,list,skip)};
+ const back=l=>()=>{for(const q of l)q.layers.set(0)};
+ const shadows=v=>{if(!R.shadowMap)return;R.shadowMap.enabled=v;R.shadowMap.needsUpdate=true;S.traverse&&S.traverse(o=>{if(o.material)o.material.needsUpdate=true})};
+ const STEPS=[['As it is now',()=>()=>{}],
+  ['Without outlines',()=>{window.SF_NOINK=true;return()=>{window.SF_NOINK=false}}],
+  ['Without shadows',()=>{const was=R.shadowMap&&R.shadowMap.enabled;shadows(false);return()=>shadows(was)}],
+  ['Without scenery',()=>{const l=[];hide(S,l,new Set(meshes.values()));return back(l)}],
+  ['Without units',()=>{const l=[];for(const [e,g] of meshes)hide(g,l);return back(l)}],
+  ['Without effects',()=>{const l=[];const w=o=>{if(o.layers&&o.layers.mask===1&&(o.isSprite||o.material&&o.material.transparent)){o.layers.set(5);l.push(o)}for(const c of o.children||[])w(c)};w(S);return back(l)}],
+  ['Lower sharpness',()=>{R.setPixelRatio(ratio*.6);return()=>R.setPixelRatio(ratio)}]];
+ const next=()=>{const [name,go]=STEPS[test.i];test.name=name;test.undo=go();test.t=performance.now();test.n=0;test.ms=0;test.from=0;out.textContent=test.lines.concat(name+' …').join('\n')};
+ b.onclick=()=>{if(test)return;test={i:0,lines:['Speed test · '+(HD?'HD':'fast')+' · fight frozen']};out.style.display='block';next()};
+ const os=step;step=function(dt){if(!test)os(dt)};
+ const od=draw;draw=function(){const t0=performance.now();od();const spent=performance.now()-t0;if(box)b.style.display=box.style.display=='none'||!box.style.display?'none':'block';if(!test)return;
+  const now=performance.now();if(now-test.t<1200)return;if(!test.from){test.from=now;return}test.n++;test.ms+=spent;if(now-test.from<2000)return;
+  test.lines.push(test.name+': '+Math.round(test.n*1000/(now-test.from))+' fps · '+Math.round(test.ms/test.n)+'ms cpu');test.undo();
+  if(++test.i<STEPS.length)next();else{out.textContent=test.lines.join('\n')+'\n\nTap to close';test=null}}}
+
+/* ---------- slowest second: remembered while the FPS readout is open, so it can be read after the fight ---------- */
+{const box=$('stats'),el=document.createElement('div');el.id='worst';
+ el.style.cssText='position:fixed;left:6px;right:6px;top:64px;z-index:30;font:12px ui-monospace,monospace;color:#ffd27a;background:#000c;padding:3px 6px;border-radius:4px;pointer-events:none;display:none';
+ if(document.body&&document.body.appendChild)document.body.appendChild(el);
+ let n=0,stepT=0,drawT=0,from=0,last=0,worst=null;
+ const os=step;step=function(dt){const t=performance.now();os(dt);stepT+=performance.now()-t};
+ const od=draw;draw=function(){const t=performance.now();od();const now=performance.now();drawT+=now-t;n++;
+  const open=box&&box.style.display==='block',testing=$('spdOut')&&$('spdOut').style.display==='block';
+  if(!open){worst=null;from=0;el.style.display='none';return}
+  /* a long gap means the app was in the background, so start the second again */
+  if(!from||testing||now-last>700){from=now;n=0;stepT=0;drawT=0}last=now;
+  if(n&&now-from>=1000){const fps=Math.round(n*1000/(now-from)),i=R.info&&R.info.render||{};
+   if(!worst||fps<worst.fps){worst={fps};el.textContent=`Slowest: ${fps} fps · game ${Math.round(stepT/n)}ms · draw ${Math.round(drawT/n)}ms · ${E.length} units · ${i.calls} draws · ${(i.triangles/1000|0)}k tris · ${HD?'HD':'fast'}`;el.style.display='block'}
+   from=now;n=0;stepT=0;drawT=0}}}
 </script></body></html>
