@@ -278,6 +278,12 @@ function solidStep(){for(const e of E){if(!e.sp||flies(e)||e.hp<=0)continue;
 function spot(from,t){const r=D[t].r,base=Math.atan2(H/2-from.y,W/2-from.x);for(let d=from.r+r+8;d<200;d+=18)for(let i=0;i<12;i++){const a=base+(i%2?1:-1)*Math.ceil(i/2)*.5,px=from.x+Math.cos(a)*d,py=from.y+Math.sin(a)*d;if(!blocked(px,py,r))return[px,py]}return[from.x,from.y]}
 function spawn(from,t){const s=from.own;for(let i=0;i<(brood(s)&&t=='t'?2:1);i++){const [px,py]=spot(from,t),u=add(t,s,px+i*14,py);if(from.rally&&u.dmg){u.dest={...from.rally};u.am=true}if(brood(s)&&t=='t'){u.hp=u.max=45;u.dmg=4.5}if(t=='c')buffLead(u,true);if(brood(s)&&!i)sfx('bspawn',hear(px,py),.25);if(graft(s)&&!i)sfx('gspawn',hear(px,py),.25)}
 if(unique(t)){const nm=t=='c'?leadName(s):unitName(t,s);if(brood(s))sfx('broar',1,2);else if(graft(s))sfx('groar',1,2);else if(enemy(s))sfx('horn',1,2);if(enemy(s))say('The '+foeName(s)+' has unleashed its '+nm+'!');else if(!s)say(nm+' deployed')}}
+var ghost=null;
+function placeWhy(t,p){const near=E.some(u=>!u.own&&!u.sp&&dist(u,p)<260)||t=='o'&&K.some(k=>k.n>0&&dist(k,p)<170),free=!blocked(p.x,p.y,D[t].r)&&!SOL.hit(p.x,p.y,D[t].r*.6)&&!E.some(u=>dist(u,p)<u.r+D[t].r);
+ return!near?'Build closer to your base':!free?'Spot is blocked':money<D[t].cost?'Not enough bloodstone':''}
+function buildHere(){if(!place||!ghost)return;const why=placeWhy(place,ghost);if(why)return say(why);money-=D[place].cost;raise(0,place,ghost.x,ghost.y);if(place=='wall')wallRow(ghost);say('Construction started');place=null;ghost=null;mark();menu()}
+/* a wall order lays three segments for one price, so each is worth a third of it */
+const costOf=t=>t=='wall'?D.wall.cost/3:D[t].cost||0;
 function raise(s,t,px,py){const b=add(t,s,px,py);b.bT=b.bt=TIME[t];b.hp=b.max*.1;return b}
 function depot(e){return E.filter(b=>b.own==e.own&&(b.type=='hive'||b.type=='o'&&!(b.bt>0))).sort((a,b)=>dist(e,a)-dist(e,b))[0]}
 function produce(e,dt){if(e.q&&e.q.length){e.qt-=dt*(e.own&&brains[e.own]?brains[e.own].d.speed:1);if(e.qt<=0){spawn(e,e.q.shift());if(e.q.length)e.qt=TIME[e.q[0]]}}}
@@ -590,7 +596,7 @@ const inMini=q=>{const v=view(),f=miniOff(),px=q.x-f.x,py=q.y-f.y;return Math.hy
 function capAt(t){return CAPS.find(c=>seen[fi(c.x,c.y)]&&[10,55,105].some(h=>{const p=proj(c.x,h,c.y);return Math.hypot(p.x-t.x,p.y-t.y)<50}))}
 const cancelAt=e=>{const p=proj(e.x,HT[e.type]||32,e.y);return{x:p.x,y:p.y-18}};
 function cancelBuild(t){const b=E.find(e=>{if(e.own||!(e.bt>0))return false;const q=cancelAt(e);return Math.hypot(q.x-t.x,q.y-t.y)<22});if(!b)return false;
-money+=D[b.type].cost;E=E.filter(e=>e!==b);sel=sel.filter(e=>e!==b);say('Construction cancelled, ◆'+D[b.type].cost+' refunded');menu();return true}
+money+=costOf(b.type);E=E.filter(e=>e!==b);sel=sel.filter(e=>e!==b);say('Construction cancelled, ◆'+costOf(b.type)+' refunded');menu();return true}
 function capPanel(){const c=sel[0]&&sel[0].type=='cap'?sel[0]:inspect;$('cap').hidden=!c||!!over||!running;if($('cap').hidden)return;
 const [name,t]=SITEINFO[c.kind],mine=c.own==0,[m,a]=price(t);$('capName').textContent=name+(mine?' (yours)':'');
 $('capNote').textContent=mine?(c.q.length?'Training '+Math.ceil(c.qt)+'s, '+c.q.length+' queued':'Tap the ground to set a rally point'):'Keep fighters beside it to capture it and train the '+NAMES[t];
@@ -917,9 +923,7 @@ if(!down)return;const d=down,b=box;down=box=null;if(over)return;
 if(b&&d.drag){const inside=E.filter(u=>{if(u.own||!u.sp)return false;const s=onScreen(u);return s.x>=Math.min(b.a.x,b.b.x)&&s.x<=Math.max(b.a.x,b.b.x)&&s.y>=Math.min(b.a.y,b.b.y)&&s.y<=Math.max(b.a.y,b.b.y)});
  const army=inside.filter(u=>u.dmg);sel=army.length?army:inside;boxMode=false;tool('box',false);if(sel.length)voice('select');return say(sel.length+' units selected')}
 if(d.drag)return;const t=at(e);if(miniJump(t))return;if(cancelBuild(t))return;if(!place&&tapGate(t))return;const p=ground_(t);if(!p)return;
-if(place){const near=E.some(u=>!u.own&&!u.sp&&dist(u,p)<260)||place=='o'&&K.some(k=>k.n>0&&dist(k,p)<170),free=!blocked(p.x,p.y,D[place].r)&&!SOL.hit(p.x,p.y,D[place].r*.6)&&!E.some(u=>dist(u,p)<u.r+D[place].r);
- if(near&&free){if(money<D[place].cost)say('Not enough bloodstone');else{money-=D[place].cost;raise(0,place,p.x,p.y);if(place=='wall')wallRow(p);say('Construction started')}}else say(near?'Spot is blocked':'Build closer to your base');
- place=null;mark();return}
+if(place){if(ghost&&ghost.t==place&&dist(p,ghost)<D[place].r+16)buildHere();else ghost={x:p.x,y:p.y,t:place};return}
 {const c=capAt(t);if(c&&c.own==0){sel=[c];inspect=null;menu();return say(SITEINFO[c.kind][0]+' selected')}if(c&&!sel.length){inspect=c;menu();return}inspect=null}
 let hit,best=30;for(const u of [...E,...CAPS.filter(c=>c.own==0)]){if(u.type!='cap'&&foeOf(0,u.own)&&!visAt(u))continue;const s=u.type=='S'?proj(u.x,110,u.y):onScreen(u),n=Math.hypot(s.x-t.x,s.y-t.y)-(u.sp?0:u.type=='S'?30:18);if(n<best){best=n;hit=u}}
 if(hit&&!hit.own&&hit.sp){const twice=lastTap.u==hit&&performance.now()-lastTap.t<350;lastTap={u:hit,t:performance.now()};if(!twice&&sel.length==1&&sel[0]===hit){sel=[];return say('Selection cleared')}
@@ -3767,7 +3771,7 @@ function scene(){if(VS)return;VS=new THREE.Scene();VS.background=new THREE.Color
  VS.add(new THREE.HemisphereLight(0xdfe6e0,0x4a2a22,.95));const key=new THREE.DirectionalLight(0xffe2c4,1.5);key.position.set(120,220,180);VS.add(key);const rim_=new THREE.DirectionalLight(0xc8402c,.8);rim_.position.set(-200,90,-160);VS.add(rim_);
  VC=new THREE.PerspectiveCamera(32,1,1,6000)}
 /* build through the same code the match uses, so what you see is what you fight with */
-function make(it){const f0=FAC,p0=PF,key=it.id+'|'+(it.own===0?fac:'');let v=cache.get(key);if(v)return v;
+function make(it,nc){const f0=FAC,p0=PF,key=it.id+'|'+(it.own===0?fac:'');let v=!nc&&cache.get(key);if(v)return v;
  let g;try{FAC=fac;PF=fac==1;
   if(it.cap)g=capModel({id:-9,kind:it.cap,x:0,y:0,own:-1});
   else if(it.mach){g=machModel({id:-9,k:it.mach,x:0,y:0,own:-1});if(it.mach=='obe'){try{g.add(kit.obelisk())}catch(e){}}}
@@ -3777,7 +3781,7 @@ function make(it){const f0=FAC,p0=PF,key=it.id+'|'+(it.own===0?fac:'');let v=cac
  const hold=new THREE.Group();hold.add(g);g.position.set(0,0,0);
  let size=Math.max(30,((D[it.t]||{}).r||30)*3),mid=size*.4;
  try{const b=new THREE.Box3();g.updateMatrixWorld&&g.updateMatrixWorld(true);const seen_=o=>{if(o.visible===false)return;if(o.isMesh)b.expandByObject(o);else for(const q of o.children||[])seen_(q)};seen_(g);const s=b.getSize(new V()),c=b.getCenter(new V());if(isFinite(s.x+s.y+s.z)&&s.y>0){size=Math.max(s.x,s.y,s.z);mid=c.y;g.position.set(-c.x,0,-c.z)}}catch(e){}
- v={g,hold,size,mid};cache.set(key,v);return v}
+ v={g,hold,size,mid};if(!nc)cache.set(key,v);return v}
 const bar=(n,v,max,txt)=>v?`<div class="st"><span>${n}</span><i><b style="width:${Math.min(100,Math.max(4,v/max*100))}%"></b></i><em>${txt||v}</em></div>`:'';
 function card(it){const d=it.t&&!it.up?D[it.t]||{}:{},wild=it.own===9,swarm=it.t=='t'&&fac==1&&!wild,hp=swarm?45:d.hp,dmg=swarm?4.5:d.dmg,au=d.aether||d.ae||d.mo||0;
  let h=`<h3>${it.n}</h3><p>${it.d||''}${swarm?' Hatches in pairs; stats are per unit.':''}</p>`;
@@ -3808,7 +3812,7 @@ function snap(type,f){scene();const f0=fac;fac=f;let v;try{v=make({id:type,t:typ
   R.setRenderTarget(null);R.setViewport(0,0,s_,s_);R.setScissor(0,0,s_,s_);R.setScissorTest(true);R.clear();R.render(VS,VC);
   pc=pc||document.createElement('canvas');pc.width=pc.height=n;const q=pc.getContext('2d');q.drawImage(cv,0,cv.height-n,n,n,0,0,n,n);return pc.toDataURL('image/png')}
  finally{const z=view();R.setScissorTest(false);R.setViewport(0,0,z.w,z.h);R.setScissor(0,0,z.w,z.h);VS.remove(v.hold)}}
-window.SF_VIEW={snap,open,close,field:FIELD_,wild:WLIST,now:()=>cur&&list[at]};
+window.SF_VIEW={fresh(type,f){const f0=fac;fac=f;try{return make({id:type,t:type,own:0},true).hold}finally{fac=f0}},snap,open,close,field:FIELD_,wild:WLIST,now:()=>cur&&list[at]};
 })();
 /* ---------- HUD redesign: main menu, resources, level, strike wheel, one column for notes ---------- */
 (()=>{
@@ -3982,8 +3986,19 @@ function make(){const add_=(geo_,op)=>{const m=new THREE.MeshBasicMaterial({colo
  const rg=new THREE.RingGeometry(.8,1,36);rg.rotateX(-Math.PI/2);ring=add_(rg,.9);
  const bg=new THREE.CylinderGeometry(.55,1,1,14,1,true);bg.translate(0,.5,0);const P_=bg.attributes.position,C=[];for(let i=0;i<P_.count;i++){const k=1-P_.getY(i);C.push(k,k,k)}bg.setAttribute('color',new THREE.Float32BufferAttribute(C,3));bg.userData.fade=1;beam=add_(bg,.3)}
 const known=p=>!!seen[fi(p.x,p.y)];
+const ABOUT_={hive:'Your base. Lose it and you are out.',throne:'Unlocks your leader.',g:'Unlocks advanced units and upgrades.',u:'Defence tower that fires on enemies.',o:'Extra drop-off point for harvesters.',wall:'Blocks enemy movement.',frost:'Tower that slows enemies.',mortar:'Lobs heavy shells at long range.',flak:'Fast anti-air tower.'};
+const BUILD_={hive:['Nexus','Hive','Foundry'],throne:['Sanctum','Brood throne','Gene vault'],g:['Forge','Spawning pit','Assembly womb'],u:['Watchtower','Thorn stalk','Watchtower'],o:['Outpost','Burrow','Outpost'],wall:['Wall','Carapace wall','Sinew barrier'],frost:['Frost tower','Web tendril','Cryo node'],mortar:['Mortar','Spore lobber','Mortar'],flak:['Flak tower','Needle polyp','Flak tower']};
+function sell(e){if(!E.includes(e)||e.own||e.type=='hive')return;const n=Math.round(e.bt>0?costOf(e.type):costOf(e.type)/2);money+=n;
+ /* anything still queued comes back in full */
+ for(const k of e.q||[]){money+=(D[k]||{}).cost||0;aether+=(D[k]||{}).aether||(D[k]||{}).ae||(D[k]||{}).mo||0}
+ E=E.filter(u=>u!==e);sel=sel.filter(u=>u!==e);say((e.bt>0?'Cancelled':'Sold')+', +◆'+n);sfx('pickup',.8,.1);close();menu()}
 /* everything that can be used or attacked for a reward: position, ring size, shaft height, colour, live description */
-function list(){const L=[],add_=(ref,x,y,r,h,c,info,lift)=>L.push({ref,x,y,r,h,c,info,lift:lift||20});
+function list(){const L=[],add_=(ref,x,y,r,h,c,info,lift,quiet)=>L.push({ref,x,y,r,h,c,info,lift:lift||20,quiet});
+ for(const e of E){if(e.own==9||e.sp||e.type=='cap'||e.hp<=0)continue;const foe=foeOf(0,e.own);if(foe&&!visAt(e))continue;
+  add_(e,e.x,e.y,e.r,0,e.own?CSS[e.own]:'#ffc24a',()=>{const k=e.type=='gate'?'g':e.type=='spire'?'u':e.type,f=Math.max(0,facOf(e.own)),B=BUILD_[k];
+   const st=(e.own?(foe?'Enemy':'Ally'):'Yours')+' · '+Math.ceil(e.hp)+' / '+Math.round(e.max)+' health'+(e.bt>0?' · building':'')+(e.q&&e.q.length?' · training '+e.q.length:'');
+   let act=null;if(!e.own&&e.type!='hive'){const n=Math.round(e.bt>0?costOf(e.type):costOf(e.type)/2);act={label:(e.bt>0?'Cancel build  +◆':'Sell  +◆')+n,fn:()=>sell(e)}}
+   return[B?B[f]:'Structure',ABOUT_[k]||'',st,act]},30,true)}
  const worker=GFN&&graft(0)?GFN:brood(0)?BN:null,nm=(k,d)=>(worker&&worker[k])||d;
  for(const k of K)if(k.n>0&&known(k))add_(k,k.x,k.y,44,70,COL.ore,()=>['Bloodstone deposit',nm('h','Gatherers')+(worker?'s':'')+' mine this and haul it to your base to pay for units and buildings.',Math.ceil(k.n)+' bloodstone left']);
  for(const k of A)if(k.n>0&&known(k))add_(k,k.x,k.y,46,90,COL.moon,()=>['Moonlight well','Send a '+nm('p','Censer')+' to draw moonlight. Heroes and elite units cost it.',Math.ceil(k.n)+' moonlight left']);
@@ -3997,18 +4012,23 @@ function list(){const L=[],add_=(ref,x,y,r,h,c,info,lift)=>L.push({ref,x,y,r,h,c
  for(const l of loot)if(visAt(l))add_(l,l.x,l.y,22,55,COL.loot,()=>['Dropped loot','Walk a unit over it to collect: '+({gold:l.n+' bloodstone',moon:l.n+' moonlight',heal:'squad heal',rage:'damage boost',haste:'speed boost'}[l.k])+'.',Math.ceil(l.t)+'s before it fades'],14);
  return L}
 function paint(){if(!ring)make();let n=0;const on=running&&!(window.SF_MENU&&SF_MENU.demo());
- if(on)for(const it of list()){if(n>=N)break;const pulse=1+.08*Math.sin(clock*3+it.x);col.set(it.c);
+ if(on)for(const it of list()){if(it.quiet)continue;if(n>=N)break;const pulse=1+.08*Math.sin(clock*3+it.x);col.set(it.c);
   o3.position.set(it.x,1.6,it.y);o3.rotation.set(0,0,0);o3.scale.set(it.r*pulse,1,it.r*pulse);o3.updateMatrix();ring.setMatrixAt(n,o3.matrix);ring.setColorAt(n,col);
   o3.position.set(it.x,1,it.y);const br=pov?it.r*.22:it.r*.4;o3.scale.set(br,it.h,br);o3.updateMatrix();beam.setMatrixAt(n,o3.matrix);beam.setColorAt(n,col);n++}
  for(const q of[ring,beam]){q.count=n;q.instanceMatrix.needsUpdate=true;if(q.instanceColor)q.instanceColor.needsUpdate=true}}
 /* info card */
 const css=document.createElement('style');css.textContent=`#sfInfo{--f:#ffc24a;position:fixed;left:5px;z-index:7;width:150px;box-sizing:border-box;padding:6px 8px;border:1px solid var(--f);border-left:4px solid var(--f);border-radius:3px 10px 10px 3px;background:linear-gradient(135deg,#2a1218f5,#0d090af2);box-shadow:0 0 9px var(--f);color:#f4e9d8;font:11px/1.3 system-ui}
 #sfInfo[hidden]{display:none}#sfInfo b{display:block;font:bold 12px Cinzel,serif;color:var(--f);margin:0 14px 3px 0}#sfInfo em{display:block;font-style:normal;margin-top:4px;color:var(--f)}#sfInfo i{position:absolute;right:7px;top:4px;font-style:normal;opacity:.7}
+#sfInfo button{display:block;width:100%;margin-top:6px;min-height:34px;border:1px solid #ffc24a;border-radius:7px;background:#4a1a1e;color:#ffe2a8;font:bold 11px system-ui}#sfInfo button[hidden]{display:none}
 body:is(.inmenu,.viewing,.pov) #sfInfo,body:has(#start:not([hidden])) #sfInfo{display:none!important}`;document.head.appendChild(css);
 const card_=document.createElement('div');card_.id='sfInfo';card_.hidden=true;document.body.appendChild(card_);
+const part=tag=>{const q=document.createElement(tag);card_.appendChild(q);return q},xx=part('i'),ti=part('b'),tx=part('span'),sm=part('em'),btn=part('button');xx.textContent='✕';
+let sure=false,act_=null;btn.onclick=ev=>{ev.stopPropagation();if(!act_)return;if(!sure){sure=true;until=performance.now()+12000;return fill()}sure=false;act_.fn()};
 let open_=null,until=0;const close=()=>{open_=null;card_.hidden=true};card_.onclick=ev=>{ev.stopPropagation();close()};
 function fill(){if(!open_)return;const it=list().find(i=>i.ref===open_);if(!it||performance.now()>until||!running||over)return close();
- const [t,d,st]=it.info(),h=t+'|'+d+'|'+st;if(card_.h!==h){card_.h=h;card_.innerHTML='';for(const [tag,v] of[['i','✕'],['b',t],['span',d],['em',st]]){const q=document.createElement(tag);q.textContent=v;card_.appendChild(q)}}
+ const [t,d,st,act]=it.info();act_=act||null;
+ for(const [el_,v] of[[ti,t],[tx,d],[sm,st],[btn,act?sure?'Tap again to confirm':act.label:'']])if(el_.v!==v){el_.v=v;el_.textContent=v}
+ btn.hidden=!act;
  card_.style.setProperty('--f',it.c);card_.hidden=false;
  const tipEl=$('sfTip');if(tipEl)tipEl.hidden=true;
  const land=innerWidth>innerHeight,top_=$('top').getBoundingClientRect();let y=top_.bottom+6;const notes=$('notes');if(notes)for(const c of notes.children)if(c.offsetHeight)y=Math.max(y,c.getBoundingClientRect().bottom+6);
@@ -4018,7 +4038,7 @@ function pick(t){let best=null,bd=1e9;for(const it of list()){for(const h of[4,i
 let from=null;
 {const d_=o.onpointerdown,u_=o.onpointerup;
  o.onpointerdown=function(e){from=pov||pts.size?null:{x:e.offsetX,y:e.offsetY};return d_.call(this,e)};
- o.onpointerup=function(e){try{const f=from;from=null;if(f&&!pov&&!place&&!over&&running&&Math.hypot(e.offsetX-f.x,e.offsetY-f.y)<10){const t={x:e.offsetX,y:e.offsetY};if(!inMini(t)){const it=pick(t);if(it){open_=it.ref;until=performance.now()+12000}else close()}}}catch(err){console.error(err)}return u_.call(this,e)}}
+ o.onpointerup=function(e){try{const f=from;from=null;if(f&&!pov&&!place&&!over&&running&&Math.hypot(e.offsetX-f.x,e.offsetY-f.y)<10){const t={x:e.offsetX,y:e.offsetY};if(!inMini(t)){const it=pick(t);if(it){if(open_!==it.ref)sure=false;open_=it.ref;until=performance.now()+12000}else close()}}}catch(err){console.error(err)}return u_.call(this,e)}}
 {const old=reset;reset=function(){close();old()}}
 {const old=draw;draw=function(){try{paint();fill()}catch(e){console.error(e)}old()}}
 /* the bigger bases are solid; the capture radius (90+) still reaches well past them */
@@ -4038,27 +4058,32 @@ body #dock #bar.four button.th[data-a]{background-size:30px 30px!important;paddi
 @media (orientation:landscape){body #dock #bar button.th[data-a],body #bar button.th[data-a]{background-size:28px 28px!important;padding-left:30px!important}}
 #sfSel{position:fixed;z-index:4;display:flex;gap:4px;justify-content:center;align-items:flex-end;flex-wrap:wrap-reverse;pointer-events:none}
 #sfSel[hidden]{display:none}
+#sfSel section{display:flex;gap:2px;align-items:center;margin:0}
 #sfSel div{position:relative;width:52px;height:62px;border:1px solid #ffc24a;border-radius:7px;background:#140c0ef0;box-shadow:0 0 7px #ffc24a99;overflow:hidden}
 #sfSel img{display:block;width:50px;height:48px;object-fit:cover}#sfSel b{position:absolute;right:0;top:0;min-width:17px;padding:0 3px;border-radius:0 0 0 7px;background:#ffc24a;color:#170d08;font:bold 12px/16px system-ui;text-align:center}
 #sfSel span{display:block;font:8px/12px system-ui;color:#f4e9d8;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 1px}
+body #sfSel button{pointer-events:auto;flex:none!important;width:24px!important;min-width:0!important;height:42px!important;min-height:0!important;padding:0!important;margin:0;border:2px solid #ff5a4a;border-radius:6px;background:#2a0f12f0;color:#fff;font:bold 13px system-ui;box-shadow:0 0 6px #ff5a4a99}
 body:is(.inmenu,.viewing,.pov) #sfSel,body:has(#start:not([hidden])) #sfSel{display:none!important}`;document.head.appendChild(css);
 const host=document.createElement('div');host.id='sfSel';host.hidden=true;document.body.appendChild(host);
 const rect=id=>{const e=$(id);if(!e)return null;const r=e.getBoundingClientRect();return r.width&&r.height?r:null};
 function place_(){const W_=innerWidth,H_=innerHeight,land=W_>H_,m=window.SF_HUD&&SF_HUD.map;
  const left=m?m.x+MW/2+MR+6:6;let right=W_-6,bottom=H_-6;const sb=rect('strikeBtn'),bar=rect('bar'),tl=rect('tools');
  if(!land&&tl)bottom=tl.top-4;
+ /* landscape: the army row shares the bottom edge, so start to the right of its last button (unit cam included) */
+ let left2=left;if(land)for(const b of($('tools')||{}).children||[]){const r=b.getBoundingClientRect();if(r.width&&r.right<W_/2+60)left2=Math.max(left2,r.right+6)}
  if(land&&bar&&bar.left>W_/2)right=Math.min(right,bar.left-6);
  if(land&&tl&&tl.left>W_/2)right=Math.min(right,tl.left-6);
  if(sb&&sb.left>W_/2&&sb.bottom>bottom-70)right=Math.min(right,sb.left-6);
  const cp=rect('cap');if(cp)bottom=Math.min(bottom,cp.top-4);
- host.style.left=left+'px';host.style.width=Math.max(52,right-left)+'px';host.style.bottom=(H_-bottom)+'px'}
+ host.style.left=left2+'px';host.style.width=Math.max(52,right-left2)+'px';host.style.bottom=(H_-bottom)+'px'}
 function cards(){const by=new Map();
  if(running&&!over)for(const e of sel)if(e.own==0&&e.hp>0&&e.type!='cap')by.set(e.type,(by.get(e.type)||0)+1);
- host.hidden=!by.size;if(!by.size)return;
+ host.hidden=!by.size||!!place;if(host.hidden)return;
  const f=facOf(0),L=[...by].sort((a,b)=>b[1]-a[1]),h=L.map(([t,n])=>t+n+(get(t,f)?1:0)).join()+f;
- if(host.h!==h){host.h=h;host.innerHTML='';for(const [t,n] of L){const d=document.createElement('div'),u=get(t,f);
-   if(u){const im=document.createElement('img');im.src=u;im.alt='';d.appendChild(im)}else{const im=document.createElement('img');im.alt='';im.style.visibility='hidden';d.appendChild(im)}
-   for(const [tag,v] of[['b',n],['span',b_name({type:t,own:0})]]){const q=document.createElement(tag);q.textContent=v;d.appendChild(q)}host.appendChild(d)}}
+ if(host.h!==h){host.h=h;host.innerHTML='';for(const [t,n] of L){const g=document.createElement('section'),d=document.createElement('div'),u=get(t,f),im=document.createElement('img');im.alt='';if(u)im.src=u;else im.style.visibility='hidden';d.appendChild(im);
+   for(const [tag,v] of[['b',n],['span',b_name({type:t,own:0})]]){const q=document.createElement(tag);q.textContent=v;d.appendChild(q)}
+   const x_=document.createElement('button');x_.textContent='✕';x_.setAttribute('aria-label','Deselect '+b_name({type:t,own:0}));x_.onclick=ev=>{ev.stopPropagation();sel=sel.filter(e=>e.type!=t);menu();host.h='';cards()};
+   g.appendChild(d);g.appendChild(x_);host.appendChild(g)}}
  place_()}
 function buttons(){const bar=$('bar');if(!bar)return;const f=facOf(0);
  for(const b of bar.children){const a=b.dataset.a;if(!a||UPG[a])continue;const t=a=='g'?'gate':a=='u'?'spire':a,k=f+'|'+t;if(b.pk===k)continue;const u=get(t,f);if(u){b.style.setProperty('--pic','url('+u+')');b.classList.add('th');b.pk=k}}}
@@ -4068,5 +4093,73 @@ function buttons(){const bar=$('bar');if(!bar)return;const f=facOf(0);
  old()}}
 {const old=reset;reset=function(){host.hidden=true;host.h='';old()}}
 window.SF_PICS={pics,queue,get};
+})();
+
+/* ---------- bigger army and base buttons; see-through preview of a building before you commit to it ---------- */
+(()=>{
+if(!document.body||!document.body.appendChild||!window.SF_VIEW)return;
+const css=document.createElement('style');css.textContent=`
+body #tools #k_all,body #tools #k_base,body #tools #k_cam{height:38px!important;min-height:38px!important;min-width:76px;font-size:13px!important;font-weight:bold}
+@media (orientation:landscape){body #tools #k_all,body #tools #k_base,body #tools #k_cam{height:36px!important;min-height:36px!important;min-width:62px;font-size:12px!important;padding:0 4px!important}}
+#sfPlace{position:fixed;z-index:6;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;font:11px system-ui;color:#f4e9d8;text-shadow:0 1px 3px #000}
+#sfPlace[hidden]{display:none}#sfPlace div{display:flex;gap:6px}#sfPlace button{min-height:38px;padding:0 10px;white-space:nowrap;border-radius:8px;font:bold 12px system-ui;color:#fff;border:2px solid #5aff8a;background:#0f2a18f0}
+#sfPlace button.no{border-color:#ff5a4a;background:#2a0f12f0}#sfPlace button.bad{opacity:.5}
+body:is(.inmenu,.viewing,.pov) #sfPlace,body:has(#start:not([hidden])) #sfPlace{display:none!important}`;document.head.appendChild(css);
+const bar_=document.createElement('div');bar_.id='sfPlace';bar_.hidden=true;bar_.innerHTML='<span></span><div><button></button><button class="no">✕ Cancel</button></div>';document.body.appendChild(bar_);
+const hint=bar_.querySelector&&bar_.querySelector('span'),btns=bar_.querySelectorAll?bar_.querySelectorAll('button'):[];
+if(btns.length){btns[0].onclick=()=>buildHere();btns[1].onclick=()=>{place=null;ghost=null;mark();menu()}}
+let model=null,ring=null,kind='',last=null;
+function drop(){if(model){S.remove(model);model.traverse&&model.traverse(q=>{if(q.material&&q.material.dispose&&q.userData.ghost)q.material.dispose()});model=null}if(ring)ring.visible=false;kind=''}
+function start(){const v=view(),at_=last||ground_({x:v.w/2,y:v.h*.42})||{x:cam.x,y:cam.y};let best=at_;
+ find:for(let d=0;d<=300;d+=30)for(let a=0;a<12;a++){const q={x:at_.x+Math.cos(a*.524)*d,y:at_.y+Math.sin(a*.524)*d},w=placeWhy(place,q);if(!w||w=='Not enough bloodstone'){best=q;break find}}
+ ghost={x:best.x,y:best.y,t:place}}
+function make(){drop();kind=place+'|'+facOf(0);
+ try{model=SF_VIEW.fresh(place,facOf(0));
+  model.traverse&&model.traverse(q=>{if(!q.material||!q.material.clone)return;const c=m=>{const n=m.clone();n.transparent=true;n.opacity=.45;n.depthWrite=false;return n};q.material=Array.isArray(q.material)?q.material.map(c):c(q.material);q.userData.ghost=1;q.castShadow=false});S.add(model)}catch(e){console.error(e);model=null}
+ if(!ring){const g=new THREE.RingGeometry(.86,1,40);g.rotateX&&g.rotateX(-Math.PI/2);ring=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x5aff8a,transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));S.add(ring)}}
+function sync_(){if(!place||!running||over){if(kind){drop();last=null}ghost=null;bar_.hidden=true;return}
+ if(!ghost)start();ghost.t=place;last={x:ghost.x,y:ghost.y};
+ if(kind!=place+'|'+facOf(0))make();
+ const why=placeWhy(place,ghost),r=D[place].r;
+ if(model)model.position.set(ghost.x,0,ghost.y);
+ ring.visible=true;ring.position.set(ghost.x,2.2,ghost.y);ring.scale.set(r*1.25,1,r*1.25);ring.material.color.set(why?0xff4030:0x5aff8a);
+ bar_.hidden=false;const h=why||'Tap the ground to move it';if(hint&&hint.v!==h){hint.v=h;hint.textContent=h}
+ if(btns.length){const t='✓ Build ◆'+D[place].cost;if(btns[0].v!==t){btns[0].v=t;btns[0].textContent=t}btns[0].className=why?'bad':''}
+ /* portrait: sit just above the map and strike button so neither is covered */
+ const land=innerWidth>innerHeight,m=window.SF_HUD&&SF_HUD.map,sb=$('strikeBtn'),top_=Math.min(m?m.y+H*MW/W/2-MR:innerHeight,sb&&sb.offsetHeight?sb.getBoundingClientRect().top:innerHeight);
+ bar_.style.bottom=(land?44:innerHeight-top_+6)+'px'}
+{const old=draw;draw=function(){try{sync_()}catch(e){console.error(e)}old()}}
+{const old=reset;reset=function(){ghost=null;last=null;drop();bar_.hidden=true;old()}}
+window.SF_GHOST={get model(){return model},get ring(){return ring}};
+})();
+
+/* ---------- build panel: blue glow, a size up, hard against the right edge in landscape ---------- */
+(()=>{
+if(!document.head||!document.head.appendChild)return;
+const css=document.createElement('style');css.textContent=`
+body #tabs button,body #dock #tabs button,body #bar button,body #dock #bar button{border:1.5px solid #4ab8ff!important;box-shadow:0 0 7px #2a9dffcc,inset 0 0 7px #2a9dff55!important}
+body #tabs button.on,body #dock #tabs button.on,body #bar button.on,body #dock #bar button.on{background:#10406ee6!important;box-shadow:0 0 12px #4ab8ff,inset 0 0 10px #4ab8ff99!important}
+body #bar button.off{box-shadow:0 0 5px #2a9dff88!important;opacity:.55}
+body #hide,body #hide.f1,body #hide.f2{--f:#4ab8ff}
+@media (orientation:portrait){body #tabs button{min-height:33px!important;font-size:12px!important}
+ body #bar{height:124px!important;grid-auto-rows:57px!important;gap:4px!important}
+ body #bar button{height:57px!important;max-height:57px!important;font-size:10.5px!important}
+ body #bar button.th[data-a]{background-size:44px 44px!important;padding-left:45px!important}
+ body #dock #bar.four button.th[data-a]{background-size:34px 34px!important;padding-left:35px!important;font-size:9.5px!important}}
+@media (orientation:landscape){
+ body #dock{top:calc(env(safe-area-inset-top,0px) + 42px);right:env(safe-area-inset-right,0px);bottom:env(safe-area-inset-bottom,0px);width:200px;padding:0 1px 1px 3px;box-sizing:border-box}
+ body #dock #tabs{gap:3px}body #dock #tabs button{height:31px!important;min-height:31px!important;font-size:11.5px!important}
+ body #dock #bar{gap:4px;padding:2px 1px}body #dock #bar{grid-auto-rows:76px}
+ body #dock #bar button{height:76px!important;max-height:76px;font-size:10px!important;line-height:1.1!important}
+ body #dock #bar button.th[data-a],body #dock #bar.four button.th[data-a]{background-position:center 2px!important;background-size:40px 40px!important;padding:41px 1px 1px!important;font-size:10px!important}}`;
+document.head.appendChild(css);
+/* runs after the HUD has placed things */
+function corner(){const W_=innerWidth,H_=innerHeight;if(W_<=H_||pov||!running)return;const xp=$('strikeBtn')&&$('strikeBtn').parentNode,tab_=$('hide'),dock=$('dock');if(!xp||!tab_)return;
+ const open=!document.body.classList.contains('nomenu'),d=open&&dock?dock.getBoundingClientRect():null,edge=d&&d.width?d.left-4:W_-3;
+ const cap=$('cap'),c=cap&&!cap.hidden?cap.getBoundingClientRect():null;let bottom=H_-5;if(c&&c.width&&c.right>edge-72)bottom=c.top-6;
+ xp.style.right=(W_-edge)+'px';xp.style.bottom=(H_-bottom)+'px';
+ const sh=$('strikeBtn').offsetHeight||66,th=tab_.offsetHeight||126;
+ tab_.style.right=(W_-(d&&d.width?d.left-1:W_))+'px';tab_.style.top=Math.round(Math.max(44,bottom-sh-6-th))+'px'}
+{const old=draw;draw=function(){old();try{corner()}catch(e){console.error(e)}}}
 })();
 </script></body></html>
