@@ -4584,6 +4584,7 @@ if(CAMP2){const ob=build;build=function(e){return e.type=='U'?coreMesh():ob(e)};
 window.SF_CAMP={state:()=>M_,squad,goal,road:ROAD,core:coreData};
 })();
 /* ---------- body cam: every fighter in every faction has its own weapon, reticle, motion and attack ---------- */
+const REACH=[26,34,9],STOCK=[10,20,19];
 function unitKit(fac,kind){
 /* one set of colour names, three materials: Warhost armour, Brood chitin, Graft flesh and ceramic */
 const C=[{flesh:0x42546e,sinew:0xb08a44,bone:0xd8c8a4,iron:0x3a3a43,dark:0x1c1b20,chrome:0x938e88,teal:0xff8a2a,amber:0xffc24a,pale:0xfff0c8},
@@ -4621,7 +4622,7 @@ const tri=(a,b,c,col)=>{const name=Object.keys(C).find(k=>hex(C[k])[0]==col[0]&&
 const OCT=(()=>{const h=.7071,k=h*.72;return[[h,k],[k,h],[-k,h],[-h,k],[-h,-k],[-k,-h],[k,-h],[h,-k]]})();
 const glows=n=>n=='teal'||n=='amber'||n=='pale';
 /* tapered rod from a to b: rounded or chamfered, bevelled ends, then surface detail */
-const rod=(name,a,b,r0,r1,n=8,plain)=>{let dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];const L=Math.hypot(dx,dy,dz)||1;dx/=L;dy/=L;dz/=L;
+const stubs=[],rod=(name,a,b,r0,r1,n=8,plain)=>{stubs.push({list:tris,name,a,b,r0,r1,n});let dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];const L=Math.hypot(dx,dy,dz)||1;dx/=L;dy/=L;dz/=L;
  let ux=Math.abs(dy)<.9?-dz:0,uy=Math.abs(dy)<.9?0:dz,uz=Math.abs(dy)<.9?dx:-dy;const U=Math.hypot(ux,uy,uz)||1;ux/=U;uy/=U;uz/=U;const vx=dy*uz-dz*uy,vy=dz*ux-dx*uz,vz=dx*uy-dy*ux;
  const box=n==4,small=Math.max(r0,r1)<.45,m=box?8:small?Math.max(5,n):Math.min(18,Math.max(10,Math.round(n*1.7)));
  const prof=[];for(let i=0;i<m;i++){if(box)prof.push(OCT[i]);else{const an=(i+.5)/m*6.2832;prof.push([Math.cos(an),Math.sin(an)])}}
@@ -4743,6 +4744,15 @@ else if(kind=='l'){rod('iron',[0,-3,6],[0,-1,-6],4.2,3.2,8);for(const s of[-1,1]
 else if(kind=='n'){for(const g of[main,off]){tris=g;const s=g===main?1:-1;rod('flesh',[s*5,-7,10],[s*.5,-1.5,0],3.4,2.4);orb('bone',[0,-1,-1],3);for(let i=0;i<4;i++){const x=(i-1.5)*1.7,m=[x*1.25,1.2-Math.abs(i-1.5)*.5,-6.5];rod('sinew',[x,0,-2],m,1,.75,6);rod('bone',m,[x*1.35,-1.5,-11.5],.75,0,5)}for(let i=0;i<4;i++)rod('bone',[s*(1+i*1.1),.6-i*1.3,2+i*2],[s*(2.4+i*1.2),3.2-i*1.3,2.6+i*2],.7,0,4);cable('chrome',[s*4,-4,7],[s*4,1,3],[s*1,.8,-2],.55)}tris=main;tip=[0,0,-10]}
 else return null;
 }
+/* run every limb and stock on past the edge of the screen, so no cut end shows however the weapon swings or kicks */
+{const open=[];for(const q of stubs.slice())for(const [p,o,r] of[[q.a,q.b,q.r0],[q.b,q.a,q.r1]])if((r>=1.2&&p[2]>=5||r>=1.4&&p[2]>=1)&&p[2]>o[2]+1)open.push({list:q.list,name:q.name,p,r,n:q.n});
+ /* an end that sits inside a part reaching further back is already hidden */
+ const inside=e=>stubs.some(q=>{if(q.list!==e.list||Math.max(q.a[2],q.b[2])<e.p[2]+.8)return false;const d=[q.b[0]-q.a[0],q.b[1]-q.a[1],q.b[2]-q.a[2]],L=d[0]*d[0]+d[1]*d[1]+d[2]*d[2]||1,t=Math.max(0,Math.min(1,((e.p[0]-q.a[0])*d[0]+(e.p[1]-q.a[1])*d[1]+(e.p[2]-q.a[2])*d[2])/L));
+  return Math.hypot(q.a[0]+d[0]*t-e.p[0],q.a[1]+d[1]*t-e.p[1],q.a[2]+d[2]*t-e.p[2])<(q.r0+(q.r1-q.r0)*t)*.9});
+ const done=[];open.sort((u,v)=>v.p[2]-u.p[2]||v.r-u.r);
+ for(const e of open){if(inside(e)||done.some(d=>d.list===e.list&&Math.hypot(d.p[0]-e.p[0],d.p[1]-e.p[1],d.p[2]-e.p[2])<2.6))continue;done.push(e);
+  const out=Math.abs(e.p[0])>.5?Math.sign(e.p[0]):e.list===off?-1:1,k=e.p[2]<5?STOCK:REACH,far=[e.p[0]+out*k[0],e.p[1]-k[1],e.p[2]+k[2]];
+  tris=e.list;rod(e.name,e.p,far,e.r,e.r*1.15,Math.max(8,e.n));orb(e.name,e.p,e.r*1.02,8)}tris=main}
 const pack=list=>{if(!list.length)return null;const pos=new Float32Array(list.length*9),col=new Float32Array(list.length*9);let o=0;for(const t of list)for(let i=0;i<3;i++){pos.set(t.p[i],o);col.set(t.c[i],o);o+=3}return{pos,col}};
 return{main:pack(main),off:pack(off),tip}}
 /* how each one feels: recoil, shake, walking bob and its speed, attack style, reticle */
@@ -4758,7 +4768,7 @@ const fac=()=>Math.max(0,facOf(pov.own));
 /* muzzle flash, flame, lightning and slash colours */
 const FXC=[{flash:0xffd27a,flame:['#fff0b0','#ff9a2a','#c83410'],bolt:['#3a9cff','#e8f4ff'],slash:'#ffe6b0'},{flash:0xc0ff70,flame:['#f4ffc0','#8cff4a','#2f8a14'],bolt:['#7dff3a','#f0ffd8'],slash:'#c4ff8a'},{flash:0x8affea,flame:['#fff0b0','#ff9a2a','#c83410'],bolt:['#3affd8','#e8ffff'],slash:'#9dfff0'}];
 const front=()=>{const m=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,fog:false,side:THREE.DoubleSide});
- m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n gl_Position.z=gl_Position.z*.05-gl_Position.w*.95;')};return m};
+ m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n gl_Position.z=-gl_Position.w*.9-.09;')};return m};
 const mesh=d=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(d.pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(d.col,3));
  const q=new THREE.Mesh(g,front());q.renderOrder=31;q.frustumCulled=false;return q};
 const zoomBtn=document.createElement('button');zoomBtn.id='scopeBtn';zoomBtn.textContent='Scope';zoomBtn.hidden=true;
