@@ -6,6 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Shardfall">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&display=swap">
 <style>
 :root{box-sizing:border-box;--bg:#0d090a;--panel:#1a1112;--ink:#e6dccb;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -2170,7 +2172,7 @@ function dropStep(dt){
   e.tg=best;e.dest=best||dist(e,e.post)<90?null:{x:e.post.x,y:e.post.y}}}
 const oldStep=step;step=function(dt){oldStep(dt);if(!over)dropStep(dt)};
 const oldReset=reset;reset=function(){for(const s of ships)if(s.g)S.remove(s.g);ships=[];wait=EVERY;think=0;oldReset()};
-window.SF_DROP={clock:()=>Math.max(0,Math.ceil(wait-(wait>EVERY?EVERY:0))),ships:()=>ships,now:()=>{wait=WARN}};
+window.SF_DROP={clock:()=>Math.max(0,Math.ceil(wait-(wait>EVERY?EVERY:0))),ships:()=>ships,now:()=>{wait=WARN},craft:()=>craft()};
 // robot bodies
 const steel=()=>mat(STATION?0xc8ccd4:0x555b66,.7,.35),black=()=>mat(STATION?0x2a3040:0x1b1c22,.6,.45),rust=()=>mat(STATION?0xe87a1e:0x8a4a2c,.4,.6),eye=()=>mat(STATION?0x3aa0ff:0xff3a22,0,.3,1),core=()=>mat(STATION?0xffb030:0x55e0ff,0,.3,1);
 function robot(e){if(JUNGLE&&window.SF_BLOOMERS)return SF_BLOOMERS.unit(e);const g=new THREE.Group(),b=new THREE.Group(),hull=new THREE.Group();g.add(b);b.add(hull);g.body=b;g.legs=[];
@@ -3500,14 +3502,15 @@ const card=(attr,name,sub,on)=>`<button ${attr} class="card${on?' on':''}"><stro
 const NOTE={h:'Mines bloodstone and carries it home.',p:'Draws moonlight from wells for heroes and upgrades.',t:'Cheap front-line fighter.',s:'Slower, far tougher infantry.',m:'Long-range artillery. Weak up close.',w:'Flies over lakes and walls.',x:'Picks off targets from long range.',f:'Burns enemies at short range.',j:'Jumps over obstacles.',
  r:'Unique unit from a captured Ossuary.',i:'Unique unit from a captured Foundry.',v:'Unique flyer from a captured Storm aerie.',c:'Your leader. Upgrade it for new powers.',z:'Hero fighter paid for with moonlight.',q:'Hero support that heals nearby allies.',k:'Super unit: huge and hard-hitting.',l:'Flying super unit.',n:'Super beast that fights up close.',
  hive:'Your base. Lose it and you are out.',throne:'Unlocks your leader.',g:'Unlocks advanced units and upgrades.',u:'Defence tower that fires on enemies.',o:'Extra drop-off point for harvesters.',wall:'Blocks enemy movement.',frost:'Tower that slows enemies.',mortar:'Lobs heavy shells at long range.',flak:'Fast anti-air tower.'};
-const GROUPS=[['Units',['h','p','t','s','m','w','x','f','j','r','i','v']],['Heroes',['c','z','q','k','l','n']],['Structures',['hive','throne','g','u','o','wall','frost','mortar','flak']],['Field',null]];
+const GROUPS=[['Units',['h','p','t','s','m','w','x','f','j','r','i','v']],['Heroes',['c','z','q','k','l','n']],['Structures',['hive','throne','g','u','o','wall','frost','mortar','flak']],['Wildlife','wild'],['Field','field']];
 const FIELD=[['Ossuary, Foundry, Storm aerie','Hold one with fighters to train its unique unit.'],['Extractor','Captured: steady bloodstone and moonlight.'],['Repair beacon','Captured: heals your units nearby.'],['Watch array','Captured: reveals the area around it.'],['Obelisk','Captured: a trickle of resources.'],['Nests','Keep breeding wild creatures until destroyed.'],['Drop ships','Arrive every 5 minutes. Destroy one for rich loot.'],['Upgrades','Weapons, armour and harvest (three levels each) at your forge; leader upgrades at your Sanctum.']];
 const BUILD={hive:'Base',throne:['Sanctum','Brood throne','Gene vault'],g:['Forge','Spawning pit','Assembly womb'],u:['Watchtower','Thorn stalk','Watchtower'],o:['Outpost','Burrow','Outpost'],wall:['Wall','Carapace wall','Sinew barrier'],frost:['Frost tower','Web tendril','Cryo node'],mortar:['Mortar','Spore lobber','Mortar'],flak:['Flak tower','Needle polyp','Flak tower']};
 function nameOf(t,f){if(t=='hive')return['Nexus','Hive','Foundry'][f];const b=BUILD[t];if(b){const d=document.querySelector&&document.querySelector('[data-a="'+t+'"]');return Array.isArray(b)?b[f]:b}return[HN,BN,GFN][f][t]||NAMES[t]}
-function manual(){const [title,list]=GROUPS[tab];let body='';
- if(!list)body=FIELD.map(([n,d])=>`<div class="entry"><strong>${n}</strong><small>${d}</small></div>`).join('');
- else body=list.map(t=>{const d=D[t=='g'?'gate':t=='u'?'spire':t]||{},au=d.aether||d.ae||d.mo||0,stat=[d.cost?'◆'+d.cost:'',au?'✦'+au:'',d.hp?'HP '+d.hp:'',d.dmg?'Damage '+d.dmg:'',d.rng?'Range '+d.rng:''].filter(Boolean).join(' · ');return`<div class="entry"><strong>${nameOf(t,pick.f)}</strong><small>${NOTE[t]}</small><em>${stat}</em></div>`}).join('');
- return`<div class="pick three">${FACS.map((f,i)=>`<button data-mf="${i}" class="${i==pick.f?'on':''}">${f[0]}</button>`).join('')}</div><div class="pick four">${GROUPS.map((g,i)=>`<button data-tab="${i}" class="${i==tab?'on':''}">${g[0]}</button>`).join('')}</div><div id="entries">${body}</div>`}
+let shown=[];
+function manual(){const [title,list]=GROUPS[tab];
+ shown=typeof list=='string'?(window.SF_VIEW?SF_VIEW[list]:[]):list.map(t=>{const k=t=='g'?'gate':t=='u'?'spire':t;return{id:t,t:k,own:0,n:nameOf(t,pick.f),d:NOTE[t]}});
+ const body=shown.map((it,i)=>{const d=it.t&&it.own===0&&!it.up?D[it.t]||{}:{},au=d.aether||d.ae||d.mo||0,stat=[d.cost?'◆'+d.cost:'',au?'✦'+au:'',d.hp?'HP '+d.hp:'',d.dmg?'Damage '+d.dmg:'',d.rng?'Range '+d.rng:''].filter(Boolean).join(' · ');return`<button class="entry" data-v="${i}"><strong>${it.n} ›</strong><small>${it.d}</small>${stat?`<em>${stat}</em>`:''}</button>`}).join('');
+ return`<div class="pick three">${FACS.map((f,i)=>`<button data-mf="${i}" class="${i==pick.f?'on':''}">${f[0]}</button>`).join('')}</div><div class="pick five">${GROUPS.map((g,i)=>`<button data-tab="${i}" class="${i==tab?'on':''}">${g[0]}</button>`).join('')}</div><div id="entries">${body}</div>`}
 /* ----- screens ----- */
 const STEPS=['mode','map','faction','enemy','level'],HEAD={mode:'Choose a battle',map:'Choose a map',faction:'Choose your faction',enemy:'Choose the enemy',level:'Choose difficulty',manual:'Units and structures'};
 function show(name){screen=name;const i=STEPS.indexOf(name);
@@ -3571,6 +3574,7 @@ root.onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagati
  if(b.id=='mHd'){$('hd').click();return show('title')}
  if(b.id=='mSnd'){$('mute').click();return show('title')}
  if(b.id=='mBack'){const i=STEPS.indexOf(screen);return show(i>0?STEPS[i-1]:'title')}
+ if(d.v!==undefined){if(window.SF_VIEW)SF_VIEW.open(shown,+d.v,pick.f);return}
  if(d.tab!==undefined){tab=+d.tab;return show('manual')}
  if(d.mf!==undefined){pick.f=+d.mf;return show('manual')}
  if(d.m){if(d.m=='tut')return play('tut');pick.mode=d.m;put('sf_pick',JSON.stringify({mode:d.m}));return show('map')}
@@ -3699,10 +3703,73 @@ let acc=0,cnt=0;
  if(over&&!MS.done&&mode!='tut'){if(!overAt)overAt=now;else if(now-overAt>2200){MS.done=true;finishMatch()}}}}
 /* 8. install and offline play (only on the web copy, not inside a preview) */
 if(/^https:$/.test(location.protocol)&&/github\.io$/.test(location.hostname)){
- const link=(rel,href)=>{const l=document.createElement('link');l.rel=rel;l.href=href;document.head.appendChild(l)};link('manifest','manifest.webmanifest');link('apple-touch-icon','icon-180.png');
+ 
  if(navigator.serviceWorker)navigator.serviceWorker.register('sw.js').catch(()=>{})}
 apply();
 {const l=$('load');if(l)setTimeout(()=>{l.style.opacity=0;setTimeout(()=>l.remove(),500)},500)}
 window.SF_POL={settings,records,stats:()=>MS,rec,finish:finishMatch,thin:()=>thin};
+})();
+/* ---------- model viewer: tap any entry in the field manual to see it turn, with its stats ---------- */
+(()=>{
+if(!document.body||!document.body.appendChild)return;
+const WILD_={ashen:{a:'Ash stalker',b:'Cinder brute',d:'Behemoth',E:'Ember bat',F:'Sky ravager',G:'Ash wyrm'},station:{a:'Scrap crawler',b:'Loader brute',d:'Breaker hulk',E:'Sweeper drone',F:'Hunter drone',G:'Gunship sentinel'},jungle:{a:'Thicket stalker',b:'Vine brute',d:'Elder beast',E:'Spore bat',F:'Canopy hunter',G:'Sky serpent'}}[MAP];
+const BOTS={M:'Scout robot',N:'Line robot',P:'Siege robot'},TUR={Z:'Flesh turret, red',Y:'Flesh turret, green',X:'Flesh turret, blue'},NEST=STATION?'Fabricator bay':JUNGLE?'Egg den':'Nest';
+const cap=(n,kind,unit)=>({id:'cap_'+kind,n,d:'Hold it with fighters, then tap it to train the '+unit+'.',cap:kind}),mach=(k,n,d)=>({id:'m_'+k,n,d,mach:k});
+const FIELD_=[cap('Ossuary','ossuary','Revenant'),cap('Foundry','foundry','Ironclad'),cap('Storm aerie','aerie','Stormcaller'),mach('ext','Extractor','Captured: steady bloodstone and moonlight.'),mach('heal','Repair beacon','Captured: heals your units nearby.'),mach('eye','Watch array','Captured: reveals the area around it.'),mach('obe','Obelisk','Captured: a trickle of resources.'),
+ {id:'y',n:NEST,d:'Keeps breeding wild creatures until destroyed.',t:'y',own:9},{id:'S',n:'Drop ship',d:'Arrives every 5 minutes and unloads robots. Destroy it for rich loot.',t:'S',own:9},
+ ...Object.keys(TUR).map(t=>({id:t,n:TUR[t],d:'Neutral defence that fires on anyone close. Can be destroyed.',t,own:9})),{id:'up',n:'Upgrades',d:'Weapons, armour and harvest upgrades at your forge. Leader upgrades at your Sanctum.',t:'gate',own:0,up:1}];
+const WLIST=[['a','Small ground'],['b','Medium ground'],['d','Large ground'],['E','Small flyer'],['F','Medium flyer'],['G','Large flyer'],['M','Arrives by drop ship'],['N','Arrives by drop ship'],['P','Arrives by drop ship']].map(([t,d])=>({id:t,n:BOTS[t]||WILD_[t],d,t,own:9}));
+const css=document.createElement('style');css.textContent=`
+#view{position:fixed;inset:0;z-index:58;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;color:#e6dccb}#view[hidden]{display:none}
+#view>*{pointer-events:auto}#viewTop{display:flex;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 0}#viewTop button{flex:none;min-width:56px;min-height:40px;background:#0d090acc}#viewTop span{flex:1}
+#viewStage{flex:1;touch-action:none}
+#viewCard{background:#120c0df2;border-top:1px solid #7a2228;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 12px);max-height:48%;overflow-y:auto}
+#viewCard h3{margin:0 0 2px;font-size:20px}#viewCard p{margin:0 0 8px;font:13px system-ui;opacity:.85}
+.st{display:grid;grid-template-columns:92px 1fr 64px;gap:8px;align-items:center;font:12px system-ui;margin:3px 0}.st i{display:block;height:6px;background:#3a1a1c;border-radius:3px;overflow:hidden}.st i b{display:block;height:100%;background:#c9702e}.st em{font-style:normal;text-align:right}
+@media (orientation:landscape){#view{flex-direction:row}#viewTop{position:absolute;left:0;top:0;width:58%}#viewCard{width:42%;max-height:none;border-top:0;border-left:1px solid #7a2228;padding-top:calc(env(safe-area-inset-top,0px) + 12px)}}
+body.viewing #start,body.viewing #o{visibility:hidden}
+button.entry{display:block;width:100%;text-align:left;padding:8px 10px;margin:0 0 6px;flex:none}button.entry strong,button.entry small,button.entry em{display:block}button.entry small{font:12px system-ui;opacity:.8}button.entry em{font:11px system-ui;font-style:normal;color:#d9a45a}
+#start .pick.five button{flex:1 0 18%;font-size:11px;padding:0}`;
+document.head.appendChild(css);
+const box=document.createElement('div');box.id='view';box.hidden=true;box.innerHTML='<div id="viewTop"><button id="vBack">‹ Back</button><span></span><button id="vPrev" aria-label="Previous">‹</button><button id="vNext" aria-label="Next">›</button></div><div id="viewStage"></div><div id="viewCard"></div>';document.body.appendChild(box);
+let cur=null,VS=null,VC=null,turn=.6,held=null,stamp=0,list=[],at=0,fac=0;const cache=new Map();
+function scene(){if(VS)return;VS=new THREE.Scene();VS.background=new THREE.Color(0x1c1315);try{VS.environment=S.environment}catch(e){}
+ VS.add(new THREE.HemisphereLight(0xdfe6e0,0x4a2a22,.95));const key=new THREE.DirectionalLight(0xffe2c4,1.5);key.position.set(120,220,180);VS.add(key);const rim_=new THREE.DirectionalLight(0xc8402c,.8);rim_.position.set(-200,90,-160);VS.add(rim_);
+ VC=new THREE.PerspectiveCamera(32,1,1,6000)}
+/* build through the same code the match uses, so what you see is what you fight with */
+function make(it){const f0=FAC,p0=PF,key=it.id+'|'+(it.own===0?fac:'');let v=cache.get(key);if(v)return v;
+ let g;try{FAC=fac;PF=fac==1;
+  if(it.cap)g=capModel({id:-9,kind:it.cap,x:0,y:0,own:-1});
+  else if(it.mach){g=machModel({id:-9,k:it.mach,x:0,y:0,own:-1});if(it.mach=='obe'){try{g.add(kit.obelisk())}catch(e){}}}
+  else if(it.t=='S'){g=SF_DROP.craft();S.add(g);if(g.hull)g.hull.position.set(0,60,0);if(g.beam)g.beam.visible=false}
+  else{const d=D[it.t]||{},own=it.own;g=build({type:it.t,own,x:0,y:0,...d,r:(d.r||12)+(own===0?(fac+1)*1e-6:0),hp:d.hp||100,max:d.hp||100,wait:0,load:0,flash:0,a:0,q:[]})}}
+ catch(e){console.error(e);g=new THREE.Group()}finally{FAC=f0;PF=p0}
+ const hold=new THREE.Group();hold.add(g);g.position.set(0,0,0);
+ let size=Math.max(30,((D[it.t]||{}).r||30)*3),mid=size*.4;
+ try{const b=new THREE.Box3();g.updateMatrixWorld&&g.updateMatrixWorld(true);const seen_=o=>{if(o.visible===false)return;if(o.isMesh)b.expandByObject(o);else for(const q of o.children||[])seen_(q)};seen_(g);const s=b.getSize(new V()),c=b.getCenter(new V());if(isFinite(s.x+s.y+s.z)&&s.y>0){size=Math.max(s.x,s.y,s.z);mid=c.y;g.position.set(-c.x,0,-c.z)}}catch(e){}
+ v={g,hold,size,mid};cache.set(key,v);return v}
+const bar=(n,v,max,txt)=>v?`<div class="st"><span>${n}</span><i><b style="width:${Math.min(100,Math.max(4,v/max*100))}%"></b></i><em>${txt||v}</em></div>`:'';
+function card(it){const d=it.t&&!it.up?D[it.t]||{}:{},wild=it.own===9,swarm=it.t=='t'&&fac==1&&!wild,hp=swarm?45:d.hp,dmg=swarm?4.5:d.dmg,au=d.aether||d.ae||d.mo||0;
+ let h=`<h3>${it.n}</h3><p>${it.d||''}${swarm?' Hatches in pairs; stats are per unit.':''}</p>`;
+ h+=bar('Health',hp,7000)+bar('Damage',dmg,220)+bar('Range',d.rng,320)+bar('Speed',d.sp,130)+(dmg&&d.cd?bar('Attack rate',1/d.cd,4,(1/d.cd).toFixed(1)+' /s')+bar('Damage /s',dmg/d.cd,120,Math.round(dmg/d.cd)):'');
+ if(!wild&&(d.cost||au))h+=`<div class="st"><span>Cost</span><span>${[d.cost?'◆ '+d.cost:'',au?'✦ '+au:''].filter(Boolean).join('   ')}</span><em></em></div>`;
+ if(!wild&&TIME[it.t]&&!it.up)h+=`<div class="st"><span>Build time</span><span>${TIME[it.t]} s</span><em></em></div>`;
+ if(it.up){const row=(n,c)=>`<div class="st"><span>${n}</span><span>◆ ${c[0]}   ✦ ${c[1]}</span><em>${c[2]} s</em></div>`;h+=UCOST.map((c,i)=>Array.isArray(c)?row('Upgrade '+(i+1),c):'').join('')+LCOST.map((c,i)=>row('Leader '+(i+1),c)).join('')}
+ $('viewCard').innerHTML=h;$('viewCard').scrollTop=0}
+function select(i){at=(i+list.length)%list.length;const it=list[at];scene();if(cur)VS.remove(cur.hold);cur=make(it);VS.add(cur.hold);turn=.6;card(it)}
+function open(items,i,f){list=items;fac=f;box.hidden=false;document.body.classList.add('viewing');select(i);sfx('ui',1,0)}
+function close(){box.hidden=true;document.body.classList.remove('viewing');if(cur&&VS)VS.remove(cur.hold);cur=null}
+$('vBack').onclick=close;$('vPrev').onclick=()=>select(at-1);$('vNext').onclick=()=>select(at+1);
+const stage=$('viewStage');
+if(stage.addEventListener){stage.addEventListener('pointerdown',e=>{held=e.clientX;stage.setPointerCapture&&stage.setPointerCapture(e.pointerId)});stage.addEventListener('pointermove',e=>{if(held===null)return;turn+=(e.clientX-held)*.012;held=e.clientX});for(const n of['pointerup','pointercancel'])stage.addEventListener(n,()=>held=null)}
+function render(){const now=performance.now(),dt=Math.min(.05,(now-stamp)/1000||0);stamp=now;const v=view(),wide=v.w>v.h;
+ if(held===null)turn+=dt*.6;cur.hold.rotation.y=turn;if(cur.g.spin&&cur.g.spin.rotation)cur.g.spin.rotation.y+=dt*2;
+ // keep the model centred in the space the stat card leaves free
+ const freeW=wide?v.w*.58:v.w,freeH=wide?v.h:v.h*.52,dist_=cur.size*1.25/(2*Math.tan(VC.fov*Math.PI/360))*v.h/Math.min(freeH,freeW*1.1);
+ VC.aspect=v.w/v.h;VC.setViewOffset&&VC.setViewOffset(v.w,v.h,(v.w-freeW)/2,(v.h-freeH)/2,v.w,v.h);VC.position.set(0,cur.mid+dist_*.42,dist_);VC.lookAt(0,cur.mid,0);VC.updateProjectionMatrix();
+ R.setRenderTarget(null);R.render(VS,VC)}
+{const old=draw;draw=function(){if(cur&&!box.hidden){try{render()}catch(e){console.error(e);close()}return}old()}}
+{const old=begin;begin=function(l){close();old(l)}}
+window.SF_VIEW={open,close,field:FIELD_,wild:WLIST,now:()=>cur&&list[at]};
 })();
 </script></body></html>
