@@ -136,6 +136,8 @@ var ce=console.error;console.error=function(){var a=[].slice.call(arguments).map
 <div id="tabs"><button data-tab="units">Units</button><button data-tab="special">Special</button><button data-tab="build">Buildings</button><button data-tab="heroes">Heroes</button><button data-tab="upgrade">Upgrade</button></div>
 <div id="bar"><button data-a="throne" data-t="build" data-n="Sanctum"></button><button data-a="c" data-t="heroes" data-n="Warlord"></button><button data-a="U_l" data-t="heroes"></button><button data-a="h" data-t="units" data-n="Gatherer"></button><button data-a="p" data-t="units" data-n="Censer"></button><button data-a="t" data-t="units" data-n="Trooper"></button><button data-a="s" data-t="units" data-n="Heavy"></button><button data-a="m" data-t="units" data-n="Bombard"></button><button data-a="w" data-t="units" data-n="Gargoyle"></button><button data-a="x" data-t="special" data-n="Marksman"></button><button data-a="f" data-t="special" data-n="Flamer"></button><button data-a="j" data-t="special" data-n="Jump trooper"></button><button data-a="r" data-t="special" data-n="Revenant"></button><button data-a="i" data-t="special" data-n="Ironclad"></button><button data-a="v" data-t="special" data-n="Stormcaller"></button><button data-a="U_w" data-t="upgrade" data-n="Weapons"></button><button data-a="U_a" data-t="upgrade" data-n="Armor"></button><button data-a="U_h" data-t="upgrade" data-n="Harvest"></button><button data-a="g" data-t="build" data-n="Forge"></button><button data-a="u" data-t="build" data-n="Watchtower"></button><button data-a="o" data-t="build" data-n="Outpost"></button><button data-a="wall" data-t="build" data-n="Wall"></button><button data-a="frost" data-t="build" data-n="Frost tower"></button><button data-a="mortar" data-t="build" data-n="Mortar"></button><button data-a="flak" data-t="build" data-n="Flak tower"></button><button data-a="z" data-t="heroes" data-n="Warden"></button><button data-a="q" data-t="heroes" data-n="Oracle"></button><button data-a="k" data-t="heroes" data-n="Cathedral"></button><button data-a="l" data-t="heroes" data-n="Dreadship"></button><button data-a="n" data-t="heroes" data-n="Justicar"></button></div>
 <script>
+/* copying a surface must keep its stored textures as real textures: the library turns userData into plain text data, which breaks the HD off restore */
+if(window.THREE&&THREE.Material&&THREE.Material.prototype&&THREE.Material.prototype.copy){const old=THREE.Material.prototype.copy;THREE.Material.prototype.copy=function(src){const u=src.userData;src.userData={};try{old.call(this,src)}finally{src.userData=u}this.userData=Object.assign({},u);return this}}
 const W=3800,H=3600,c=document.getElementById('c'),$=i=>document.getElementById(i);
 /* ================= plant models: real trunks, leaves, fronds, gills and petals ================= */
 const PLANT=(()=>{const lite=typeof matchMedia=='function'&&!!(matchMedia('(pointer:coarse)')||{}).matches;let s=5;const rn=()=>(s=s*16807%2147483647)/2147483647,TAU=6.283185;
@@ -521,7 +523,7 @@ if((firing||tapShot)&&e.wait<=0){tapShot=false;if(aimed){attack(e,aimed);e.a=yaw
 function povOn(){const u=sel.find(u=>!u.own&&u.type=='c')||sel.find(u=>!u.own&&u.sp&&u.dmg);if(!u)return say('Select a fighting unit first');
 pov=u;yaw=u.a||0;pitch=0;look.lock=look.skip=look.rx=null;look.vx=look.vy=look.push=0;sel=[];inspect=null;place=null;box=down=null;u.dest=u.tg=null;u.atk=u.am=false;document.body.classList.add('pov');$('hud').hidden=false;P.fov=62;P.updateProjectionMatrix();menu()}
 function povOff(){if(!pov)return;const u=pov;pov=null;firing=tapShot=body1=headIn=false;document.body.classList.remove('cine');$('bodyCam').textContent='Body cam';for(const k of['L','R']){pad[k].x=pad[k].y=0;$('knob'+k).style.transform=''}
-document.body.classList.remove('pov');$('hud').hidden=true;fogMesh.visible=true;P.fov=45;P.updateProjectionMatrix();if(u.hp>0){sel=[u];cam.x=u.x;cam.y=u.y;zoom=1;clamp()}menu()}
+document.body.classList.remove('pov');$('hud').hidden=true;fogMesh.visible=true;P.fov=45;P.updateProjectionMatrix();zoom=2.4;if(u.hp>0){sel=[u];cam.x=u.x;cam.y=u.y}clamp();menu()}
 function povCamera(){const e=pov,fx=Math.cos(yaw),fz=Math.sin(yaw),r=Math.max(e.r,9),back=r*3+52,side=r*.8+9,y=alt(e)+r*2.2+26;
 cam.x=e.x;cam.y=e.y;fogMesh.visible=false;
 if(body1){const eye=alt(e)+r*2.4+6,px=e.x+fx*r*.6,pz=e.y+fz*r*.6;P.position.set(px,eye,pz);P.lookAt(px+fx*100,eye+pitch*100-8,pz+fz*100);return}P.position.set(e.x-fx*back-fz*side,Math.max(14,y-pitch*30),e.y-fz*back+fx*side);
@@ -1147,7 +1149,7 @@ function draw(){const v=view(),d=Math.min(devicePixelRatio,2);
 const now=performance.now();
 if(o.width!=Math.round(v.w*d)||o.height!=Math.round(v.h*d)){o.width=v.w*d;o.height=v.h*d;R.setSize(v.w,v.h,false);P.aspect=v.w/v.h;P.updateProjectionMatrix()}
 if(pov&&(pov.hp<=0||over)){const died=pov.hp<=0;povOff();if(died)say('Your unit has fallen')}
-director(Math.min(.05,Math.max(.001,(now-prevT)/1000)));S.fog.near=430*zoom;S.fog.far=1150*zoom;sun.position.set(cam.x-350,600,cam.y-200);sun.target.position.set(cam.x,0,cam.y);
+director(Math.min(.05,Math.max(.001,(now-prevT)/1000)));S.fog.near=430*(window.SF_FOGZ||zoom);S.fog.far=1150*(window.SF_FOGZ||zoom);sun.position.set(cam.x-350,600,cam.y-200);sun.target.position.set(cam.x,0,cam.y);
 ripple.offset.set(clock*.03,clock*.05);flora.forEach((g,i)=>g.rotation.z=Math.sin(clock*1.4+i)*.09);
 const dt=Math.min(.05,(now-prevT)/1000);prevT=now;effects(dt);
 paintFog();drawCaps();drawEnv();
@@ -1295,7 +1297,7 @@ function setMute(m){muted=m;try{localStorage.setItem('sf_mute',m?'1':'0')}catch(
 if(typeof document.addEventListener=='function'){for(const ev of['pointerdown','touchend','click'])document.addEventListener(ev,unlock,true);
 document.addEventListener('visibilitychange',()=>{if(!AC)return;document.hidden?AC.suspend():AC.resume()})}
 $('mute').onclick=()=>{unlock();setMute(!muted)};setMute(muted);
-const ABOUT={tut:'A short guided first mission.',surv:'Hold your base against endless waves. A boss every 10th wave.',duel:'You against one AI.',two:'You and an AI ally against two.',solo:'You alone against three allied AIs.',three:'You and two AI allies against three. Bottom of the map against the top.',ffa3:'Three sides, every one for itself.',ffa4:'Four sides, every one for itself.'};
+const ABOUT={tut:'Hands-on chapters and a strategy guide.',surv:'Hold your base against endless waves. A boss every 10th wave.',duel:'You against one AI.',two:'You and an AI ally against two.',solo:'You alone against three allied AIs.',three:'You and two AI allies against three. Bottom of the map against the top.',ffa3:'Three sides, every one for itself.',ffa4:'Four sides, every one for itself.'};
 $('start').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.f){FAC=+b.dataset.f;PF=FAC==1;try{localStorage.setItem('sf_faction',b.dataset.f)}catch(e){}showFaction();reset()}else if(b.dataset.e){FOE=b.dataset.e;try{localStorage.setItem('sf_foe',FOE)}catch(e){}showFaction();reset()}else if(b.dataset.m){mode=b.dataset.m;if(mode=='tut'){reset();begin('easy');return}for(const q of $('start').querySelectorAll('[data-m]'))q.classList.toggle('on',q==b);$('about').textContent=ABOUT[mode]+(mode=='surv'&&sv.best?' Best: wave '+sv.best+'.':'');reset()}else begin(b.dataset.d)};
 $('re').onclick=()=>{reset();mark()};
 let last=performance.now();
@@ -2202,7 +2204,7 @@ let reach=1;if(!flies(e))for(let i=2;i<=10;i++){const q=i/10,px=rigc.fx-fx*back*
 rigc.arm=mix_(rigc.arm,reach,damp(reach<rigc.arm?16:4,dt));const a=rigc.arm;
 P.position.set(rigc.fx-fx*back*a-fz*side*a,Math.max(14,y-pitch*30+(1-a)*26),rigc.fy-fz*back*a+fx*side*a);P.lookAt(rigc.fx+fx*120-fz*side,alt(e)+r*1.55+pitch*125,rigc.fy+fz*120+fx*side)};
 function director(dt){rigc.dt=dt;rigc.now+=dt;const v=view(),tall=v.h>v.w,mode=over&&rigc.final?'final':pov?(body1?'body':'pov'):'top';
-if(mode!=rigc.mode){if(rigc.mode&&rigc.last&&!calm){rigc.from=rigc.last;rigc.blend=0;rigc.kind=mode=='pov'?(rigc.mode=='top'?'swoop':'out'):mode=='body'?'dive':mode=='top'?'rise':mode;rigc.fromBody=rigc.mode=='body';rigc.dur={swoop:2,dive:1.5,out:1,rise:1.6,final:1.6}[rigc.kind]||.55}if(mode=='top'&&(rigc.mode=='pov'||rigc.mode=='body')){rigc.x=cam.x;rigc.y=cam.y;rigc.z=zoom}}
+if(mode!=rigc.mode){if(rigc.mode&&rigc.last&&!calm){rigc.from=rigc.last;rigc.blend=0;rigc.kind=mode=='pov'?(rigc.mode=='top'?'swoop':'out'):mode=='body'?'dive':mode=='top'?'rise':mode;rigc.fromBody=rigc.mode=='body';rigc.dur={swoop:2,dive:1.5,out:1,rise:1.6,final:1.6}[rigc.kind]||.55;if(rigc.pre&&mode=='top')rigc.kind='back';rigc.pre=rigc.kind=='swoop'?{from:rigc.last,t:0}:null;rigc.pulled=!!rigc.pre}if(mode=='top'&&(rigc.mode=='pov'||rigc.mode=='body')){rigc.x=cam.x;rigc.y=cam.y;rigc.z=zoom}}
 if(mode=='pov'||mode=='body'){povCamera();const moving=Math.abs(pad.L.x)+Math.abs(pad.L.y)>.2,want=mode=='body'?(tall?76:66)*(window.SF_ZOOM||1):(tall?66:56)+(moving&&!calm?3.5:0);P.fov=mix_(P.fov,want,damp(7,dt));
  let d=yaw-rigc.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));rigc.yaw=yaw;rigc.blur=mix_(rigc.blur,calm?0:Math.min(.6,Math.max(0,Math.abs(d/Math.max(dt,.001))-1.6)*.25),damp(12,dt))}
 else if(mode=='final'){rigc.finalT+=dt;rigc.blur=0;const a=-1.1+rigc.finalT*.16,R_=300-Math.min(70,rigc.finalT*14),f=rigc.final;P.position.set(f.x+Math.cos(a)*R_,150,f.y+Math.sin(a)*R_);P.lookAt(f.x,28,f.y);P.fov=mix_(P.fov,48,damp(3,dt))}
@@ -2211,9 +2213,9 @@ else{clamp();rigc.blur=0;if(rigc.x===null){rigc.x=cam.x;rigc.y=cam.y;rigc.z=zoom
  const far=Math.hypot(cam.x-rigc.x,cam.y-rigc.y),k=damp(pts.size?40:far>260?7:15,dt);rigc.x=mix_(rigc.x,cam.x,k);rigc.y=mix_(rigc.y,cam.y,k);rigc.z=mix_(rigc.z,zoom,damp(pinch?30:11,dt));
  const s=rigc.z*camK();P.position.set(rigc.x,300*s,rigc.y+315*s);P.lookAt(rigc.x,0,rigc.y);P.fov=mix_(P.fov,45,damp(9,dt))}
 if(rigc.intro>0&&mode=='top'){rigc.intro=Math.max(0,rigc.intro-dt/2.8);const k=ease(rigc.intro),h=hive(0);if(h){const s=rigc.z*camK();P.position.set(mix_(rigc.x,W/2,k*.55),300*s+k*560,mix_(rigc.y+315*s,rigc.y-120,k*.6));P.lookAt(mix_(rigc.x,W/2,k*.6),0,mix_(rigc.y,H/2,k*.75))}}
-if(rigc.blend<1){rigc.blend=Math.min(1,rigc.blend+dt/rigc.dur);cineMove(pose(),rigc.from,rigc.blend,pov||rigc.unit)}
+if(rigc.pre&&pov){const q=rigc.pre;q.t=Math.min(1,q.t+dt/.9);const s=2.4*camK(),wide={p:new V(pov.x,300*s,pov.y+315*s),l:new V(pov.x,0,pov.y),fov:45};rigc.blend=0;rigc.kind='pull';fogMesh.visible=true;cineMove(wide,q.from,q.t,pov);if(q.t>=1){rigc.from=wide;rigc.kind='swoop';rigc.pre=null}}else if(rigc.blend<1){rigc.blend=Math.min(1,rigc.blend+dt/rigc.dur);cineMove(pose(),rigc.from,rigc.blend,pov||rigc.unit)}if(pov)rigc.povZoom=zoom;window.SF_FOGZ=rigc.pre?mix_(zoom,2.4,glide(rigc.pre.t)):rigc.blend<1&&rigc.kind=='swoop'&&rigc.pulled?mix_(2.4,zoom,glide(rigc.blend)):rigc.blend<1&&rigc.kind=='rise'?mix_(rigc.povZoom||zoom,zoom,glide(rigc.blend)):null;
 if(pov)rigc.unit=pov;
-const cine=rigc.blend<1&&(rigc.kind=='rise'?mode=='top':!!pov&&(rigc.kind=='swoop'||rigc.kind=='dive'||rigc.kind=='out'));
+const cine=rigc.blend<1&&(rigc.kind=='rise'?mode=='top':!!pov&&(rigc.kind=='pull'||rigc.kind=='swoop'||rigc.kind=='dive'||rigc.kind=='out'));
 // pulling out of body cam, the head is not drawn until the camera has cleared it
 rigc.hide=rigc.blend<.22&&rigc.kind=='rise'&&rigc.fromBody&&mode=='top'?rigc.unit:null;document.body.classList.toggle('cine',cine);
 // the unit stays in shot until the camera is nearly inside its head
@@ -2230,7 +2232,7 @@ for(const e of E){if(e.type=='hive'){if(e.hp<=0||e.hp<e.max*.02)rigc.fell={x:e.x
 rigc.alarmT-=dt;const er=erupting>0;if(er&&!rigc.flags.er)banner(CORE.title,CORE.sub,CORE.banner);rigc.flags.er=er;
 if(over&&!rigc.final){const o_=over=='Victory'?TEAM.map((_,p)=>p).find(p=>foeOf(0,p)):0,at_=rigc.hp['p'+o_]||rigc.fell||{x:cam.x,y:cam.y};rigc.final=at_;rigc.finalT=0;povOff();shake=12}}
 function cineOverlay(v,dt){const bars=over&&rigc.final?Math.min(1,rigc.finalT*1.5):0;
-const move=!over&&rigc.blend<1&&document.body.classList.contains('cine')?Math.min(1,rigc.blend*5,(1-rigc.blend)*4):0;
+const move=!over&&rigc.blend<1&&document.body.classList.contains('cine')?Math.min(1,rigc.pre?rigc.pre.t*5:rigc.kind=='swoop'&&rigc.pulled?1:rigc.blend*5,rigc.pre?1:(1-rigc.blend)*4):0;
 if(move>0){const h=v.h*.045*ease(move);x.fillStyle='#050304';x.fillRect(0,0,v.w,h);x.fillRect(0,v.h-h,v.w,h)}
 if(bars>0){const h=v.h*.085*bars;x.fillStyle='#050304';x.fillRect(0,0,v.w,h);x.fillRect(0,v.h-h,v.w,h)}
 if(over){const k=Math.min(1,rigc.finalT);x.fillStyle=`rgba(0,0,0,${.3*k})`;x.fillRect(0,0,v.w,v.h);x.textAlign='center';x.globalAlpha=k;x.fillStyle=over=='Victory'?'#ffc24a':'#ff4a3a';x.font=`bold ${Math.min(46,v.w*.11)}px Cinzel, serif`;x.fillText(over.toUpperCase(),v.w/2,v.h*.3);x.fillStyle='#e6dccb';x.font='13px system-ui';x.fillText(mode=='surv'?'Reached wave '+sv.wave+'  ·  best cleared '+sv.best:(clock/60|0)+' min '+Math.floor(clock%60)+' s  ·  tap Main Menu to play again',v.w/2,v.h*.3+28);x.globalAlpha=1;return}
@@ -2238,7 +2240,7 @@ const b=rigc.banner;if(b){b.t+=dt;if(b.t>3){rigc.banner=null}else{const a=Math.m
 // arrow toward trouble at home
 if(rigc.alarm&&rigc.alarmT>7&&!pov){const p=proj(rigc.alarm.x,40,rigc.alarm.y),cx=v.w/2,cy=v.h/2,off=p.x<0||p.x>v.w||p.y<0||p.y>v.h;if(off){const a=Math.atan2(rigc.alarm.y-cam.y,rigc.alarm.x-cam.x),px=cx+Math.cos(a)*v.w*.38,py=cy+Math.sin(a)*v.h*.34;x.save();x.translate(px,py);x.rotate(a);x.globalAlpha=.6+.4*Math.sin(clock*9);x.fillStyle='#ff4a3a';x.beginPath();x.moveTo(16,0);x.lineTo(-8,-11);x.lineTo(-3,0);x.lineTo(-8,11);x.fill();x.restore();x.globalAlpha=1}}}
 {const old=begin;begin=function(l){old(l);rigc.intro=calm?0:1;rigc.x=null;rigc.final=null;rigc.alarmT=8}}
-{const old=reset;reset=function(){old();Object.assign(rigc,{intro:0,final:null,banner:null,alarm:null,fell:null,hp:{},flags:{},blend:1,x:null,mode:'',last:null})}}
+{const old=reset;reset=function(){old();Object.assign(rigc,{intro:0,final:null,banner:null,alarm:null,fell:null,hp:{},flags:{},pre:null,pulled:false,blend:1,x:null,mode:'',last:null})}}
 if(typeof document.addEventListener=='function')document.addEventListener('pointerdown',()=>{if(rigc.intro>0&&rigc.intro<.9)rigc.intro=Math.min(rigc.intro,.12)},true);
 // ---- painted-style 3D scenery: fortress, obelisk, dead trees, barricades, wire, bone piles, crystals ----
 function propKit(){const v=(a,b,c)=>new V(a,b,c),up=new V(0,1,0);
@@ -3195,19 +3197,63 @@ function offerPerk(){const all=Object.keys(PERKS),pick=[];while(pick.length<3)pi
 $('perk').onclick=e=>{const b=e.target.closest('button');if(b)takePerk(b.dataset.k)};
 {const old=hurt;hurt=function(tg,dmg,e){if(mode=='surv'&&e&&e.own===0){const p=pk();if(e.sp)dmg*=1+.15*p.arms;else if(TOWERS.has(e.type))dmg*=1+.3*p.tower}return old(tg,dmg,e)}}
 {const old=raise;raise=function(s,t,px,py){const b=old(s,t,px,py);if(mode=='surv'&&!s&&(TOWERS.has(t)||t=='wall'))for(let i=0;i<pk().tower;i++)tough(b);return b}}
-/* ---------- tutorial ---------- */
+/* ---------- tutorial: chapters, a reason for every step, and a strategy guide ---------- */
 let tut=null;
-const LESSONS=[['Drag the ground to move the view. Pinch to zoom.',()=>Math.hypot(cam.x-tut.x,cam.y-tut.y)>90],
-['Tap Army, then tap the ground to march your troopers.',()=>E.some(u=>!u.own&&u.type=='t'&&u.dest)],
-['Open Units and train a Gatherer. Gatherers bring in bloodstone.',()=>E.some(u=>!u.own&&u.q&&u.q.length)],
-['Open Buildings, pick Watchtower, then tap near your base.',()=>E.some(u=>!u.own&&u.type=='spire')],
-['Beasts are coming. Defend your base!',()=>tut.foes&&tut.foes.every(u=>u.hp<=0),()=>{const h=hive(0);tut.foes=[0,1,2,3].map(i=>{let p,n=0;do p={x:h.x+260+i*26+n*8,y:h.y-240+n*6};while(blocked(p.x,p.y,10)&&++n<40);const u=add('a',9,p.x,p.y);u.home={x:h.x,y:h.y};u.hp=u.max=60;return u})}],
-['Select a trooper, then tap Unit cam to fight in third person.',()=>!!pov],
-['Left stick moves, right stick looks, tap the right stick to fire. Then tap Exit cam.',()=>!pov],
-['You are ready. Double-tap a unit to select all of its kind, and tap alerts to jump to a fight.',()=>false]];
-function lesson(){const l=LESSONS[tut.i];$('tutText').textContent=broodWords(l[0]);$('tutSkip').textContent=tut.i==LESSONS.length-1?'Finish':'Skip step';if(l[2])l[2]()}
-function tutNext(){if(!tut)return;if(++tut.i>=LESSONS.length){tut=null;reset();return}tut.x=cam.x;tut.y=cam.y;lesson();sfx('pickup',.7,.1)}
+const tn=t=>unitName(t,0),tOwn=t=>E.filter(u=>!u.own&&u.type==t),tHave=t=>tOwn(t).length,tMade=t=>count(0,t),tMoved=()=>Math.hypot(cam.x-tut.x,cam.y-tut.y);
+function tSpawn(t,own,n,dx,dy,hp){const h=hive(0),out=[];for(let i=0;i<n;i++){let p,k=0;do p={x:h.x+dx+i*26+k*8,y:h.y+dy+k*6};while(blocked(p.x,p.y,10)&&++k<40);const u=add(t,own,p.x,p.y);u.hp=u.max=hp||u.hp;out.push(u)}return out}
+const tArmy=n=>{const k=n-E.filter(u=>!u.own&&u.sp&&u.dmg).length;if(k>0)tSpawn('t',0,k,60,-90)};
+const tHome=()=>{const h=hive(0);if(h){cam.x=h.x;cam.y=h.y;clamp()}};
+const tDead=()=>!!tut.foes&&tut.foes.every(u=>u.hp<=0);
+const tLand=()=>{let best=null,bd=1e9;const h=hive(0);for(const c of CAPS){const d=dist(c,h);if(c.own!==0&&d<bd){bd=d;best=c}}return best};
+const CHAPTERS=['Basics','Economy','Army control','Defense','Tech and territory','Unit cam and powers','Winning strategy'];
+const L_=(c,t,s,w,ok,set)=>({c,t,s,w,ok,set});
+const LESSONS=[
+L_(0,'Look around',()=>'Drag the ground to move the view. Pinch to zoom.','Zoom out to plan and read attacks early. Zoom in to place buildings precisely.',()=>tMoved()>90),
+L_(0,'The minimap',()=>'Tap or drag the small map to jump across the battlefield.','Check it every few seconds. It is the fastest way to spot raids and empty land.',()=>tMoved()>600),
+L_(1,'Workers come first',()=>'Open Units and train a '+tn('h')+'.','Your economy is your army. Keep training workers early, while the enemy is still building up.',()=>tMade('h')>tut.b,()=>{tut.b=tMade('h');tHome()}),
+L_(1,'Two resources',()=>'Train a '+tn('p')+' from Units.','Bloodstone buys most things. Moonlight, gathered by the '+tn('p')+', pays for heroes and later upgrades, so start collecting before you need it.',()=>tMade('p')>tut.b,()=>{tut.b=tMade('p')}),
+L_(1,'Shorter trips',()=>'Open Buildings, pick Outpost, and place it near bloodstone away from your base.','An Outpost is an extra drop-off. Less walking means more income from the same workers.',()=>tHave('o')>tut.b,()=>{tut.b=tHave('o');tHome()}),
+L_(1,'Rally point',()=>'Tap your base, then tap the ground to set its rally point.','New units gather where you want them instead of piling up at home.',()=>!!(hive(0)&&hive(0).rally),()=>{const h=hive(0);if(h)h.rally=null;sel=[];tHome()}),
+L_(2,'Move the army',()=>'Tap Army, then tap the ground to march your '+tn('t')+'s.','Fight as one group. Units sent one at a time die before the next arrives.',()=>E.some(u=>!u.own&&u.sp&&u.dmg&&u.dest),()=>{tArmy(6);for(const u of E)if(!u.own&&u.dmg)u.dest=null;sel=[];tHome()}),
+L_(2,'Pick a group',()=>'Double-tap a unit to select all of its kind, then tap the ground to move just them.','Send fast or long range units where they shine while the rest hold home.',()=>sel.filter(u=>!u.own&&u.sp).length>1&&sel.some(u=>u.dest),()=>{tArmy(6);for(const u of E)if(!u.own&&u.dmg)u.dest=null;sel=[];tHome()}),
+L_(3,'Watchtower',()=>'Open Buildings, pick Watchtower, and place it on the side facing the enemy.','Towers hold the line while your army is away. Two that cover each other beat two far apart.',()=>tHave('spire')>tut.b,()=>{tut.b=tHave('spire');tHome()}),
+L_(3,'Hold the line',()=>'Beasts are coming. Defend your base!','Pull fights back under your towers. You add their damage to your army for free.',tDead,()=>{tArmy(5);tut.foes=tSpawn('a',9,4,260,-240,60);const h=hive(0);for(const u of tut.foes)u.home={x:h.x,y:h.y};tHome()}),
+L_(3,'Walls and special towers',()=>'Read on: Wall, Frost tower, Mortar and Flak tower are all under Buildings.','Walls funnel ground enemies, Frost slows them, Mortar hits packed groups from far away. Put walls in front and shooters behind.'),
+L_(3,'Anti-air',()=>'Enemy flyers incoming. Build a Flak tower near your base and shoot them down.','Flyers ignore walls. Flak does full damage only to flyers, so mix it with other towers.',tDead,()=>{tut.foes=tSpawn(flies({type:'w'})?'w':'a',1,3,300,-300,90);const h=hive(0);for(const u of tut.foes){u.dest={x:h.x+120,y:h.y-120};u.am=true;u.dmg*=.3}tHome()}),
+L_(4,'Build a forge',()=>broodWords('Open Buildings and build a Forge.'),'It unlocks Heavy, Bombard, flying and special units, plus upgrades.',()=>E.some(u=>!u.own&&u.type=='gate'&&!(u.bt>0)),()=>tHome()),
+L_(4,'Mix your units',()=>'Train a '+tn('s')+' from Units.','Tough units in front, long range behind. A mixed army beats a pile of one type.',()=>tMade('s')>tut.b,()=>{tut.b=tMade('s');if(!ready(0,'gate').length){const h=hive(0);add('gate',0,h.x+150,h.y+60)}}),
+L_(4,'Upgrades',()=>'Open Upgrade and research Weapons or Armor.','Upgrades improve every unit you own, including ones already on the field. They pay off most in big armies.',()=>!!(research[0]||tech[0].w||tech[0].a),()=>{if(!ready(0,'gate').length){const h=hive(0);add('gate',0,h.x+150,h.y+60)}}),
+L_(4,'Capture land',()=>'Move fighters beside the highlighted site and hold it until it turns yours.','Sites give unique units, resources, healing or vision. Whoever holds more of the map usually wins.',()=>tut.site&&tut.site.own===0,()=>{tut.site=tLand();if(tut.site){tArmy(6);cam.x=tut.site.x;cam.y=tut.site.y;clamp();}else tut.site={own:0}}),
+L_(4,'Leaders and heroes',()=>broodWords('Build a Sanctum, then look under Heroes.'),'Your leader needs a Sanctum and fights best with the army around it. Heroes cost moonlight and are limited to one of each.',()=>E.some(u=>!u.own&&u.type=='throne'),()=>tHome()),
+L_(5,'Unit cam',()=>'Select one fighter, then tap Unit cam.','Take direct control when one skilled player can swing a fight.',()=>!!pov,()=>{tArmy(5);tHome()}),
+L_(5,'Move and shoot',()=>'Left stick moves, right stick looks. Tap the right stick to fire.','Keep moving sideways and fire from the edge of your range.',()=>{if(!pov)return false;if(tut.u!==pov){tut.u=pov;tut.px=pov.x;tut.py=pov.y}return Math.hypot(pov.x-tut.px,pov.y-tut.py)>60},()=>{tut.u=null;tArmy(5)}),
+L_(5,'Power abilities',()=>'In unit cam, tap the first round power button at the bottom.','Each unit has 3 powers that unlock as you level. Save the strong ones for groups.',()=>!!(pov&&pov.pcd&&pov.pcd.some(t=>t>clock))),
+L_(5,'Body cam',()=>'Tap Body cam to see through your unit, then tap Exit cam.','First person helps you aim. Overhead is better for command, so do not stay in too long while your base is exposed.',()=>!pov&&tut.sawBody),
+L_(6,'XP and strikes',()=>'Read on.','Kills earn XP. From level 2, the Strikes button calls in faction attacks on any spot. Aim at tight groups or towers.'),
+L_(6,'Drop ships and hazards',()=>'Read on.','In most battles, machine drop ships arrive every 5 minutes. Shoot the ship down. Stay out of red warning circles, and remember storms slow ground units.'),
+L_(6,'Timing your attack',()=>'You are ready. Open the Strategy guide below for build orders and counters.','Defend the first wave, expand, upgrade, then hit with everything while the enemy is rebuilding.')];
+const GUIDE=()=>[['Opening build',['Train 3 to 4 '+tn('h')+'s first','Add a '+tn('p')+' for moonlight','Watchtower facing the enemy',broodWords('Forge, then your first upgrade'),'Expand with an Outpost and capture a nearby site']],
+['First attack arrives',['Easy: about 8 minutes','Normal: about 5 minutes','Hard: under 4 minutes, so build the tower early']],
+['Counters',['Flyers: Flak towers','Swarms: '+tn('f')+' splash and Mortar','Tough targets: '+tn('x')+' from long range, behind a front line','Rushing enemies: Walls and Frost towers']],
+['Your faction',[FAC==1?'Each '+tn('t')+' order hatches two, weaker but great for surrounding':FAC==2?'Use gene drops and nerve storm to start fights on your terms':'Sturdy troopers: hold ground and let artillery work']],
+['Money',['Spend it. A large bank means a smaller army','Sell buildings you no longer need for half back','Cancel while building for a full refund']],
+['Survival',['A boss comes every 10th wave','Pick perks that match what is killing you','Rebuild towers in the rest between waves']]];
+const tcss=document.createElement('style');tcss.textContent='#tut .th{display:block;font-weight:bold;color:#ffc24a;font-size:12px}#tut .tw{display:block;color:#b9ada0;font-size:12px;margin-top:4px}#tut button{display:inline-block;width:auto;margin:6px 3px 0;vertical-align:middle}#tutMenu{position:fixed;z-index:60;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:12px}#tutMenu[hidden]{display:none}#tutMenu>div{width:100%;max-width:420px;max-height:100%;overflow:auto;background:#0d090a;border:1px solid #7a2228;border-radius:12px;padding:12px;color:#e6dccb;font:13px system-ui}#tutMenu button{display:block;width:100%;margin:6px 0;min-height:40px}#tutMenu h4{margin:12px 0 4px;color:#ffc24a}#tutMenu ul{margin:0;padding-left:18px}';
+document.head&&document.head.appendChild(tcss);
+const tmenu=document.createElement('div');tmenu.id='tutMenu';tmenu.hidden=true;document.body.appendChild(tmenu);
+function tutShut(){tmenu.hidden=true;paused=false}
+function tutPanel(guide){paused=true;tmenu.hidden=false;tmenu.innerHTML='';const box=document.createElement('div');tmenu.appendChild(box);
+ const btn=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=ev=>{ev.stopPropagation();fn()};box.appendChild(b)},text=(tag,s,host)=>{const d=document.createElement(tag);d.textContent=s;(host||box).appendChild(d);return d};
+ if(guide){text('h4','Strategy guide');for(const [h,list] of GUIDE()){text('h4',h);const ul=text('ul','');for(const s of list)text('li',s,ul)}btn('Back to chapters',()=>tutPanel(false));btn('Close',tutShut)}
+ else{text('h4','Tutorial chapters');CHAPTERS.forEach((n,c)=>btn((c+1)+'. '+n,()=>{tutShut();tutGo(LESSONS.findIndex(l=>l.c==c))}));btn('Strategy guide',()=>tutPanel(true));btn('Close',tutShut)}}
+function lesson(){const l=LESSONS[tut.i];money=Math.max(money,2500);aether=Math.max(aether,300);tut.foes=null;tut.sawBody=false;tut.x=cam.x;tut.y=cam.y;if(l.set)l.set();tut.x=cam.x;tut.y=cam.y;
+ const box=$('tutText');box.textContent='';const line=(c,s)=>{const d=document.createElement('span');d.className=c;d.textContent=s;box.appendChild(d)};
+ line('th',CHAPTERS[l.c]+' · '+(tut.i+1)+' of '+LESSONS.length+' · '+l.t);line('',l.s());line('tw',l.w);$('tutSkip').textContent=tut.i==LESSONS.length-1?'Finish':l.ok?'Skip step':'Next'}
+function tutGo(i){if(!tut)return;tut.i=i;lesson()}
+function tutNext(){if(!tut)return;if(tut.i+1>=LESSONS.length){tut=null;reset();if(window.SF_MENU)SF_MENU.show('title');return}tut.i++;lesson();sfx('pickup',.7,.1)}
 $('tutSkip').onclick=tutNext;
+/* lessons run at triple build speed so nobody sits and waits */
+function tutTick(dt){if(!tut)return;if(pov&&body1)tut.sawBody=true;for(const e of E){if(e.own)continue;if(e.bt>0)e.bt=Math.max(.01,e.bt-dt*2);if(e.q&&e.q.length)e.qt-=dt*2}const l=LESSONS[tut.i];if(l.ok&&l.ok())tutNext()}
 /* ---------- save and resume ---------- */
 const SAVE='sf_save';let saveT=8,store={get(){try{return localStorage.getItem(SAVE)}catch(e){return null}},set(v){try{localStorage.setItem(SAVE,v)}catch(e){}},del(){try{localStorage.removeItem(SAVE)}catch(e){}}};
 function pack(){const ids=new Map();const list=E.filter(e=>e.type!='S');list.forEach((e,i)=>ids.set(e,i));
@@ -3232,9 +3278,9 @@ if(typeof addEventListener=='function')addEventListener('pagehide',save);
  powers(dt);holdWalls();watch(dt);if((uiT-=dt)<=0){uiT=.5;paintSquads()}
  if((saveT-=dt)<=0){saveT=8;save()}
  if(mode=='surv'){money+=5*pk().veins*dt;if(sv.cleared&&sv.wave&&sv.wave%5==0&&pk().done!=sv.wave){pk().done=sv.wave;offerPerk()}}
- if(tut&&LESSONS[tut.i][1]())tutNext()}}
-{const old=reset;reset=function(){old();acid=[];squads=[[],[],[]];hpSeen=new Map();alertShow=0;tut=null;sv.perks={tower:0,arms:0,veins:0};$('alert').hidden=$('perk').hidden=$('tut').hidden=$('squads').hidden=true;contLabel()}}
-{const old=begin;begin=function(l){old(l);if(mode=='tut'){money=2500;say('Tutorial: follow the steps. No enemy army will attack.');tab='units';menu();document.body.classList.remove('nomenu');$('hide').textContent='Tools';tut={i:0,x:cam.x,y:cam.y};$('tut').hidden=false;lesson()}paintSquads()}}
+ tutTick(dt)}}
+{const old=reset;reset=function(){old();acid=[];squads=[[],[],[]];hpSeen=new Map();alertShow=0;tut=null;if(typeof tmenu!='undefined')tmenu.hidden=true;sv.perks={tower:0,arms:0,veins:0};$('alert').hidden=$('perk').hidden=$('tut').hidden=$('squads').hidden=true;contLabel()}}
+{const old=begin;begin=function(l){old(l);if(mode=='tut'){money=2500;say('Tutorial: follow the steps. No enemy army will attack.');tab='units';menu();document.body.classList.remove('nomenu');$('hide').textContent='Tools';tut={i:0,x:cam.x,y:cam.y};$('tut').hidden=false;lesson();tutPanel(false)}paintSquads()}}
 /* ---------- ultra graphics: bloom and ambient occlusion, sharper shadows, stronger reflections ---------- */
 let ultra=false,ultraSet=0;
 const phone=()=>typeof matchMedia=='function'&&!!(matchMedia('(pointer:coarse)')||{}).matches;
@@ -4435,8 +4481,7 @@ const fade=el('div','sfFade');function blink(){if(!fade.animate||inDemo())return
    if(!blocked(nx,ny,e.r||8)){e.x=nx;e.y=ny}e.path=route(e,p);e.key=cell(p);e.pt=clock+1.2;e.ck=e.key;e.ct=clock+1.2;e.cv=false}e.sT=clock;e.sX=e.x;e.sY=e.y}
  return done}}
 /* 7. coaching */
-LESSONS.splice(LESSONS.length-1,0,['Destroying enemies earns XP. Each level unlocks a faction strike: the buttons sit at the top left.',()=>false]);
-addBtn($('tut'),'End tutorial',()=>{tut=null;reset();if(window.SF_MENU)SF_MENU.show('title')},'tutQuit');
+addBtn($('tut'),'Chapters',()=>tutPanel(false),'tutChap');addBtn($('tut'),'End tutorial',()=>{tut=null;tutShut();reset();if(window.SF_MENU)SF_MENU.show('title')},'tutQuit');
 const tips=load_('sf_tips',{});let tipT=0;
 const TIPS=[['gather',()=>clock>25&&!E.some(u=>u.own===0&&u.q&&u.q.length)&&money>150,'Tip: train more Gatherers early. More bloodstone means a bigger army.'],
  ['hurt',()=>hits.length>0&&clock>40,'Tip: red rings on the minimap show where you are under attack. Tap to jump there.'],
@@ -5829,4 +5874,147 @@ function buildBatches(){const units=new Set(meshes.values());for(const c of corp
   if(n&&now-from>=1000){const fps=Math.round(n*1000/(now-from)),i=R.info&&R.info.render||{};
    if(!worst||fps<worst.fps){worst={fps};el.textContent=`Slowest: ${fps} fps · game ${Math.round(stepT/n)}ms · draw ${Math.round(drawT/n)}ms · ${E.length} units · ${i.calls} draws · ${(i.triangles/1000|0)}k tris · ${HD?'HD':'fast'}`;el.style.display='block'}
    from=now;n=0;stepT=0;drawT=0}}}
+
+/* ---------- unit powers: three per unit type, themed per faction, used from unit cam and body cam, and by enemy units ---------- */
+const PW_KIND={ /* what each power does, shown when it unlocks or is used */
+ blast:'blast around you',shell:'blast where you aim',line:'burns everything in a straight line',volley:'rains hits on the target area',chain:'jumps between enemies',snipe:'one very heavy shot',
+ dash:'charge forward through enemies',leap:'jump to the target and slam down',heal:'heals you and nearby allies',guard:'take far less damage',rage:'hit harder and faster',haste:'move faster',
+ zone:'leaves a damaging field that slows',stun:'stuns enemies',pull:'drags enemies together',push:'throws enemies back',drain:'damages enemies and heals you'};
+/* each row: [Warhost name, Brood name, Graft name, kind, settings]. m = damage in seconds of the unit's normal fire, r = radius, d = seconds */
+const PW={
+t:[['Frag charge','Acid pop','Bile charge','shell',{m:3,r:45}],['Double time','Scurry','Overclock legs','haste',{d:6,r:70}],['Hold the line','Swarm instinct','Adrenal graft','rage',{d:6,r:90}]],
+s:[['Suppressing fire','Spine barrage','Rivet storm','volley',{m:4,r:60,n:8}],['Brace plate','Chitin lock','Scar armour','guard',{d:6,r:0}],['Breach shell','Gut burst','Piston slam','shell',{m:6,r:75}]],
+m:[['Smoke round','Spore cloud','Toxin canister','zone',{m:3,r:70,d:5}],['Concussion shell','Stun sac','Shock charge','stun',{m:1.5,r:70,d:2,at:1}],['Fire mission','Egg barrage','Meat mortar','volley',{m:8,r:95,n:10}]],
+w:[['Strafing run','Dive slash','Rotor rush','dash',{m:3,len:190}],['Screech flare','Shriek','Sonic whine','stun',{m:1,r:80,d:1.6,at:1}],['Bomb string','Bile drop','Cluster dump','line',{m:5,len:220,w:36}]],
+x:[['Marked shot','Barbed spine','Nerve spike','snipe',{m:6}],['Fall back','Burrow hop','Reflex jolt','dash',{m:0,len:-130}],['Piercing round','Bone lance','Rail needle','line',{m:7,len:330,w:20}]],
+f:[['Flame wall','Bile pool','Plasma slick','zone',{m:4,r:65,d:5}],['Pressure blast','Belch wave','Vent burst','push',{m:2,r:90,far:70}],['Inferno jet','Acid torrent','Plasma flood','line',{m:7,len:180,w:55}]],
+j:[['Jet leap','Pounce','Piston vault','leap',{m:4,r:60,len:230}],['Thruster kick','Tail lash','Spring kick','push',{m:2,r:60,far:80}],['Death from above','Ambush fall','Skyhammer','leap',{m:8,r:95,len:300}]],
+r:[['Lunge','Stalk rush','Saw charge','dash',{m:3,len:140}],['Blood oath','Feeding frenzy','Blood pump','rage',{d:7,r:0}],['Reaper spin','Rending whirl','Saw cyclone','drain',{m:5,r:65,h:.6}]],
+i:[['Bulwark stance','Shell up','Lockplates','guard',{d:7,r:80}],['Ground pound','Quake stomp','Hydraulic slam','stun',{m:2,r:85,d:2}],['Siege salvo','Carapace volley','Core salvo','volley',{m:8,r:80,n:8}]],
+v:[['Arc lash','Jolt tendril','Synapse arc','chain',{m:3,n:5}],['Static field','Nerve fog','Signal jam','zone',{m:2,r:85,d:5}],['Tempest','Brain storm','Overload','chain',{m:6,n:9}]],
+z:[['Sentinel wall','Hive ward','Aegis field','guard',{d:7,r:110}],['Gravity snare','Web haul','Magnet coil','pull',{m:2,r:120}],['Judgment beam','Brood lance','Purge beam','line',{m:8,len:260,w:40}]],
+q:[['Mending light','Brood balm','Field surgery','heal',{h:.35,r:120}],['Foresight','Mind sting','Numbing mist','stun',{m:1,r:90,d:2.4,at:1}],['Miracle','Rebirth pulse','Full rebuild','heal',{h:.8,r:170}]],
+k:[['Bell toll','Bellow','War horn','stun',{m:1,r:130,d:2}],['Reliquary ward','Stone hide','Alloy shell','guard',{d:8,r:130}],['Holy bombardment','Colossal quake','Meltdown','volley',{m:9,r:130,n:14}]],
+l:[['Broadside','Spine rain','Drone rain','volley',{m:5,r:90,n:10}],['Repair bay','Nursing sac','Vat mist','heal',{h:.3,r:140}],['Orbital lance','Leviathan maw','Reactor beam','line',{m:10,len:300,w:60}]],
+n:[['Verdict','Devour','Maul','drain',{m:4,r:80,h:.8}],['Charge of judgment','Elder rush','Chimera charge','dash',{m:4,len:210}],['Final sentence','Maw of ages','Apex roar','blast',{m:9,r:140}]],
+c:[['Rally cry','Sovereign call','Prime directive','rage',{d:8,r:160}],['Heroic leap','Royal pounce','Graft vault','leap',{m:6,r:85,len:260}],['Warlord’s wrath','Brood cataclysm','Total assimilation','drain',{m:9,r:150,h:.5}]]};
+const PW_CD=[8,15,26];
+const PWX={zones:[],queue:[],live:[],ai:3};
+const pwLevel=()=>window.SF_XP?SF_XP.state.lvl:1;
+const pwOpen=i=>pwLevel()>=i+1;
+const pwName=(e,i)=>PW[e.type][i][Math.max(0,facOf(e.own))];
+const pwTint=e=>['#7fc4ff','#a8ff4a','#35ffd8'][Math.max(0,facOf(e.own))];
+/* effects: a fixed pool made once, so casting costs no new shaders, lights or memory */
+const PWFX={ring:[],disc:[],beam:[],i:{ring:0,disc:0,beam:0}};
+if(THREE.RingGeometry&&THREE.CylinderGeometry){const mk=(kind,geo,count)=>{for(let n=0;n<count;n++){const q=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));q.visible=false;S.add(q);PWFX[kind].push({q,t:0,life:0})}};
+ mk('ring',new THREE.RingGeometry(.86,1,40),20);mk('disc',new THREE.CircleGeometry(1,32),10);mk('beam',new THREE.CylinderGeometry(1,1,1,8,1,true),14)}
+function pwFx(kind,color,life){const L=PWFX[kind];if(!L.length)return null;const f=L[PWFX.i[kind]++%L.length];f.t=0;f.life=life;f.grow=0;f.peak=kind=='disc'?.28:.85;f.q.visible=true;if(f.q.material.color&&f.q.material.color.set)f.q.material.color.set(color);return f}
+function pwRing(x,y,r,color,life=.45){const f=pwFx('ring',color,life);if(f){f.q.position.set(x,4,y);f.q.rotation.set(-Math.PI/2,0,0);f.r=r;f.grow=1}}
+function pwDisc(x,y,r,color,life){const f=pwFx('disc',color,life);if(f){f.q.position.set(x,3,y);f.q.rotation.set(-Math.PI/2,0,0);f.q.scale.set(r,r,1)}}
+function pwBeam(a,ah,b,bh,w,color,life=.28){const f=pwFx('beam',color,life);if(!f||!f.q.quaternion||!f.q.quaternion.setFromUnitVectors)return;const d=new V(b.x-a.x,bh-ah,b.y-a.y),len=d.length()||1;
+ f.q.position.set((a.x+b.x)/2,(ah+bh)/2,(a.y+b.y)/2);f.q.quaternion.setFromUnitVectors(new V(0,1,0),d.multiplyScalar(1/len));f.w=w;f.len=len;f.q.scale.set(w,len,w)}
+function pwFxStep(dt){for(const k of['ring','disc','beam'])for(const f of PWFX[k]){if(!f.q.visible)continue;f.t+=dt;const p=f.t/f.life;if(p>=1){f.q.visible=false;continue}
+ f.q.material.opacity=f.peak*(k=='disc'?Math.min(1,(1-p)*4):1-p);if(f.grow){const s=f.r*(.25+.75*Math.min(1,p*1.6));f.q.scale.set(s,s,1)}if(k=='beam'&&f.w)f.q.scale.set(f.w*(1-p*.7),f.len,f.w*(1-p*.7))}}
+/* what gets hit and helped */
+const pwFoes=(e,x,y,r)=>E.filter(u=>u!==e&&u.hp>0&&u.type!='S'&&foeOf(u.own,e.own)&&Math.hypot(u.x-x,u.y-y)<r+u.r);
+const pwMates=(e,r)=>E.filter(u=>u.hp>0&&u.sp&&u.own!=9&&!foeOf(u.own,e.own)&&(u===e||Math.hypot(u.x-e.x,u.y-e.y)<r+u.r));
+const pwHit=(e,u,n)=>hurt(u,u.sp?n:n*.5,e);
+const pwOk=(x,y)=>x>10&&y>10&&x<W-10&&y<H-10;
+function pwMove(e,u,nx,ny){if(pwOk(nx,ny)&&(flies(u)||!blocked(nx,ny,u.r*.6))){u.x=nx;u.y=ny;return true}return false}
+/* runs power i for unit e, aimed at point at; k scales strength (enemy units are weaker than yours) */
+function pwCast(e,i,at,k){const [, , ,kind,o]=PW[e.type][i],col=pwTint(e),dmg=(e.dmg/(e.cd||1))*(o.m||0)*k,ang=Math.atan2(at.y-e.y,at.x-e.x),fx=Math.cos(ang),fy=Math.sin(ang),h=alt(e)+14,show=!e.own||visAt(e),boom=(x,y,r)=>{booms.push({x,y,t:0,r:Math.min(70,r*.6)});if(show){pwRing(x,y,r,col);burst(x,8,y,14,col,70)}};
+ if(kind=='blast'||kind=='shell'){const p=kind=='blast'?e:at;for(const u of pwFoes(e,p.x,p.y,o.r))pwHit(e,u,dmg);if(kind=='shell'&&show)pwBeam(e,h,p,10,1.6,col,.18);boom(p.x,p.y,o.r)}
+ else if(kind=='line'){const end={x:e.x+fx*o.len,y:e.y+fy*o.len};for(const u of E){if(u===e||u.hp<=0||u.type=='S'||!foeOf(u.own,e.own))continue;const t=(u.x-e.x)*fx+(u.y-e.y)*fy,s=Math.abs((u.x-e.x)*fy-(u.y-e.y)*fx);if(t>0&&t<o.len+u.r&&s<o.w/2+u.r)pwHit(e,u,dmg)}
+   if(show){pwBeam(e,h,end,h*.6,o.w*.16,col,.4);pwBeam(e,h,end,h*.6,o.w*.05,'#ffffff',.3);for(let n=1;n<=4;n++)burst(e.x+fx*o.len*n/4,6,e.y+fy*o.len*n/4,6,col,50)}}
+ else if(kind=='volley'){if(show){pwRing(at.x,at.y,o.r,col,.6);pwDisc(at.x,at.y,o.r,col,o.n*.14+.2)}for(let n=0;n<o.n;n++){const a=n*2.4,d=n?Math.sqrt(n/o.n)*o.r*.8:0;PWX.queue.push({t:clock+.15+n*.14,e,x:at.x+Math.cos(a)*d,y:at.y+Math.sin(a)*d,r:o.r*.45,dmg:dmg/3.2,col})}}
+ else if(kind=='chain'){let from=e;const done=new Set();for(let n=0;n<o.n;n++){const c=n?from:at,next=pwFoes(e,c.x,c.y,n?130:120).filter(u=>!done.has(u)).sort((a,b)=>Math.hypot(a.x-c.x,a.y-c.y)-Math.hypot(b.x-c.x,b.y-c.y))[0];if(!next)break;done.add(next);pwHit(e,next,dmg*(1-n*.06));if(show){pwBeam(from,alt(from)+14,next,alt(next)+12,2.2,col,.3);burst(next.x,alt(next)+10,next.y,6,col,40)}from=next}
+   if(!done.size&&show)pwBeam(e,h,at,10,2,col,.25)}
+ else if(kind=='snipe'){const tg=pwFoes(e,at.x,at.y,55).sort((a,b)=>Math.hypot(a.x-at.x,a.y-at.y)-Math.hypot(b.x-at.x,b.y-at.y))[0],p=tg||at;if(tg){pwHit(e,tg,dmg);tg.slow=clock+2}if(show){pwBeam(e,h,p,tg?alt(tg)+12:12,3.2,col,.35);boom(p.x,p.y,24)}}
+ else if(kind=='dash'){const dir=o.len<0?-1:1,hit=new Set(),start={x:e.x,y:e.y};for(let n=0;n<14;n++){if(!pwMove(e,e,e.x+fx*dir*Math.abs(o.len)/14,e.y+fy*dir*Math.abs(o.len)/14))break;if(dmg)for(const u of pwFoes(e,e.x,e.y,e.r+18))if(!hit.has(u)){hit.add(u);pwHit(e,u,dmg)}if(show&&n%2==0)burst(e.x,6,e.y,4,col,35)}
+   if(dir<0)e.haste=clock+2;if(show){pwBeam(start,8,e,8,e.r*.55,col,.3);pwRing(e.x,e.y,e.r*2.5,col)}}
+ else if(kind=='leap'){const d=Math.hypot(at.x-e.x,at.y-e.y),far=Math.min(d,o.len),start={x:e.x,y:e.y};for(let s=far;s>10;s-=18){const x=e.x+fx*s,y=e.y+fy*s;if(pwOk(x,y)&&(flies(e)||!blocked(x,y,e.r*.6))){e.x=x;e.y=y;break}}
+   for(const u of pwFoes(e,e.x,e.y,o.r))pwHit(e,u,dmg);if(show){pwBeam(start,10,{x:(start.x+e.x)/2,y:(start.y+e.y)/2},90,2,col,.3);pwBeam({x:(start.x+e.x)/2,y:(start.y+e.y)/2},90,e,10,2,col,.3)}boom(e.x,e.y,o.r)}
+ else if(kind=='heal'){for(const u of pwMates(e,o.r)){u.hp=Math.min(u.max,u.hp+u.max*o.h*(u===e?1:.8)*k);if(show)burst(u.x,alt(u)+16,u.y,5,'#7dff8a',25)}if(show){pwRing(e.x,e.y,o.r,'#7dff8a',.7);pwDisc(e.x,e.y,o.r,'#2f9a48',.6)}}
+ else if(kind=='guard'){for(const u of pwMates(e,o.r)){u.pGuard=clock+o.d;if(show)pwRing(u.x,u.y,u.r*2,'#ffd36a',.8)}if(show)pwRing(e.x,e.y,Math.max(o.r,e.r*3),'#ffd36a',.6)}
+ else if(kind=='rage'){for(const u of pwMates(e,o.r)){u.pRage=clock+o.d;if(show)burst(u.x,alt(u)+18,u.y,6,'#ff4a3a',30)}if(show)pwRing(e.x,e.y,Math.max(o.r,e.r*3),'#ff4a3a',.6)}
+ else if(kind=='haste'){for(const u of pwMates(e,o.r))u.haste=clock+o.d;if(show)pwRing(e.x,e.y,o.r,'#ffe36a',.6)}
+ else if(kind=='zone'){PWX.zones.push({e,x:at.x,y:at.y,r:o.r,until:clock+o.d,next:clock,dmg:dmg/o.d,col});if(show){pwDisc(at.x,at.y,o.r,col,o.d);pwRing(at.x,at.y,o.r,col,.6)}}
+ else if(kind=='stun'){const p=o.at?at:e,sec=o.d*(e.own?.6:1);for(const u of pwFoes(e,p.x,p.y,o.r)){pwHit(e,u,dmg);if(u.sp){u.pStun=clock+(u.r>24?sec*.5:sec);if(show)burst(u.x,alt(u)+22,u.y,4,'#ffffff',18)}}if(show)pwRing(p.x,p.y,o.r,'#ffffff',.5);boom(p.x,p.y,o.r*.7)}
+ else if(kind=='pull'){const p={x:at.x,y:at.y};for(const u of pwFoes(e,p.x,p.y,o.r)){pwHit(e,u,dmg);if(u.sp&&u.r<30){const dx=p.x-u.x,dy=p.y-u.y;for(let n=0;n<6;n++)pwMove(e,u,u.x+dx*.12,u.y+dy*.12)}if(show)pwBeam(u,alt(u)+10,p,10,1,col,.3)}boom(p.x,p.y,o.r*.6)}
+ else if(kind=='push'){for(const u of pwFoes(e,e.x,e.y,o.r)){pwHit(e,u,dmg);if(u.sp&&u.r<30){const d=Math.hypot(u.x-e.x,u.y-e.y)||1;for(let n=0;n<5;n++)pwMove(e,u,u.x+(u.x-e.x)/d*o.far/5,u.y+(u.y-e.y)/d*o.far/5)}}boom(e.x,e.y,o.r)}
+ else if(kind=='drain'){let got=0;for(const u of pwFoes(e,e.x,e.y,o.r)){const b=u.hp;pwHit(e,u,dmg);got+=Math.max(0,b-u.hp);if(show)pwBeam(u,alt(u)+12,e,h,1.4,'#ff3a55',.35)}e.hp=Math.min(e.max,e.hp+got*o.h);boom(e.x,e.y,o.r)}
+ e.flash=.2;if(show)sfx(kind=='heal'||kind=='guard'||kind=='rage'||kind=='haste'?'die':'boom',hear(e.x,e.y)*.55,.12)}
+/* a power's ready time; a saved game can carry old times, so anything absurdly far off is cleared */
+function pwWait(e,i){const t=e.pcd&&e.pcd[i];if(!t)return 0;const w=t-clock;return w>PW_CD[i]*3?0:Math.max(0,w)}
+function pwUse(e,i,at,k,cdK){(e.pcd||(e.pcd=[0,0,0]))[i]=clock+PW_CD[i]*cdK;pwCast(e,i,at,k)}
+function pwAim(e){if(aimed&&aimed.hp>0)return{x:aimed.x,y:aimed.y};const d=Math.min(230,Math.max(e.rng||0,100));return{x:Math.max(10,Math.min(W-10,e.x+Math.cos(yaw)*d)),y:Math.max(10,Math.min(H-10,e.y+Math.sin(yaw)*d))}}
+function pwPlayer(i){const e=pov;if(!e||!PW[e.type]||!running||paused||over||e.hp<=0)return;const n=pwName(e,i);
+ if(!pwOpen(i))return say(n+' unlocks at level '+(i+1)+': '+PW_KIND[PW[e.type][i][3]]);
+ if(e.pStun>clock)return say('Stunned');const w=pwWait(e,i);if(w>0)return say(n+' ready in '+Math.ceil(w)+'s');
+ e.a=yaw;pwUse(e,i,pwAim(e),1,1);say(n+': '+PW_KIND[PW[e.type][i][3]])}
+/* enemy units: a shared pace keeps a big army from casting all at once */
+function pwStrength(){const d=mode=='camp'&&window.SF_CAMP?SF_CAMP.info().diff:level;return{easy:[.4,3.2],Easy:[.4,3.2],normal:[.55,2.2],Medium:[.55,2.2],hard:[.7,1.5],Hard:[.7,1.5],Brutal:[.85,1]}[d]||[.55,2.2]}
+function pwEnemy(){const [k,pace]=pwStrength();PWX.ai=clock+pace;const ready=[];
+ for(const e of E){if(e.own==9||!(e.hp>0)||!e.sp||!e.dmg||!PW[e.type]||!foeOf(0,e.own)||e.pStun>clock||e.bt>0)continue;const tg=e.lock;if(tg&&tg.hp>0&&tg.type!='bug'&&dist(e,tg)<Math.max(e.rng,60)+140)ready.push(e)}
+ for(let tries=0;tries<6&&ready.length;tries++){const e=ready.splice(Math.random()*ready.length|0,1)[0],tg=e.lock,d=dist(e,tg);
+  if(!e.pcd)e.pcd=[clock+Math.random()*4,clock+6+Math.random()*6,clock+12+Math.random()*10];
+  const can=[2,1,0].filter(i=>{if(!pwOpen(i)||pwWait(e,i)>0)return false;const [, , ,kind,o]=PW[e.type][i];
+    if(kind=='heal')return pwMates(e,o.r).some(u=>u.hp<u.max*.6);if(kind=='guard')return e.hp<e.max*.75;if(kind=='rage'||kind=='haste')return d<Math.max(e.rng,60)+60;
+    if(kind=='blast'||kind=='push'||kind=='drain'||kind=='stun'&&!o.at)return d<o.r;if(kind=='line')return d<o.len*.9;if(kind=='dash')return o.len<0?d<90:d<o.len&&d>e.rng*.6;if(kind=='leap')return d<o.len&&d>50;return d<Math.max(e.rng,60)+60});
+  if(can.length){pwUse(e,can[0],{x:tg.x,y:tg.y},k,2);return}}}
+{const old=hurt;hurt=function(u,n,by){if(u&&u.pGuard>clock)n*=.35;if(by&&by.pRage>clock)n*=1.5;return old(u,n,by)}}
+{const old=step;step=function(dt){const held=[];for(const e of E)if(e.pStun>clock){held.push(e,e.x,e.y);e.wait=Math.max(e.wait||0,.12)}
+ const c0=clock;old(dt);const d=clock-c0;if(!(d>0))return; /* frozen */
+ for(let i=0;i<held.length;i+=3){held[i].x=held[i+1];held[i].y=held[i+2]}
+ for(const e of E)if(e.pRage>clock&&e.wait>0)e.wait-=d*.4;
+ if(PWX.queue.length){const due=PWX.queue.filter(q=>q.t<=clock);if(due.length){PWX.queue=PWX.queue.filter(q=>q.t>clock);for(const q of due){for(const u of pwFoes(q.e,q.x,q.y,q.r))pwHit(q.e,u,q.dmg);booms.push({x:q.x,y:q.y,t:.15,r:26});if(!q.e.own||visAt(q)){burst(q.x,6,q.y,10,q.col,60);pwBeam({x:q.x-18,y:q.y},150,q,4,1.4,q.col,.16);pwRing(q.x,q.y,q.r,q.col,.3)}}}}
+ if(PWX.zones.length){PWX.zones=PWX.zones.filter(z=>z.until>clock);for(const z of PWX.zones)if(clock>=z.next){z.next=clock+.5;for(const u of pwFoes(z.e,z.x,z.y,z.r)){pwHit(z.e,u,z.dmg*.5);u.slow=clock+.8}if(!z.e.own||visAt(z))burst(z.x+(Math.random()-.5)*z.r,4,z.y+(Math.random()-.5)*z.r,6,z.col,30)}}
+ if(running&&!over&&mode!='tut'&&clock>=PWX.ai)pwEnemy()}}
+{const old=reset;reset=function(){PWX.zones=[];PWX.queue=[];PWX.ai=3;for(const k of['ring','disc','beam'])for(const f of PWFX[k])f.q.visible=false;old()}}
+/* the three power buttons: bottom middle, each with its own drawn emblem */
+const PW_ART=(()=>{const f=d=>`<path d="${d}" fill="currentColor" stroke="none"/>`,l=(d,w=4)=>`<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}"/>`,o=(x,y,r,w=4)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="currentColor" stroke-width="${w}"/>`,d=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor"/>`;
+return{ /* 64 x 64 */
+ blast:f('M32 8L37 23L50 14L42 28L57 32L42 36L50 50L37 41L32 56L27 41L14 50L22 36L7 32L22 28L14 14L27 23Z'),
+ shell:o(39,42,14,3)+l('M39 22V32M39 52V60M19 42H29M49 42H59',3)+f('M8 8L22 14L34 34L28 38L12 22Z')+d(39,42,4),
+ line:f('M8 46L14 40L52 10L58 8L56 14L24 52L18 56Z')+l('M10 30L24 20M36 58L50 46',3),
+ volley:f('M16 8L22 26L16 34L10 26ZM34 16L40 36L34 44L28 36ZM50 6L56 24L50 32L44 24Z')+l('M8 52H26M30 58H50M40 50H58',3),
+ chain:f('M36 4L14 34H28L22 52L44 24H31Z')+l('M44 30L56 40L46 46L56 58',3)+d(56,58,4)+d(56,40,3),
+ snipe:o(32,32,18,3)+o(32,32,7,3)+l('M32 4V22M32 42V60M4 32H22M42 32H60',3)+d(32,32,3),
+ dash:f('M26 12L52 32L26 52L32 36H20V28H32Z')+l('M4 20H20M2 32H14M6 44H20',4),
+ leap:l('M8 46C14 8 40 6 46 34',4)+f('M36 30L47 46L56 27Z')+l('M30 56H60M36 50L30 44M56 50L62 44',3),
+ heal:f('M26 10H38V26H54V38H38V54H26V38H10V26H26Z')+d(52,12,3)+d(12,52,3)+d(54,50,2),
+ guard:l('M32 6L54 14V32C54 46 44 54 32 60C20 54 10 46 10 32V14Z',4)+f('M32 16L44 21V32C44 40 39 46 32 50Z'),
+ rage:f('M32 4C34 18 48 22 48 38C48 50 40 58 32 58C22 58 16 50 16 40C16 32 20 28 24 24C24 32 28 34 30 34C24 22 28 12 32 4Z')+`<path d="M32 36C38 42 40 52 32 54C25 52 27 44 32 36Z" fill="#120a0c"/>`,
+ haste:l('M10 14L28 32L10 50M30 14L48 32L30 50',7)+l('M52 20H62M54 32H62M52 44H62',3),
+ zone:`<ellipse cx="32" cy="46" rx="26" ry="11" fill="none" stroke="currentColor" stroke-width="4"/>`+f('M32 10C40 22 44 28 44 34A12 12 0 0 1 20 34C20 28 24 22 32 10Z')+d(16,46,3)+d(48,46,3),
+ stun:f('M32 10L36 24L50 24L39 33L43 47L32 39L21 47L25 33L14 24L28 24Z')+l('M10 50C20 60 44 60 54 50M8 14C14 6 22 4 28 6M36 6C44 4 52 8 56 14',3),
+ pull:o(32,32,8,4)+f('M32 22L26 10H38ZM32 42L38 54H26ZM22 32L10 38V26ZM42 32L54 26V38Z')+l('M14 14L22 22M50 14L42 22M14 50L22 42M50 50L42 42',3),
+ push:d(32,32,7)+f('M32 4L40 18H24ZM32 60L24 46H40ZM4 32L18 24V40ZM60 32L46 40V24Z')+o(32,32,14,3),
+ drain:f('M32 30C38 40 42 45 42 50A10 10 0 0 1 22 50C22 45 26 40 32 30Z')+l('M8 10C10 24 18 26 26 30M56 10C54 24 46 26 38 30M32 4V22',4)+d(8,10,4)+d(56,10,4)+d(32,5,4)}})();
+/* the third power of each unit gets a sunburst behind its emblem, the second a second ring */
+function pwIcon(e,i){const kind=PW[e.type][i][3];let back='';
+ if(i==1)back='<circle cx="32" cy="32" r="30" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="6 5" opacity=".6"/>';
+ if(i==2){let d='';for(let n=0;n<16;n++){const a=n*Math.PI/8;d+=`M${(32+Math.cos(a)*25).toFixed(1)} ${(32+Math.sin(a)*25).toFixed(1)}L${(32+Math.cos(a)*32).toFixed(1)} ${(32+Math.sin(a)*32).toFixed(1)}`}back=`<path d="${d}" stroke="currentColor" stroke-width="3" opacity=".75"/>`}
+ return `<svg viewBox="-2 -2 68 68" width="100%" height="100%" stroke-linecap="round" stroke-linejoin="round">${back}<g transform="translate(32 32) scale(.78) translate(-32 -32)">${PW_ART[kind]}</g></svg>`}
+{const hud=$('hud'),st_=document.createElement('style');st_.textContent=`#hud>#powers{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;gap:10px;align-items:flex-start;pointer-events:none}
+@media (orientation:portrait){#hud>#powers{bottom:calc(env(safe-area-inset-bottom,0px) + 134px);gap:18px}}
+#powers button{pointer-events:auto;touch-action:none;display:flex;flex-direction:column;align-items:center;gap:3px;width:76px;padding:0;background:none;border:0;color:var(--c);-webkit-tap-highlight-color:transparent}
+#powers span{position:relative;display:block;width:64px;height:64px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 35%,#3a2a2e,#0d090a 72%);border:2px solid var(--c);box-shadow:0 0 11px var(--c),inset 0 0 10px #000;pointer-events:none}
+#powers span em{position:absolute;inset:3px;display:block;filter:drop-shadow(0 0 3px var(--c))}
+#powers span i{position:absolute;inset:0;border-radius:50%}
+#powers span b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 17px system-ui;color:#fff;text-shadow:0 0 4px #000,0 0 4px #000}
+#powers small{display:block;max-width:84px;min-height:23px;font:600 10px system-ui;line-height:1.15;text-align:center;color:#f4ead8;text-shadow:0 0 3px #000,0 1px 2px #000;pointer-events:none}
+#powers button:active span{transform:scale(.92)}
+#powers button.off span{box-shadow:none;border-color:#6a6058}#powers button.off em{opacity:.35;filter:grayscale(1)}#powers button.off small{opacity:.7}`;
+ if(hud&&document.head&&document.head.appendChild)document.head.appendChild(st_);
+ const bar=document.createElement('div');bar.id='powers';const btns=[0,1,2].map(i=>{const b=document.createElement('button'),face=document.createElement('span'),art=document.createElement('em'),sweep=document.createElement('i'),num=document.createElement('b'),name=document.createElement('small');b.id='pw'+i;if(b.appendChild){face.appendChild(art);face.appendChild(sweep);face.appendChild(num);b.appendChild(face);b.appendChild(name);bar.appendChild(b)}b.onpointerdown=ev=>{if(ev&&ev.preventDefault)ev.preventDefault();pwPlayer(i)};return{b,art,sweep,num,name,key:'',icon:''}});
+ if(hud&&hud.appendChild)hud.appendChild(bar);
+ let last=0;const od=draw;draw=function(){od();const now=performance.now(),dt=Math.min(.05,(now-last)/1000||0);last=now;if(!paused)pwFxStep(dt);
+  const e=pov,on=!!(e&&PW[e.type]);if(bar.style)bar.style.display=on?'flex':'none';if(!on)return;
+  btns.forEach((p,i)=>{const open=pwOpen(i),w=pwWait(e,i),name=pwName(e,i),num=!open?'LV '+(i+1):w>0?String(Math.ceil(w)):'',pc=open&&w>0?Math.round(w/PW_CD[i]*50)*2:0,key=name+num+pc+e.type+facOf(e.own);
+   if(key===p.key)return;p.key=key;p.name.textContent=name;p.num.textContent=num;if(p.sweep.style)p.sweep.style.background=pc?`conic-gradient(#000000c4 ${pc}%,transparent 0)`:!open?'#000000a0':'none';
+   const icon=e.type+i;if(icon!==p.icon){p.icon=icon;p.art.innerHTML=pwIcon(e,i)}if(p.b.style&&p.b.style.setProperty)p.b.style.setProperty('--c',pwTint(e));p.b.className=!open||w>0?'off':''})}}
+/* say what has just opened up when the level rises */
+{let was=1;const os=step;step=function(dt){os(dt);const l=pwLevel();if(l>was&&l<=3&&running){const e=pov;say(e&&PW[e.type]?pwName(e,l-1)+' unlocked':'Unit power '+l+' unlocked: see it in unit cam')}was=l}}
+window.SF_POWERS={PW,cast:pwCast,use:pwPlayer,enemy:pwEnemy,x:PWX};
 </script></body></html>
