@@ -744,11 +744,193 @@ if(t=='spire'){M(b,'cyl',hull,0,24,0,r*.8,48,r*.8);M(b,'cyl',dark,0,5,0,r*1.3,10
 if(isB&&!'ts'.includes(t))for(let i=0;i<7;i++){const a=i*.9,u=Math.cos(a)*r*.8,v=Math.sin(a)*r*.8,y=e.sp?r*.8:8;rod(b,new V(u,y,v),new V(u*1.5,y+r*.9,v*1.5),2.2,bone);M(b,'ball',acid,u*1.1,y,v*1.1,2.2)}
 g.body=b;S.add(g);return g}
 const puff=paint(128,128,g=>{g.fillStyle='#000';g.fillRect(0,0,128,128);for(let i=0;i<22;i++){const a=40+Math.random()*48,b=40+Math.random()*48,q=g.createRadialGradient(a,b,0,a,b,34);if(q){q.addColorStop(0,'rgba(255,255,255,.3)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q}g.fillRect(0,0,128,128)}});
+/* ---------- detailed scenery: wrecks, drums, crates and ruin stonework, built from coloured triangles ---------- */
+const ART=(()=>{let seed=4711;const rn=()=>(seed=seed*16807%2147483647)/2147483647;
+const C={olive:0x58643e,olive2:0x444e32,rust:0x84502c,rust2:0x5e3822,steel:0x777b80,dark:0x2a2826,soot:0x151312,track:0x3a3632,brass:0xb08a44,amber:0xc8942c,
+ wood:0x7a5a34,wood2:0x5c4226,stone:0x66605e,stone2:0x504a4c,stone3:0x7a726c,trim:0x857c70,moss:0x46702f,jstone:0x767a66,jstone2:0x5c6252,glow:0x6affc0,panel:0x56647a,panel2:0x3a4556,cyan:0x62e0ff,red:0x8a2a22,hole:0x0a0808};
+let P=[],K=[];
+const tri=(a,b,c,col,k=1)=>{const s=k*(.9+rn()*.2),r=(col>>16&255)/255*s,g=(col>>8&255)/255*s,u=(col&255)/255*s;P.push(...a,...b,...c);K.push(r,g,u,r,g,u,r,g,u)};
+const quad=(a,b,c,d,col,k)=>{tri(a,b,c,col,k);tri(a,c,d,col,k)};
+/* turn (x, then z, then y) and move a local point */
+const place=(o,rot)=>{const [rx,ry,rz]=rot||[0,0,0],cx=Math.cos(rx),sx=Math.sin(rx),cy=Math.cos(ry),sy=Math.sin(ry),cz=Math.cos(rz),sz=Math.sin(rz);
+ return(x,y,z)=>{let t=y*cx-z*sx;z=y*sx+z*cx;y=t;t=x*cz-y*sz;y=x*sz+y*cz;x=t;t=x*cy+z*sy;z=-x*sy+z*cy;x=t;return[x+o[0],y+o[1],z+o[2]]}};
+/* box with its edges shaved, so light catches them */
+const box=(o,w,h,d,col,rot,bev)=>{const T=place(o,rot),H=[w/2,h/2,d/2],v=bev===undefined?Math.min(w,h,d)*.14:bev;
+ if(!v){const p=(i,j,k)=>T(i*H[0],j*H[1],k*H[2]);quad(p(-1,1,-1),p(-1,1,1),p(1,1,1),p(1,1,-1),col,1.12);quad(p(-1,-1,1),p(1,-1,1),p(1,1,1),p(-1,1,1),col);quad(p(1,-1,-1),p(-1,-1,-1),p(-1,1,-1),p(1,1,-1),col,.75);quad(p(1,-1,1),p(1,-1,-1),p(1,1,-1),p(1,1,1),col,.88);quad(p(-1,-1,-1),p(-1,-1,1),p(-1,1,1),p(-1,1,-1),col,.82);return}
+ /* the three points of a corner: one on each face that meets there */
+ const q=(s,axis)=>T(...[0,1,2].map(i=>s[i]*(H[i]-(i==axis?0:v))));
+ for(let a=0;a<3;a++){const b=(a+1)%3,c=(a+2)%3;for(const s of[-1,1]){const S_=(u,w_)=>{const t=[0,0,0];t[a]=s;t[b]=u;t[c]=w_;return q(t,a)};quad(S_(-1,-1),S_(1,-1),S_(1,1),S_(-1,1),col,a==1?(s>0?1.14:.6):s>0?.96:.8)}}
+ for(let a=0;a<3;a++){const b=(a+1)%3,c=(a+2)%3;for(const u of[-1,1])for(const w_ of[-1,1]){const t=e=>{const s=[0,0,0];s[a]=e;s[b]=u;s[c]=w_;return s};quad(q(t(-1),b),q(t(1),b),q(t(1),c),q(t(-1),c),col,1.25)}}
+ for(const i of[-1,1])for(const j of[-1,1])for(const k of[-1,1])tri(q([i,j,k],0),q([i,j,k],1),q([i,j,k],2),col,1.25)};
+/* a turned shape along y: rings of [radius, height, colour] */
+const lathe=(o,rings,n,rot,cap,capCol)=>{const T=place(o,rot),at=(r,y,i)=>T(Math.cos(i/n*6.2832)*r,y,Math.sin(i/n*6.2832)*r);
+ for(let j=0;j+1<rings.length;j++){const [r0,y0,c]=rings[j],[r1,y1]=rings[j+1];for(let i=0;i<n;i++)quad(at(r0,y0,i),at(r1,y1,i),at(r1,y1,i+1),at(r0,y0,i+1),c,.82+.3*Math.max(0,Math.cos(i/n*6.2832-.9)))}
+ if(cap!==false){const f=rings[0],l=rings[rings.length-1];for(let i=0;i<n;i++){tri(T(0,f[1],0),at(f[0],f[1],i),at(f[0],f[1],i+1),f[2],.6);tri(T(0,l[1],0),at(l[0],l[1],i+1),at(l[0],l[1],i),capCol||l[2],1.12)}}};
+const beam=(a,b,r,col,n=6,r1=r)=>{const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=Math.hypot(...d)||1,y=d.map(v=>v/L),h=Math.abs(y[1])<.9?[0,1,0]:[1,0,0];
+ let x=[y[1]*h[2]-y[2]*h[1],y[2]*h[0]-y[0]*h[2],y[0]*h[1]-y[1]*h[0]];const l=Math.hypot(...x);x=x.map(v=>v/l);const z=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];
+ const at=(e,rr,i)=>{const t=i/n*6.2832,c=Math.cos(t)*rr,s=Math.sin(t)*rr;return[e[0]+x[0]*c+z[0]*s,e[1]+x[1]*c+z[1]*s,e[2]+x[2]*c+z[2]*s]};
+ for(let i=0;i<n;i++){quad(at(a,r,i),at(b,r1,i),at(b,r1,i+1),at(a,r,i+1),col,.8+.35*Math.max(0,Math.cos(i/n*6.2832)));tri(a,at(a,r,i),at(a,r,i+1),col,.55);tri(b,at(b,r1,i+1),at(b,r1,i),col,.55)}};
+const rock=(o,r,col,sq=.7)=>{const t=1.618,V_=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(p=>{const k=r*(.45+rn()*.3);return[o[0]+p[0]*k,o[1]+p[1]*k*sq,o[2]+p[2]*k]});
+ for(const f of[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]])tri(V_[f[0]],V_[f[1]],V_[f[2]],col,.85+rn()*.3)};
+const done=()=>{const out={pos:P,col:K};P=[];K=[];return out};
+
+/* smooth 0..1 noise: same point gives same value, so dented plates don't crack apart */
+const nz=(x,y,z,f)=>{const s=Math.sin(x*f*1.7+y*f*.9+seed%7)+Math.sin(y*f*2.3-z*f*1.1+1.3)+Math.sin(z*f*1.9+x*f*.6+4.1);return s/6+.5};
+/* crumple and burn everything built since `from`: split big plates, push them in, and patch the paint with rust and char */
+const burn=(from,amp)=>{const p=P.splice(from),k=K.splice(from);
+ const put=(a,b,c,col,d)=>{const L=[[a,b,c],[b,c,a],[c,a,b]].map(t=>[Math.hypot(t[0][0]-t[1][0],t[0][1]-t[1][1],t[0][2]-t[1][2]),t]).sort((u,w)=>w[0]-u[0])[0];
+  if(L[0]>5&&d<5){const [u,w,o]=L[1],m=[(u[0]+w[0])/2,(u[1]+w[1])/2,(u[2]+w[2])/2];put(u,m,o,col,d+1);put(m,w,o,col,d+1);return}
+  const dent=v=>{const n=(nz(v[0],v[1],v[2],.33)-.5)*amp;return[v[0]+n*.6,v[1]+n,v[2]-n*.8]};
+  const q=nz((a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3,.075);
+  /* one smooth fade from dulled paint to rust to char, so it reads as fire damage and not camouflage */
+  const ease=(a,b)=>{const t=Math.max(0,Math.min(1,(q-a)/(b-a)));return t*t*(3-2*t)},ru=ease(.36,.62),ch=ease(.56,.8);
+  P.push(...dent(a),...dent(b),...dent(c));K.push(...col.map((v,i)=>{const sh=[16,8,0][i%3],paint=v*.66,rust=(C.rust2>>sh&255)/255,soot=(C.soot>>sh&255)/255,m=paint+(rust-paint)*ru;return m+(soot-m)*ch}))};
+ for(let i=0;i<p.length;i+=9)put(p.slice(i,i+3),p.slice(i+3,i+6),p.slice(i+6,i+9),k.slice(i,i+9),0)};
+/* ragged peeled-back armour: a row of bent spikes along a torn edge */
+const torn=(a,b,out,n,col)=>{for(let i=0;i<n;i++){const at=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],l=at(i/n),r=at((i+1)/n),m=at((i+.2+rn()*.6)/n),k=.4+rn();
+ const tip=[m[0]+out[0]*k+(rn()-.5)*2,m[1]+out[1]*k+(rn()-.5)*2,m[2]+out[2]*k+(rn()-.5)*2];tri(l,r,tip,col,1.1);tri(r,l,tip,C.soot)}};
+/* a blast hole with its petals of bent metal; n = which way the plate faces */
+const hole=(o,r,rot)=>{const T=place(o,rot);lathe(o,[[r,0,C.soot],[r*.65,.6,C.hole]],9,rot);for(let i=0;i<8;i++){const a=i*.785+rn()*.5,c=Math.cos(a),s=Math.sin(a),c2=Math.cos(a+.6),s2=Math.sin(a+.6),h=1+rn()*3;
+ const u=T(c*r*.8,.4,s*r*.8),w=T(c2*r*.8,.4,s2*r*.8),tip=T(c*r*1.35,h,s*r*1.35);tri(u,w,tip,C.rust2,1.15);tri(w,u,tip,C.soot)}};
+/* scorched ground */
+function scorch(){const ring=[];for(let i=0;i<18;i++){const a=i/18*6.2832,r=(i%2?28:33)+rn()*5;ring.push([Math.cos(a)*r,.12,Math.sin(a)*r*.82])}
+ for(let i=0;i<18;i++)tri([0,.14,0],ring[(i+1)%18],ring[i],C.soot,1.5)}
+function tank(v){seed=900+v*77;const body=C.olive,dk=C.olive2,flat=[Math.PI/2,0,0];
+ scorch();
+ /* hull broken in two: the front still sits level, the engine deck is wrenched off and slumped */
+ let from=P.length;
+ box([7,9,0],27,9,20,body,[0,0,.03],1.6);box([8,14.5,0],23,4,23,dk,[0,0,.03],1);box([23,10.5,0],10,3,19,body,[.12,0,-.8],.7);
+ box([-16,7.6,1.5],13,8,19,body,[.14,.2,.22],1.4);box([-17,12.6,2],14,3,21,dk,[.2,.24,.3],.8);box([-25,6,3],4,7,17,dk,[0,.3,.7],.6);
+ burn(from,1.7);
+ /* the split: torn edges, engine block and ripped pipes */
+ torn([-6.5,16,-11],[-6.5,16,11],[-4.5,3.5,0],9,body);torn([-10,13,-9],[-9,12,11],[4,4.5,0],8,dk);torn([-6.5,6,-10],[-6.5,16,-10],[-3,0,-2.5],4,body);torn([-6.5,6,10],[-6.5,16,10],[-3,0,2.5],4,body);
+ box([-8,8,0],5,7,14,C.hole,null,0);for(let i=0;i<4;i++)lathe([-8.5,11,-5+i*3.4],[[1.7,-1,C.dark],[1.7,2.4,C.steel],[.9,3.4,C.rust2]],8,[0,0,.4+rn()*.5]);
+ for(let i=0;i<9;i++){const z=-8+i*2;beam([-9,7+rn()*6,z],[-7+(rn()-.5)*7,13+rn()*7,z+(rn()-.5)*7],.55,[C.soot,C.rust2,C.brass][i%3],5,.3)}
+ for(const s of[-1,1]){beam([-21,11,s*7],[-27-rn()*4,s>0?5:17,s*(8+rn()*4)],2,C.rust2,8);box([28,7.5,s*7],1.6,3,3.6,C.dark,[rn(),0,-.6],.4)}
+ /* running gear: wheels missing, bare hubs, one road wheel flung clear */
+ const wheel=(o,r,rot)=>{const T=place(o,rot);lathe(o,[[r*.82,-2,C.soot],[r,-1.2,C.track],[r,1.2,C.track],[r*.82,2,C.soot]],12,rot);lathe(T(0,2.1,0),[[r*.55,-.5,C.rust2],[r*.3,.8,C.soot]],8,rot);
+  for(let i=0;i<5;i++){const a=i*1.256;box(T(Math.cos(a)*r*.42,2.5,Math.sin(a)*r*.42),.8,.8,.8,C.dark,rot,0)}};
+ const link=(x,y,z,a,yaw)=>{box([x,y,z],3,1.2,6,C.track,[0,yaw||0,a],0);box([x,y,z],1,1.9,6.6,C.soot,[0,yaw||0,a],0)};
+ for(const s of[-1,1]){const z=s*14.2,up=s>0?flat:[-Math.PI/2,0,0];
+  for(const [x,y,r,gone] of[[-17,5.6,5,s>0],[-8,4.4,4,s<0],[1,4.6,4,false],[10,4.2,4,s>0],[18.5,6.4,4.8,false]]){if(gone)beam([x,y+1,s*9],[x+1,y-.5,z+s],1.1,C.steel,6,.6);else wheel([x,y,z],r,up)}
+  if(s<0){for(let x=-1;x<=17;x+=3.6){link(x,.8,z,0);if(x>2)link(x,11.4-Math.abs(x-9)*-.12-(x<8?(8-x)*.8:0),z,x<8?.5:0)}
+   for(let i=0;i<=5;i++){const b=-1.5708+i*.628;link(18.5+Math.cos(b)*5.7,6.4+Math.sin(b)*5.7,z,b+1.5708)}
+   for(let i=0;i<7;i++)link(-4-i*3,Math.max(.8,4-i*1.3),z-i*i*.12,i<3?.45:0,i*.07)}
+  else for(let i=0;i<16;i++)link(-20+i*3.2,.8+(i%5==2?.9:0),z+5+Math.sin(i*.55)*4,(rn()-.5)*.3,Math.cos(i*.55)*.5);
+  from=P.length;box([9,14,z],19,1,7.4,dk,[s*.22,0,s*.08],.3);box([-15,s>0?3:11,z+(s>0?9:0)],15,1,7.4,dk,[s>0?.15:-.6,s*.35,s>0?0:.35],.3);burn(from,2)}
+ wheel([-25,2.1,24],5,[0,0,.08]);
+ /* turret: knocked askew with its roof burst open, or thrown and lying upside down */
+ const turret=(o,rot)=>{const T=place(o,rot);let f=P.length;lathe(o,[[10.5,-1,C.dark],[11.5,.5,body],[10,5,body],[7,8,dk]],9,rot,true,dk);box(T(11,3,0),5,6,9,dk,rot,1);burn(f,1.4);
+  const m=T(13,3,0),k=T(23,3.6,.6),e=T(31,-3.5,4);beam(m,k,2.2,C.dark,9,2);beam(k,e,1.9,C.soot,9);beam(T(22,3.5,.4),T(25,2.2,1.4),2.8,C.rust2,9);
+  for(let i=0;i<6;i++){const a=i*1.05;beam(e,T(34+rn()*2,-4+Math.cos(a)*3.5,4.6+Math.sin(a)*3.5),.75,C.soot,4,.15)}   /* split muzzle */
+  hole(T(-2,8.2,-1),4.6,rot);hole(T(2,4,10.6),2.7,[rot[0]+Math.PI/2,rot[1],rot[2]]);
+  for(let i=0;i<3;i++)box(T(-10-rn()*2,1+rn()*3,-5+i*5),2.4,3.6,3.6,C.rust2,[rn(),rn(),rn()],.5);beam(T(-7,6,6),T(-9,11,8),.35,C.soot,4);beam(T(-9,11,8),T(-16,9,11),.35,C.soot,4,.2)};
+ if(v==0)turret([4,16.5,-1],[.24,.55,-.13]);
+ else{turret([-6,9,28],[2.75,-1,.2]);lathe([5,16.3,0],[[9.5,0,C.rust2],[8,1.6,C.soot]],14,null,true,C.hole);
+  for(let i=0;i<11;i++){const a=i*.57;beam([5+Math.cos(a)*7.8,17,Math.sin(a)*7.8],[5+Math.cos(a)*(10+rn()*4),19+rn()*6,Math.sin(a)*(10+rn()*4)],.9,i%2?C.soot:C.rust2,4,.15)}}
+ /* the hatch lid, blown off */
+ lathe([20,1.4,-25],[[4.6,-.6,C.rust2],[4.2,.6,C.olive2]],10,[.18,0,.1]);
+ hole([12,9,10.6],3.6,flat);hole([3,10,-10.7],2.8,[-Math.PI/2,0,0]);hole([14,16.7,-5],2.6,null);
+ /* wreckage thrown around it, with a few embers still glowing */
+ for(let i=0;i<30;i++){const a=rn()*6.283,d=20+rn()*27,x=Math.cos(a)*d,z=Math.sin(a)*d*.85,c=[body,C.rust,C.dark,C.soot,C.rust2][i%5];
+  if(i%3==0){const w=4+rn()*6,y=.6+rn()*1.5;box([x,y,z],w,.8,2+rn()*5,c,[(rn()-.5)*.8,rn()*6.3,(rn()-.5)*.8],.2)}
+  else if(i%3==1)beam([x,.8,z],[x+(rn()-.5)*9,.8+rn()*3,z+(rn()-.5)*9],.7,c,5,.4);else rock([x,.8,z],1.4+rn()*1.8,c,.6)}
+ for(let i=0;i<12;i++)box([-9+(rn()-.5)*9,(i<5?12:.6),(rn()-.5)*(i<5?14:34)],.9,.7,.9,i%2?0xff7a1e:0xffb43c,[rn(),rn(),0],0);
+ return done()}
+
+/* --- wheeled carrier wreck --- */
+function wreck(v){if(v<2)return tank(v);seed=900+v*77;const body=C.rust,dk=C.rust2;
+ scorch();let from=P.length;
+ box([0,9.5,0],40,9,20,body,[0,0,.03],1.6);box([2,15,0],32,4,23,dk,[0,0,.03],1);
+ box([21,11.5,0],9,3,19,body,[0,0,-.55],.7);box([-23,7,2],6,7,18,dk,[.2,.3,.7],.8);burn(from,1.7);torn([-19,14,-9],[-19,14,9],[-4,4,0],8,body);torn([-19,5,-10],[-19,14,-10],[-3,0,-2],4,dk);
+ for(let i=0;i<5;i++)box([-15+i*2.6,17.4,0],1.2,1,16,C.soot,null,0);
+ for(const s of[-1,1]){beam([-19,13,s*7],[-27,15+s,s*8],2,C.rust2,8);beam([-27,15+s,s*8],[-28.6,15+s,s*8],2.4,C.soot,8);
+  box([22.6,9,s*7],1.6,3,3.6,C.brass,null,.4);for(let i=0;i<6;i++)box([-16+i*6.4,14.3,s*11.8],.9,.9,.9,C.steel,null,.2)}
+ for(const s of[-1,1]){const z=s*14.2;for(const x of[-15,0,15]){const flat=rn()<.5;if((s>0&&x==0)||(s<0&&x<0)){beam([x,8,s*9],[x+1,6,z+s],1.1,C.steel,6,.6);continue}lathe([x,flat?5.6:7,z],[[5.6,-3,C.soot],[7,-2,C.track],[7,2,C.track],[5.6,3,C.soot]],14,[Math.PI/2,0,0]);
+     lathe([x,flat?5.6:7,z+s*3.2],[[3.6,-.7,C.steel],[2.6,.9,C.rust]],8,[s*Math.PI/2,0,0]);for(let i=0;i<10;i++){const a=i*.628;box([x+Math.cos(a)*6.8,(flat?5.6:7)+Math.sin(a)*6.8,z],1.8,1.8,5,C.soot,[0,0,a],0)}}
+  from=P.length;box([0,s>0?15.4:11,z+(s<0?-3:0)],s>0?30:40,1.4,7,dk,[s*(s>0?.25:.55),0,.06],.4);burn(from,2)}
+ from=P.length;
+ box([3,21,0],20,9,18,body,[.12,0,-.1],1.8);box([13.5,21,0],2,4,12,C.hole,[0,0,-.5],0);
+ const T=place([-4,25,0],[.1,-.5,-.12]),rot=[.1,-.5,-.12];lathe([-4,25,0],[[10.5,-1,C.dark],[11.5,.5,body],[10,5,body],[7,8,dk]],9,rot,true,dk);
+ box(T(11,3,0),5,6,9,dk,rot,1);burn(from,1.5);hole(T(-2,8.2,-1),4.6,rot);hole(T(2,4,10.6),2.7,[rot[0]+Math.PI/2,rot[1],rot[2]]);const m=T(13,3,0),n=T(23,3.6,.6),e=T(31,-5,4);beam(m,n,2.2,C.dark,9,1.9);beam(n,e,1.9,C.soot,9);beam(T(22,3.5,.4),T(25,2,1.4),2.8,C.rust2,9);for(let i=0;i<6;i++){const a=i*1.05;beam(e,T(34+rn()*2,-6+Math.cos(a)*3.5,4.6+Math.sin(a)*3.5),.75,C.soot,4,.15)}
+ torn([-6,28,-9],[9,29,-9],[0,5,-3],7,body);
+ for(const [x,y,z,r] of[[7,10,10.1,3.2],[-10,11,-10.1,2.6]]){lathe([x,y,z],[[r,0,C.soot],[r*.6,.5,C.hole]],7,[Math.sign(z)*Math.PI/2,0,0]);for(let i=0;i<6;i++){const a=i*1.05+rn();beam([x+Math.cos(a)*r*.7,y+Math.sin(a)*r*.7,z],[x+Math.cos(a)*r*1.5,y+Math.sin(a)*r*1.5,z+Math.sign(z)*(.6+rn()*1.6)],.7,C.rust2,3,.05)}}
+ for(let i=0;i<16;i++){const a=rn()*6.283,d=26+rn()*22,x=Math.cos(a)*d,z=Math.sin(a)*d*.85,c=[body,C.rust,C.dark,C.steel][i%4];
+  if(i%3==0)box([x,1,z],5+rn()*6,.9,3+rn()*5,c,[(rn()-.5)*.6,rn()*6.3,(rn()-.5)*.6],.2);else if(i%3==1)beam([x,.9,z],[x+(rn()-.5)*9,1+rn()*2,z+(rn()-.5)*9],.8,c,5);else lathe([x,1,z],[[1.6,-.6,c],[1.6,.6,c]],8,[rn()*.5,0,rn()*.5])}
+ return done()}
+
+/* --- drums and crates: 0 drum, 1 spilled drum, 2 ammunition crate, 3 stacked crates --- */
+function prop(v){seed=300+v*53;
+ const drum=(o,col,rot,r=5.6,h=13)=>{const y=f=>-h/2+h*f,rings=[[r*.92,y(0),C.dark],[r*1.08,y(.04),C.dark],[r,y(.09),col],[r,y(.29),C.steel],[r*1.1,y(.33),C.steel],[r,y(.37),col],[r*.99,y(.5),C.amber],[r*.99,y(.6),col],[r,y(.64),C.steel],[r*1.1,y(.68),C.steel],[r,y(.72),col],[r,y(.92),C.dark],[r*1.08,y(.97),C.dark],[r*.9,y(1),C.dark]];
+  lathe(o,rings,14,rot,true,C.rust2);const T=place(o,rot);lathe(T(r*.45,h/2+.5,0),[[1.3,-.6,C.brass],[1.1,.6,C.brass]],8,rot);lathe(T(-r*.4,h/2+.3,r*.3),[[.8,-.4,C.steel],[.8,.4,C.steel]],6,rot);
+  for(let i=0;i<4;i++){const a=rn()*6.283;box(T(Math.cos(a)*r,-h*.3+rn()*h*.6,Math.sin(a)*r),.5,1.5+rn()*2.5,2+rn()*2,C.rust,[rot?rot[0]:0,-a,rot?rot[2]:0],0)}};
+ const crate=(o,s,col,yaw,h=s*.8)=>{const rot=[0,yaw,0],T=place(o,rot);box(o,s,h,s*.85,col,rot,.5);
+  for(const i of[-1,1])for(const k of[-1,1])box(T(i*s*.47,0,k*s*.4),s*.13,h*1.06,s*.13,C.dark,rot,.3);
+  for(const j of[-1,1]){for(const k of[-1,1])box(T(0,j*h*.47,k*s*.43),s*.96,h*.12,s*.07,C.wood2,rot,0);for(const i of[-1,1])box(T(i*s*.5,j*h*.47,0),s*.07,h*.12,s*.82,C.wood2,rot,0)}
+  for(const k of[-1,1]){beam(T(-s*.4,-h*.38,k*s*.445),T(s*.4,h*.38,k*s*.445),s*.035,C.wood2,4);box(T(0,h*.05,k*s*.45),s*.3,h*.24,.4,C.amber,rot,0)}
+  for(let i=-1;i<=1;i++)box(T(i*s*.27,h*.52,0),s*.22,.5,s*.8,C.wood2,rot,.12);for(const i of[-1,1])box(T(i*s*.52,h*.1,0),.8,h*.16,s*.3,C.steel,rot,.2)};
+ if(v==0){drum([0,6.5,0],C.rust)}
+ else if(v==1){drum([0,6,0],C.olive,[Math.PI/2,0,.08]);lathe([1,.2,9],[[7.5,0,C.soot],[5,.3,0x2c2410]],11);for(let i=0;i<5;i++)lathe([(rn()-.5)*14,.3,9+rn()*9],[[1+rn()*1.6,0,C.soot],[.6,.2,0x2c2410]],7)}
+ else if(v==2){crate([0,5,0],13,C.wood,0,10);for(let i=0;i<3;i++){const x=9+i*2.2;beam([x,1.1,-5+i],[x+1.6,1.1,3+i],1,C.brass,8);beam([x+1.6,1.1,3+i],[x+2,1.1,5+i],1,C.rust2,8,.2)}}
+ else{crate([-2,5.4,0],13,C.olive,.1);crate([2,14,-.5],9,C.wood,-.5);drum([10,5,5],C.olive2,null,4,10)}
+ return done()}
+
+/* --- extra stonework laid over each ruin's footprint --- */
+function ruin(map,a,b,w,h,n){seed=1200+n*311+map*17;const cx=a+w/2,cz=b+h/2;
+ /* the four walls: start, run direction, outward normal, length */
+ const walls=(px,pz,ww,hh)=>[[[px,pz+hh],[1,0],[0,1],ww,0],[[px+ww,pz+hh],[0,-1],[1,0],hh,1],[[px+ww,pz],[-1,0],[0,-1],ww,2],[[px,pz],[0,1],[-1,0],hh,3]];
+ const on=(W_,u,y,out)=>[W_[0][0]+W_[1][0]*u+W_[2][0]*out,y,W_[0][1]+W_[1][1]*u+W_[2][1]*out],yaw=W_=>Math.atan2(W_[2][0],W_[2][1]);
+ const courses=(W_,y0,rows,rh,cols,gap)=>{for(let j=0;j<rows;j++)for(let u=j%2?0:-5;u<W_[3];){const len=8+rn()*7,l=Math.max(0,u),r=Math.min(W_[3],u+len);u+=len;if(r-l<3||rn()<gap)continue;
+   box(on(W_,(l+r)/2,y0+j*rh+rh/2,.5+rn()*1.1),r-l-.9,rh-.9,2.4,cols[rn()*cols.length|0],[0,yaw(W_),(rn()-.5)*.03],.55)}};
+ const rubble=(out,count,cols)=>{for(const W_ of walls(a,b,w,h))for(let i=0;i<count;i++){const u=rn()*W_[3],d=out+rn()*13,p=on(W_,u,0,d),r=1.6+rn()*3.4;
+   if(i%3==0)box([p[0],r*.55,p[2]],r*2.2,r*1.1,r*1.4,cols[i%cols.length],[(rn()-.5)*.7,rn()*6.3,(rn()-.5)*.7],.6);else rock([p[0],r*.4,p[2]],r*1.5,cols[i%cols.length])}};
+ const column=(x,z,col,len,yawA)=>{for(let i=0;i<len;i++){const p=[x+Math.cos(yawA)*i*7.4,3.6-(i>1?.6:0),z+Math.sin(yawA)*i*7.4];lathe(p,[[3.7,-3.4,col],[4,-2.6,C.stone3],[3.5,-1.8,col],[3.5,2.2,col],[4,3.2,C.stone2]],10,[0,-yawA,-Math.PI/2+(rn()-.5)*.12])}};
+ if(map==0){
+  for(const W_ of walls(a,b,w,h)){if(W_[4]!=0)courses(W_,8,4,8,[C.stone,C.stone2,C.stone3],.1);
+   /* stepped buttresses with spired caps */
+   for(let u=W_[3]*(W_[4]==0?.02:.3);u<W_[3];u+=W_[3]*(W_[4]==0?.96:.4)){box(on(W_,u,12,4),7,24,7,C.stone2,[0,yaw(W_),0],1);box(on(W_,u,28,2.6),6,10,5,C.stone,[0,yaw(W_),0],.8);box(on(W_,u,35,2),7,4,6,C.trim,[0,yaw(W_),0],1);lathe(on(W_,u,37,2),[[3,0,C.dark],[.2,11,C.stone2]],4)}
+   /* broken battlements and a moulding under them */
+   box(on(W_,W_[3]/2,39,1.6),W_[3]+2,2.4,3,C.trim,[0,yaw(W_),0],.7);
+   for(let u=4;u<W_[3]-3;u+=9){const k=rn();if(k<.22)continue;const hh=k<.45?4:9;box(on(W_,u,44+hh/2,.2),5.4,hh,5,k<.45?C.stone2:C.stone,[0,yaw(W_),(rn()-.5)*.08],.8);if(hh>5)lathe(on(W_,u,53,.2),[[2.6,0,C.stone2],[.2,5,C.dark]],4)}}
+  /* pointed arches over the front windows and iron bars across them */
+  const F=walls(a,b,w,h)[0],m=Math.floor(w/20);for(let i=0;i<m;i++){const u=4+i*(w-8)/m+(w-8)/m/2,z=b+h+1.6;for(const s of[-1,1]){beam([a+u+s*4.6,18,z],[a+u+s*4.6,32,z],.9,C.trim,5);beam([a+u+s*4.6,32,z],[a+u,38,z],.9,C.trim,5)}for(const s of[-1.6,1.6])beam([a+u+s,19,z-.6],[a+u+s,31,z-.6],.35,C.soot,4);box([a+u,18,z],11,1.6,2.6,C.trim,null,.4)}
+  rubble(4,9,[C.stone,C.stone2,C.stone3]);column(a-13,b+h*.25,C.stone,3,1.75);for(let i=0;i<2;i++){const x=i?a+w+10:a-9,z=b+h+9;lathe([x,0,z],[[5,0,C.stone2],[3.6,2,C.stone],[3.4,13+i*9,C.stone],[2,15+i*9,C.stone3]],9)}}
+ else if(map==2){
+  const tiers=[[a-5,b-5,w+10,h+10,0,2],[cx-w*.41,cz-h*.41,w*.82,h*.82,14,3],[cx-w*.29,cz-h*.29,w*.58,h*.58,31,2]];
+  for(const [px,pz,ww,hh,y0,rows] of tiers)for(const W_ of walls(px,pz,ww,hh)){courses(W_,y0,rows,(y0?(y0>20?13:17):13)/rows,[C.jstone,C.jstone2,C.stone3],.08);
+    box(on(W_,W_[3]/2,y0+(y0?(y0>20?14:17):14),1),W_[3]+3,1.8,4,C.jstone2,[0,yaw(W_),0],.6);
+    if(y0==14)for(let u=10;u<W_[3]-6;u+=16){box(on(W_,u,23,2),7,8,1.6,C.jstone2,[0,yaw(W_),0],.5);box(on(W_,u,23,3),3,3,1,C.glow,[0,yaw(W_),.785],0)}
+    for(const u of[.5,W_[3]-.5])box(on(W_,u,y0+7,.6),5,15,5,C.stone3,[0,yaw(W_),0],1)}
+  /* stair up the front face */
+  for(let i=0;i<13;i++){const y=i*3.3,z=b+h+14-i*(h*.0+1.0)-(i>3?h*.05:0)-(i>8?h*.1:0);box([cx,y+1.6,z],w*.24-i*.3,3.3,5,i%2?C.jstone:C.stone3,null,.6)}
+  for(const s of[-1,1]){const x=cx+s*(w*.12+4);box([x,7,b+h+13],6,14,9,C.jstone2,null,1.4);rock([x,17,b+h+13],7,C.jstone,.9);for(const e of[-1,1])box([x+e*1.8,18,b+h+17],1.3,1.3,1.3,C.glow,null,0)}
+  rubble(6,8,[C.jstone,C.jstone2,C.moss]);column(a+w+13,b+h*.7,C.jstone,3,-1.5);
+  for(const W_ of walls(a-5,b-5,w+10,h+10))for(let u=6;u<W_[3];u+=9+rn()*10){let p=on(W_,u,14,2);for(let i=0;i<3;i++){const q=[p[0]+(rn()-.5)*3+W_[2][0]*1.4,Math.max(1,p[1]-4-rn()*2),p[2]+(rn()-.5)*3+W_[2][1]*1.4];beam(p,q,.55,C.moss,4,.3);rock(q,2.2,0x3f8a3a,.4);p=q}}}
+ else{
+  for(const W_ of walls(a-5,b-5,w+10,h+10)){const y_=yaw(W_);for(let u=2;u+13<W_[3];u+=15){box(on(W_,u+6.5,5,.7),13,8,1.6,rn()<.5?C.panel:C.panel2,[0,y_,0],.5);
+     if(rn()<.4)for(let i=0;i<4;i++)box(on(W_,u+6.5,2.4+i*1.7,1.7),9,.7,.7,C.soot,[0,y_,0],0);else{box(on(W_,u+6.5,7,1.7),7,1.1,.6,C.cyan,[0,y_,0],0);for(const s of[-5,5])for(const y of[2,8])box(on(W_,u+6.5+s,y,1.7),.8,.8,.8,C.steel,[0,y_,0],0)}}
+    beam(on(W_,0,2.2,3.6),on(W_,W_[3],2.2,3.6),1.4,C.rust,7);for(let u=8;u<W_[3];u+=22){beam(on(W_,u,2.2,3.6),on(W_,u,10,1),1,C.steel,6);box(on(W_,u,2.2,3.6),3,3.6,3.6,C.panel2,[0,y_,0],.6)}
+    for(let u=4;u<W_[3];u+=13){if(rn()<.2)continue;beam(on(W_,u,10,-1),on(W_,u,18,-1),.6,C.steel,5);if(rn()<.75&&u+13<W_[3])beam(on(W_,u,18,-1),on(W_,u+13,18-(rn()<.2?6:0),-1),.55,C.amber,5)}
+    for(let i=0;i<6;i++)box(on(W_,6+i*4.4,10.4,-2.6),2.2,.5,4,i%2?C.amber:C.soot,[0,y_+.5,0],0)}
+  rubble(8,6,[C.panel,C.panel2,C.rust]);for(let i=0;i<4;i++){const x=i%2?a+w+12:a-12,z=b+h*(i<2?.25:.75);box([x,4,z],9,8,8,C.panel,[0,rn(),0],1.2);box([x,8.4,z],6,1,5,C.panel2,[0,rn(),0],.3);box([x,5,z+4.2],4,1.4,.5,C.cyan,null,0)}}
+ return done()}
+return{wreck,prop,ruin}})();
+/* hand a triangle list to the renderer; flat shading keeps the edges crisp */
+let artMat=null;
+function artGeo(d){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(d.pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(d.col,3));g.computeVertexNormals();return g}
+const artM=()=>artMat||(artMat=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.68,metalness:.25,side:THREE.DoubleSide}));
+/* copies of one model, grouped by map tile so only what is on screen is drawn */
+function artScatter(data,spots,cast){const g=artGeo(data),C_=800,tiles=new Map(),o=new THREE.Object3D();for(const p of spots){const k=(p[0]/C_|0)+','+(p[1]/C_|0);(tiles.get(k)||tiles.set(k,[]).get(k)).push(p)}
+ for(const [k,list] of tiles){const [i,j]=k.split(',').map(Number),gg=new THREE.BufferGeometry();for(const n of['position','normal','color'])gg.setAttribute(n,g.attributes[n]);gg.boundingSphere=new THREE.Sphere(new V((i+.5)*C_,20,(j+.5)*C_),C_*.8);
+  const q=new THREE.InstancedMesh(gg,artM(),list.length);list.forEach(([x,z,turn,k_],n)=>{o.position.set(x,0,z);o.rotation.set(0,turn,0);o.scale.setScalar(k_||1);o.updateMatrix();q.setMatrixAt(n,o.matrix)});q.castShadow=cast;q.receiveShadow=true;S.add(q)}}
+function artRuins(){const map=STATION?1:JUNGLE?2:0;RUINS.forEach(([a,b,w,h],n)=>{const q=new THREE.Mesh(artGeo(ART.ruin(map,a,b,w,h,n)),artM());q.castShadow=q.receiveShadow=true;S.add(q)})}
+artRuins();
 const smoke=[];{const rust=mat(0x4a3326,.6,.7),olive=mat(0x3c4232,.5,.65),spots=[];for(let i=0;spots.length<34&&i<2400;i++){const a=(i*733)%W,b=(i*i*19+i*211)%H;if(!taken(a,b,40)&&!spots.some(p=>Math.hypot(p[0]-a,p[1]-b)<230))spots.push([a,b])}
-spots.forEach(([a,b],n)=>{const g=new THREE.Group();g.position.set(a,0,b);g.rotation.y=n*2;S.add(g);for(const d of[-14,14])SOL.add(a+Math.cos(n*2)*d,b-Math.sin(n*2)*d,18,0);M(g,'box',olive,0,9,0,44,16,24).rotation.z=.18;M(g,'box',dark,8,22,0,20,12,18).rotation.x=.3;rod(g,new V(14,24,0),new V(46,34,8),3,dark);for(let i=0;i<4;i++){const w=M(g,'cyl',dark,-18+i*12,6,i%2?16:-16,8,6,8);w.rotation.x=1.4}
-for(let i=0;i<14;i++)M(g,'box',i%2?rust:olive,Math.cos(i*2.4)*(24+i*2),2,Math.sin(i*2.4)*(22+i),4+i%5*2,3,3+i%3*3).rotation.set(i,i*2,i*.3)
+const kinds=[[],[],[]],props=[[],[],[],[]];
+spots.forEach(([a,b],n)=>{for(const d of[-14,14])SOL.add(a+Math.cos(n*2)*d,b-Math.sin(n*2)*d,18,0);kinds[n%3].push([a,b,n*2,1]);
 if(n%3==0)for(let i=0;i<9;i++){const q=new THREE.Sprite(new THREE.SpriteMaterial({alphaMap:puff,color:i<2?0x4a3026:0x3c4240,transparent:true,depthWrite:false}));S.add(q);smoke.push({q,a,b,o:i/9})}});
-for(let n=0,i=0;n<220&&i<2400;i++){const a=(i*457)%W,b=(i*i*11+i*97)%H;if(taken(a,b,14))continue;n++;SOL.add(a,b,n%3?6:8,0);const q=M(S,n%3?'cyl':'box',n%2?rust:olive,a,n%4?7:5,b,n%3?6:13,13,n%3?6:11);if(!(n%4))q.rotation.z=Math.PI/2;q.rotation.y=n}}
+for(let n=0,i=0;n<220&&i<2400;i++){const a=(i*457)%W,b=(i*i*11+i*97)%H;if(taken(a,b,14))continue;n++;SOL.add(a,b,n%3?6:8,0);props[n%7<3?0:n%7<4?1:n%7<6?2:3].push([a,b,n*1.7,1])}
+kinds.forEach((l,v)=>{if(l.length)artScatter(ART.wreck(v),l,true)});props.forEach((l,v)=>{if(l.length)artScatter(ART.prop(v),l,true)})}
 const calm=typeof matchMedia=='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 let shake=0,prevT=0,corpses=[],parts=[],pi=0,ci=0;
 const sparks=new THREE.InstancedMesh(new THREE.OctahedronGeometry(.34),new THREE.MeshBasicMaterial({color:0xffffff}),320),od=new THREE.Object3D();sparks.frustumCulled=false;S.add(sparks);
@@ -2197,7 +2379,7 @@ const prior=gfxFrame;gfxFrame=function(dt){prior(dt);try{uGrit.value=HD?1:0;grit
 D.M={hp:120,r:9,sp:100,dmg:10,rng:90,cd:.7};D.N={hp:450,r:15,sp:70,dmg:26,rng:150,cd:1};D.P={hp:1600,r:26,sp:42,dmg:80,rng:200,cd:2.2};
 D.S={hp:1800,r:34};D.U={hp:5000,r:34,dmg:18,rng:160,cd:.7};HT.U=104;PRIZE.M=['gold',50];PRIZE.N=['gold',120];PRIZE.P=['gold',350];
 const EVERY=300,WARN=6,STAY=30,PACE=3.5,LOAD=['M','N','M','P','M','N'],CAP=36,bots=e=>e.own==9&&!e.wv&&'MNP'.includes(e.type);
-let wait=EVERY,ships=[],think=0;
+let wait=EVERY,ships=[],think=0;window.SF_SHIPS=()=>ships;
 function zone(){const hives=E.filter(e=>e.type=='hive'),mine=E.filter(e=>e.own!=9);let any=null;
  for(let i=0;i<160;i++){const x=150+Math.random()*(W-300),y=150+Math.random()*(H-300),p={x,y};
   if(Math.abs(y-H/2)<130||blocked(x,y,60)||hives.some(h=>dist(h,p)<600)||ships.some(s=>dist(s,p)<300))continue;
@@ -3866,7 +4048,7 @@ const addBtn=(host,label,fn,id)=>{if(!host)return;const b=document.createElement
 addBtn($('paused'),'Settings',settings,'setBtn2');
 /* 2 + 10. match report */
 const report=el('div','sfReport','sfp');report.hidden=true;
-const fresh=()=>({kills:0,lost:0,ore:0,aether:0,made:0,done:false});let MS=sv.ms=fresh(),seenU=new WeakSet(),overAt=0,hits=[],flashes=[];
+const fresh=()=>({kills:0,lost:0,ore:0,aether:0,made:0,done:false});let MS=sv.ms=fresh(),seenU=new WeakSet(),overAt=0,hits=[],flashes=[];window.SF_HITS=()=>hits;
 function finishMatch(){const win=over=='Victory',t=clock,unlocked=[];const give=k=>{if(!rec.ach[k]){rec.ach[k]=1;unlocked.push(ACH.find(a=>a[0]==k)[1])}};
  rec.games++;rec.kills+=MS.kills;if(win){rec.wins++;rec.facs[FAC]=1;if(mode!='surv'){if(!rec.fast[level]||t<rec.fast[level])rec.fast[level]=t;give('win');if(level=='hard')give('hard');if(t<720)give('fast')}}
  if(mode=='surv')rec.wave=Math.max(rec.wave,sv.wave||0);if(rec.kills>=500)give('kills');if(Object.keys(rec.facs).length>=3)give('facs');if(rec.wave>=10)give('wave');keep_('sf_rec',rec);
@@ -4831,4 +5013,41 @@ window.SF_RETICLE=(rx,ry,col)=>{const k=kit();if(!k)return false;if(scoped)retur
 {const old=povOff;povOff=function(){setScope(false);zoomBtn.hidden=true;return old.apply(this,arguments)}}
 window.SF_KIT={has:()=>kit(),get scoped(){return scoped}};
 })();
+
+/* ---------- mini map magnifier: held on the map, a zoom view grows out of it and tracks the finger ---------- */
+{const lp=document.createElement('canvas');lp.id='loupe';
+lp.style.cssText='position:fixed;z-index:60;pointer-events:none;border-radius:50%;opacity:0;visibility:hidden;transform:scale(.3);transform-origin:0 100%;transition:opacity .14s,transform .18s cubic-bezier(.2,1.4,.4,1),visibility 0s .18s;box-shadow:0 0 0 3px #4dff88,0 0 18px #4dff88aa,0 8px 22px #000c;background:#061209';
+document.body.appendChild(lp);
+const g=lp.getContext('2d'),SPAN=900;let at_=null,held=null,open_=false,timer=0;
+const show=on=>{if(on==open_)return;open_=on;const t=lp.style;t.transition='opacity .14s,transform .18s cubic-bezier(.2,1.4,.4,1),visibility 0s '+(on?'0s':'.18s');t.visibility=on?'visible':'hidden';t.opacity=on?1:0;t.transform=on?'scale(1)':'scale(.3)'};
+/* the spot under the finger, in world units */
+const follow=q=>{if(!inMini(q))return;const v=view(),f=miniOff(),sc=MW/W;at_={x:Math.max(0,Math.min(W,(q.x-f.x-(v.w-MW-6))/sc)),y:Math.max(0,Math.min(H,(q.y-f.y-6)/sc))}};
+/* above and to the right of the map; flips or slides when the screen edge is in the way */
+const seat=()=>{const v=view(),f=miniOff(),w=$('wrap').getBoundingClientRect(),cx=w.left+f.x+v.w-MW/2-6,cy=w.top+f.y+6+H*MW/W/2,
+  D_=Math.round(Math.max(130,Math.min(180,Math.min(innerWidth,innerHeight)*.44)));
+  let x0=cx+MR*.45,y0=cy-MR-D_-6,right=true,up=true;if(x0+D_>innerWidth-6){x0=cx-MR*.45-D_;right=false}if(y0<6){y0=cy+MR+6;up=false}
+  x0=Math.max(6,Math.min(innerWidth-D_-6,x0));y0=Math.max(6,Math.min(innerHeight-D_-6,y0));
+  lp.style.left=x0+'px';lp.style.top=y0+'px';lp.style.width=lp.style.height=D_+'px';lp.style.transformOrigin=(right?'0 ':'100% ')+(up?'100%':'0');return D_};
+const paintLoupe=()=>{const D_=seat(),d=Math.min(devicePixelRatio||1,2),k=D_/SPAN;if(lp.width!=Math.round(D_*d))lp.width=lp.height=Math.round(D_*d);
+  const PX=wx=>D_/2+(wx-at_.x)*k,PY=wy=>D_/2+(wy-at_.y)*k,disc=(wx,wy,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(PX(wx),PY(wy),r,0,7);g.fill()},
+   slab=(wx,wy,ww,hh,col)=>{g.fillStyle=col;g.fillRect(PX(wx),PY(wy),ww*k,hh*k)};
+  g.setTransform(d,0,0,d,0,0);g.fillStyle='#030805';g.fillRect(0,0,D_,D_);
+  slab(0,0,W,H,'#2b3a2c');slab(0,H/2-45,W,90,'#33504e');
+  for(const [a,b,r] of LAKES)disc(a,b,r*k,'#2f6472');for(const [a,b,r] of PITS)disc(a,b,r*k,'#0b0a0a');
+  for(const [a,b,r] of CLIFFS)disc(a,b,r*k,'#6a6260');for(const [a,b,rw,rh] of RUINS)slab(a,b,rw,rh,'#7b7268');
+  disc(W/2,H/2,150*k,CORE.mini);disc(W/2,H/2,60*k,CORE.mini2);
+  g.drawImage(miniCv,PX(0),PY(0),FW*FC*k,FH*FC*k);                                  /* fog of war */
+  for(const n of A)if(n.n>0){g.fillStyle='#9fc4ff';const px=PX(n.x),py=PY(n.y);g.beginPath();g.moveTo(px,py-5);g.lineTo(px+4,py);g.lineTo(px,py+5);g.lineTo(px-4,py);g.fill()}
+  for(const s of CAPS){const px=PX(s.x),py=PY(s.y);g.fillStyle=s.own<0?'#fff':CSS[s.own];g.strokeStyle='#000';g.lineWidth=1.5;g.beginPath();g.moveTo(px,py-9);g.lineTo(px+9,py);g.lineTo(px,py+9);g.lineTo(px-9,py);g.closePath();g.fill();g.stroke()}
+  for(const e of E){if(e.type=='bug'||foeOf(0,e.own)&&!visAt(e))continue;const px=PX(e.x),py=PY(e.y);if(px<-30||py<-30||px>D_+30||py>D_+30)continue;g.fillStyle=CSS[e.own];g.strokeStyle='#000';g.lineWidth=1;
+   if(e.sp){g.beginPath();g.arc(px,py,Math.max(2.5,e.r*k),0,7);g.fill();g.stroke()}else{const r=Math.max(4,e.r*k);g.fillRect(px-r,py-r,r*2,r*2);g.strokeRect(px-r,py-r,r*2,r*2)}}
+  g.lineWidth=2;for(const s of window.SF_SHIPS?SF_SHIPS():[]){g.strokeStyle=Math.sin(clock*10)>0?'#ff3a22':'#ffd0a0';g.beginPath();g.arc(PX(s.x),PY(s.y),10,0,7);g.stroke()}
+  for(const h of window.SF_HITS?SF_HITS():[]){const t=(clock*1.8)%1;g.strokeStyle='rgba(255,70,50,'+(1-t)+')';g.beginPath();g.arc(PX(h.x),PY(h.y),5+t*14,0,7);g.stroke()}
+  g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();for(const [a,b] of[[1,0],[-1,0],[0,1],[0,-1]]){g.moveTo(D_/2+a*5,D_/2+b*5);g.lineTo(D_/2+a*13,D_/2+b*13)}g.stroke()};
+o.addEventListener('pointerdown',e=>{if(pov||pinch){held=null;show(false);return}if(!down||!down.mini)return;held=e.pointerId;clearTimeout(timer);const q={x:e.offsetX,y:e.offsetY};follow(q);if(!at_)return;miniJump(q);paintLoupe();show(true)});
+o.addEventListener('pointermove',e=>{if(e.pointerId!==held||!down)return;follow({x:e.offsetX,y:e.offsetY})});
+/* a quick tap leaves it up just long enough to see where you landed */
+const let_go=e=>{if(e.pointerId!==held)return;held=null;clearTimeout(timer);timer=setTimeout(()=>show(false),350)};
+o.addEventListener('pointerup',let_go);o.addEventListener('pointercancel',let_go);
+const old=draw;draw=function(){old.apply(this,arguments);if(!open_)return;if(pov||pinch||over){held=null;show(false);return}try{paintLoupe()}catch(e){console.error(e);show(false)}}}
 </script></body></html>
