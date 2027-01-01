@@ -1321,7 +1321,7 @@ function march(list,p){const n=list.length;if(!n)return;let cx=0,cy=0,r=0;for(co
  for(let row=0;row<rows;row++){const line=order_.slice(row*cols,(row+1)*cols).sort((a,b)=>(a.x*sx+a.y*sy)-(b.x*sx+b.y*sy));
   line.forEach((u,i)=>{const side_=(i-(line.length-1)/2)*gap,back=(row-(rows-1)/2)*gap;let x_=p.x+sx*side_-fx*back,y_=p.y+sy*side_-fy*back;if(!flies(u)&&blocked(x_,y_,u.r||8)){x_=p.x;y_=p.y}u.tg=null;u.am=amove;u.dest={x:x_,y:y_}})}}
 $('tools').onclick=e=>{const b=e.target.closest('button');if(!b||over)return;const k=b.dataset.k;if(k=='cam')return povOn();
-if(k=='all'){sel=E.filter(u=>!u.own&&u.sp&&(u.dmg||u.type=='H'||u.type=='h'||u.type=='p')&&u.inside==null);if(sel.length)voice('select');say(sel.length+' units selected')}
+if(k=='all'){sel=E.filter(u=>!u.own&&u.sp&&(u.dmg||u.type=='H')&&u.type!='h'&&u.type!='p'&&u.inside==null);if(sel.length)voice('select');say(sel.length+' units selected')}
 if(k=='box'){boxMode=!boxMode;tool('box',boxMode);say(boxMode?'Drag a box around units':'Box off')}
 if(k=='am'){amove=!amove;tool('am',amove);say(amove?'Tap where to attack-move':'Attack-move off')}
 if(k=='stop'){sel.forEach(u=>{u.dest=u.tg=null;u.path=null});say('Stopped')}
@@ -4922,7 +4922,7 @@ function layout(){const on=running&&!over&&!(window.SF_MENU&&SF_MENU.demo()),W_=
  lvl.hidden=mode=='tut'||!old_;const cls='f'+FAC;if(lvl.className!==cls)lvl.className=cls;
  if(old_){const t=old_.querySelector('span')||{textContent:''},m=/Lv (\d+) · (.*)/.exec(t.textContent);if(m){const a=lvl.querySelector('b'),b=lvl.querySelector('small'),h='LV '+m[1];if(a.textContent!==h)a.textContent=h;if(b.textContent!==m[2])b.textContent=m[2]}}
  paintTimers();
- const open=!document.body.classList.contains('nomenu'),dock=rect($('dock')),rightEdge=W_-4;
+ const open=!document.body.classList.contains('nomenu'),dock=rect($('dock')),rightEdge=!pov&&land&&open&&dock&&dock.width>300?dock.left-4:W_-4;
  const tb=rect(top_),wrapR=$('wrap').getBoundingClientRect();
  let top=!pov&&tb?tb.bottom+4:Math.max(wrapR.top+nameY()+14,land?60:40+2*MR+8);
  /* notes keep clear of the menu column on the right */
@@ -6949,7 +6949,7 @@ const txt=(el,s)=>{if(el.v!==s){el.v=s;el.innerHTML=s}};
 /* ---- where to press ---- */
 const vis=el=>{if(!el||!el.getBoundingClientRect)return false;const r=el.getBoundingClientRect();if(r.width<5||el.closest('[hidden]'))return false;const s=getComputedStyle(el);return s.visibility!='hidden'&&s.display!='none'};
 const $q=s=>document.querySelector(s);
-const UI=(get,say)=>{const el=get();return vis(el)?{el,say}:{el:$('hide'),say:'Tap <b>Tools</b> in the bottom left corner to open your panel.'}};
+const UI=(get,say)=>{const el=get();return vis(el)?{el,say}:{el:$('hide'),say:'Tap <b>Tools</b> in the bottom corner to open your panel.'}};
 const TABS={units:'Units',special:'Special',build:'Buildings',heroes:'Heroes',upgrade:'Upgrade'};
 const BAR=(t,a,say)=>{if(tab!=t){const b=[...$('tabs').children].find(b=>b.dataset.tab==t);return vis(b)?{el:b,say:'Tap the <b>'+TABS[t]+'</b> tab.'}:UI(()=>b)}return UI(()=>$q('#bar [data-a="'+a+'"]'),say)};
 const AT=(o,h,r,say)=>o?{x:o.x,y:o.y,h,r,say}:null;
@@ -7001,8 +7001,8 @@ L(1,'Build a second base','A new base trains units and shortens your workers\' t
  S('Tap the <b>glowing rectangle</b>.',()=>AT(tut.pad,4,55),()=>vis($('padCard'))),
  S('Tap <b>Build base</b>.',()=>vis($('padCard'))?{el:$q('#padCard button')}:AT(tut.pad,4,55,'Tap the <b>rectangle</b> again.'),()=>E.some(u=>!u.own&&u.pad))),
 L(2,'Move your army','Units fight best together.',stock,
- S('Tap the <b>Army</b> banner. It selects every unit, workers included.',()=>UI(()=>$('k_all')),()=>picked().length>1),
- S('Tap <b>the ground here</b> to march them. Workers go back to work when they arrive.',()=>picked().length?AT(spot(170,-170),0,34):UI(()=>$('k_all'),'Tap <b>Army</b> again.'),()=>E.some(u=>!u.own&&u.sp&&u.dmg&&u.dest))),
+ S('Tap the <b>Army</b> banner. It selects your fighters and healers. Workers keep working.',()=>UI(()=>$('k_all')),()=>picked().length>1),
+ S('Tap <b>the ground here</b> to march them.',()=>picked().length?AT(spot(170,-170),0,34):UI(()=>$('k_all'),'Tap <b>Army</b> again.'),()=>E.some(u=>!u.own&&u.sp&&u.dmg&&u.dest))),
 L(2,'Unit cards','Cards at the bottom show what you have selected and how many.',()=>{stock();sel=fighters().concat(mine('h'));menu()},
  S('Tap the <b>X</b> beside a card to drop that group from your selection.',()=>{const x=$q('#sfSel section button:not(.ab)');return x?{el:x}:UI(()=>$('k_all'),'Tap <b>Army</b> first.')},()=>new Set(picked().map(u=>u.type)).size<tut.n&&picked().length>0,{on:()=>{sel=fighters().concat(mine('h'));tut.n=new Set(picked().map(u=>u.type)).size;menu()}}),
  S('Tap the <b>card picture</b>. Your view jumps to those units.',()=>{const d=$q('#sfSel section>div');return d?{el:d}:UI(()=>$('k_all'),'Tap <b>Army</b> first.')},()=>Math.hypot(cam.x-tut.x,cam.y-tut.y)>120,{on:()=>{look(spot(420,-300))}})),
@@ -7142,7 +7142,20 @@ body.pov #dock,body.inmenu #dock,body.viewing #dock,body:has(#start:not([hidden]
  body #dock{width:min(372px,56vw)!important}
  body #dock #bar{grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-rows:70px!important;height:min(145px,calc(100vh - 176px))!important}
  body #dock #bar button{height:70px!important;max-height:70px!important}
- body #dock #bar button.th[data-a],body #dock #bar.four button.th[data-a]{background-size:36px 36px!important;padding:37px 1px 1px!important}}`;
+ body #dock #bar button.th[data-a],body #dock #bar.four button.th[data-a]{background-size:36px 36px!important;padding:37px 1px 1px!important}
+ body #hide,body #hide.f1,body #hide.f2{left:auto!important;right:calc(env(safe-area-inset-right,0px) + 4px)!important}
+ body #xp{left:calc(${L} + 4px)!important}
+ body #tools,body.nomenu #tools{left:calc(${L} + 98px)!important}
+ body:has(#xp[hidden]) #tools{left:calc(${L} + 4px)!important}
+ body #dock{left:auto!important;right:calc(env(safe-area-inset-right,0px) + 4px)!important;transform-origin:calc(100% - 33px) calc(100% + 63px)}
+ /* unit cards: one fixed strip along the bottom, between the buttons on each side */
+ body #sfSel{left:calc(${L} + 310px)!important;right:calc(env(safe-area-inset-right,0px) + 76px)!important;width:auto!important;top:auto!important;bottom:calc(${B} + 4px)!important;flex-wrap:nowrap!important;justify-content:flex-start!important;overflow-x:auto;overflow-y:hidden;pointer-events:auto;touch-action:pan-x}
+ body #sfSel{padding-left:13px!important;box-sizing:border-box}
+ body #sfSel section{flex:none}body #sfSel section:first-child{margin-left:auto}body #sfSel section:last-child{margin-right:auto}}
+@media (orientation:portrait){
+ /* unit cards: a fixed column down the right side, filling from the top */
+ body #sfSel{left:auto!important;right:calc(env(safe-area-inset-right,0px) + 3px)!important;width:auto!important;bottom:auto!important;top:calc(env(safe-area-inset-top,0px) + 92px)!important;flex-direction:column!important;flex-wrap:nowrap!important;justify-content:flex-start!important;align-items:flex-end!important;gap:2px!important;overflow-x:hidden;overflow-y:auto;pointer-events:auto;touch-action:pan-y}
+ body #sfSel section{flex:none}}`;
 document.head.appendChild(css);
 const open=()=>running&&!over&&!pov&&!document.body.classList.contains('nomenu');
 /* the panel's resting box: offsetHeight ignores the grow and shrink animation */
@@ -7154,11 +7167,11 @@ let raw=SF_HUD.map;
 const row=()=>{const e=$('strikeBtn');return e&&e.offsetHeight?e.getBoundingClientRect().top:innerHeight};
 const lift=top=>Math.min(raw.y,top-6-MR-H*MW/W/2);
 Object.defineProperty(SF_HUD,'map',{configurable:true,set(v){raw=v},get(){if(!raw||pov)return raw;const d=open()&&box();
- if(d&&innerWidth>innerHeight)return{x:d.right+8+MR-MW/2,y:lift(row())};
- return{x:raw.x,y:lift(d?d.top:row())}}});
-const after=()=>{if(pov)return;const h_=$('sfSel');if(!open()){if(h_&&!h_.hidden&&innerWidth<=innerHeight)h_.style.bottom=(innerHeight-row()+4)+'px';return}const d=box();if(!d)return;const land=innerWidth>innerHeight,host=$('sfSel'),tip=$('sfTip');
- if(host&&!host.hidden){if(land){const left=d.right+2*MR+20;host.style.left=left+'px';host.style.width=Math.max(52,innerWidth-left-6)+'px'}else host.style.bottom=(innerHeight-d.top+4)+'px'}
- if(tip&&!tip.hidden&&!land){const r=tip.getBoundingClientRect();if(r.bottom>d.top-4)tip.style.top=Math.max(44,d.top-r.height-6)+'px'}};
+ return{x:raw.x,y:lift(d&&innerWidth<=innerHeight?d.top:row())}}});
+/* cards never move; only how far down the portrait column may reach changes with the build box */
+const after=()=>{if(pov)return;const d=open()&&box(),port=innerWidth<=innerHeight,host=$('sfSel'),tip=$('sfTip');
+ if(host){const m=port?Math.max(80,(d?d.top:row())-6-host.getBoundingClientRect().top)+'px':'';if(!host.hidden&&host.style.maxHeight!==m)host.style.maxHeight=m}
+ if(d&&port&&tip&&!tip.hidden){const r=tip.getBoundingClientRect();if(r.bottom>d.top-4)tip.style.top=Math.max(44,d.top-r.height-6)+'px'}};
 {const old=draw;draw=function(){old();try{after()}catch(e){console.error(e)}}}
 })();
 /* ---------- strikes: show where it will land, move it, then fire ---------- */
