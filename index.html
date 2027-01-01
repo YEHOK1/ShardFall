@@ -310,8 +310,8 @@ normal:{inc:.9,think:1.5,first:300,every:140,size:7,towers:3,workers:5,speed:1,h
 hard:{inc:1.25,think:.8,first:220,every:110,size:10,towers:4,workers:6,speed:1.2,hero:300,sup:510,cap:65}};
 let level='normal',running=false,brain;
 const SET=(()=>{const d={fx:1,unit:1,amb:1,shake:true,lefty:false,auto:true};try{Object.assign(d,JSON.parse(localStorage.getItem('sf_set')||'{}'))}catch(e){}return d})();
-const solo=()=>mode=='surv'||mode=='tut'||mode=='camp';
-const MODES={tut:[0,1],surv:[0,1],duel:[0,1],camp:[0,1],ffa3:[0,1,2],ffa4:[0,1,2,3],two:[0,1,1,0],solo:[0,1,1,1],three:[0,1,1,0,0,1]};
+const solo=()=>mode=='surv'||mode=='tut'||mode=='camp'||mode=='loop';
+const MODES={loop:[0,1],tut:[0,1],surv:[0,1],duel:[0,1],camp:[0,1],ffa3:[0,1,2],ffa4:[0,1,2,3],two:[0,1,1,0],solo:[0,1,1,1],three:[0,1,1,0,0,1]};
 let mode='duel',TEAM=MODES.duel,brains=[],dead=[];
 const side=o=>o==9?9:TEAM[o],foeOf=(a,b)=>side(a)!==side(b),enemy=o=>o!=9&&o>=0&&TEAM[o]!==TEAM[0],facOf=o=>o==9||o<0||o===undefined?-1:TEAM[o]===TEAM[0]?FAC:(FOES[o]??(FAC+1)%3),brood=o=>facOf(o)===1,graft=o=>facOf(o)===2,FN=['Warhost','brood','Graft'],foeName=o=>FN[o===undefined?facOf(TEAM.findIndex((t,i)=>t!==TEAM[0])):facOf(o)];let FAC=0,FOE='mix',FOES=[],PF=false;try{FAC=+localStorage.getItem('sf_faction')%3||0;FOE=localStorage.getItem('sf_foe')||'mix'}catch(e){}PF=FAC==1;
 /* each rival side takes a faction: the chosen one, or a mix of the two you are not */
@@ -323,7 +323,7 @@ const cash=s=>s?brains[s].m:money,moon=s=>s?brains[s].a:aether;
 function pay(s,m,a){if(s){brains[s].m-=m;brains[s].a-=a}else{money-=m;aether-=a}}
 const price=t=>[D[t].cost||0,D[t].aether||D[t].ae||D[t].mo||0];
 const unique=t=>t=='c'||!!(D[t].aether||D[t].ae);
-const ready=(s,t)=>E.filter(e=>e.own==s&&e.type==t&&!(e.bt>0));
+const ready=(s,t)=>!s&&(t=='hive'||t=='gate')&&window.SF_ARK&&SF_ARK()?[SF_ARK()]:E.filter(e=>e.own==s&&e.type==t&&!(e.bt>0));
 const count=(s,t)=>E.reduce((n,e)=>n+(e.own==s?(e.type==t?1:0)+(e.q?e.q.filter(k=>k==t).length:0):0),0);
 function order(s,t,at){const [m,a]=price(t);
 if(SITE[t]){if(!CAPS.some(c=>c.kind==SITE[t]&&c.own==s))return 'Capture the '+SITEINFO[SITE[t]][0]+' first';if(count(s,t)+CAPS.reduce((n,c)=>n+(c.own==s?c.q.filter(k=>k==t).length:0),0)>=3)return 'Limit of 3'}
@@ -356,13 +356,13 @@ function spot(from,t){const r=D[t].r,base=Math.atan2(H/2-from.y,W/2-from.x);for(
 function spawn(from,t){const s=from.own;for(let i=0;i<(brood(s)&&t=='t'?2:1);i++){const [px,py]=spot(from,t),u=add(t,s,px+i*14,py);if(from.rally&&u.dmg){u.dest={...from.rally};u.am=true}if(brood(s)&&t=='t'){u.hp=u.max=45;u.dmg=4.5}if(t=='c')buffLead(u,true);if(brood(s)&&!i)sfx('bspawn',hear(px,py),.25);if(graft(s)&&!i)sfx('gspawn',hear(px,py),.25)}
 if(unique(t)){const nm=t=='c'?leadName(s):unitName(t,s);if(brood(s))sfx('broar',1,2);else if(graft(s))sfx('groar',1,2);else{sfx('hroar',1,2);if(enemy(s))sfx('horn',1,2)}if(enemy(s))say('The '+foeName(s)+' has unleashed its '+nm+'!');else say((s?'Your ally deployed a ':'')+nm+(s?'':' deployed'))}}
 var ghost=null;
-function placeWhy(t,p){const near=E.some(u=>!u.own&&!u.sp&&dist(u,p)<260)||t=='o'&&K.some(k=>k.n>0&&dist(k,p)<170),free=!blocked(p.x,p.y,D[t].r)&&!SOL.hit(p.x,p.y,D[t].r*.6)&&!E.some(u=>dist(u,p)<u.r+D[t].r);
+function placeWhy(t,p){const near=E.some(u=>!u.own&&(!u.sp||u.ark)&&dist(u,p)<260)||t=='o'&&K.some(k=>k.n>0&&dist(k,p)<170),free=!blocked(p.x,p.y,D[t].r)&&!SOL.hit(p.x,p.y,D[t].r*.6)&&!E.some(u=>dist(u,p)<u.r+D[t].r);
  return!near?'Build closer to your base':!free?'Spot is blocked':money<D[t].cost?'Not enough bloodstone':''}
 function buildHere(){if(!place||!ghost)return;const why=placeWhy(place,ghost);if(why)return say(why);money-=D[place].cost;raise(0,place,ghost.x,ghost.y);if(place=='wall')wallRow(ghost);say('Construction started');place=null;ghost=null;mark();menu()}
 /* a wall order lays three segments for one price, so each is worth a third of it */
 const costOf=t=>t=='wall'?D.wall.cost/3:D[t].cost||0;
 function raise(s,t,px,py){const b=add(t,s,px,py);b.bT=b.bt=TIME[t];b.hp=b.max*.1;return b}
-function depot(e){return E.filter(b=>b.own==e.own&&(b.type=='hive'||b.type=='o')&&!(b.bt>0)).sort((a,b)=>dist(e,a)-dist(e,b))[0]}
+function depot(e){return E.filter(b=>b.own==e.own&&(b.type=='hive'||b.type=='o'||b.ark)&&!(b.bt>0)).sort((a,b)=>dist(e,a)-dist(e,b))[0]}
 function produce(e,dt){if(e.q&&e.q.length){e.qt-=dt*(e.own&&brains[e.own]?brains[e.own].d.speed:1);if(e.qt<=0){spawn(e,e.q.shift());if(e.q.length)e.qt=TIME[e.q[0]]}}}
 function siteNear(c,t,min,max){for(let i=0;i<60;i++){const a=Math.random()*6.3,d=min+Math.random()*(max-min),px=c.x+Math.cos(a)*d,py=c.y+Math.sin(a)*d,r=D[t].r;
 if(!blocked(px,py,r+12)&&!SOL.hit(px,py,r*.7)&&!E.some(u=>!u.sp&&Math.hypot(u.x-px,u.y-py)<u.r+r+20)&&!K.some(k=>Math.hypot(k.x-px,k.y-py)<r+45))return[px,py]}}
@@ -542,7 +542,7 @@ TEAM.forEach((_,p)=>{if(solo()&&p)return;const [bx,by]=BASES[p],dx=bx<W/2?1:-1,d
 K=CRYSTALS.map(([a,b])=>({x:a,y:b,n:6000}));newEnv();
 updateFog();cam={x:BASES[0][0]+60,y:BASES[0][1]-80};say('Drag to scroll, pinch to zoom, hold then drag to box select.')}
 const say=t=>$('msg').textContent=broodWords(t);
-const hive=o=>E.find(e=>e.type=='hive'&&e.own==o);
+const hive=o=>E.find(e=>(e.type=='hive'||e.ark)&&e.own==o);
 const quad=(list,rect)=>list.flatMap(q=>[[0,0],[1,0],[0,1],[1,1]].map(([fx,fy])=>{const r=[...q];if(fx)r[0]=W-r[0]-(rect?r[2]:0);if(fy)r[1]=H-r[1]-(rect?r[3]:0);return r}));
 const LAKES=quad([[200,1450,110]]),PITS=quad([[900,700,75]]),RUINS=quad([[480,650,110,70],[850,1150,90,60],[1100,150,60,60]],true),CLIFFS=quad([[560,500,42],[610,540,34],[1180,900,45],[80,80,50]]),
 CITY=[],CONES=[],MONOS=quad([[430,540,16],[1000,1050,16],[700,1550,16]]),ROCKS=quad([[900,300,35],[120,1050,30],[1150,1350,40]]),VENTS=quad([[640,800],[1100,1250]]),BRIDGES=[400,W/2-400,W/2+400,W-400];
@@ -699,7 +699,7 @@ for(const a of E){if(!a.sp)continue;const gx=a.x/200|0,gy=a.y/200|0;for(let i=-1
 for(const e of E)if(e.sp&&!flies(e)&&VENTS.some(([a,b],i)=>(clock+i*2)%6<2&&Math.hypot(e.x-a,e.y-b)<55))e.hp-=14*dt;
 FAUNA=E.filter(e=>e.type=='bug'&&e.hp>0);if(FAUNA.length<40&&(step.bugT=(step.bugT||0)+dt)>6){step.bugT=0;spawnBug(true)}
  for(const f of FAUNA){f.a+=(Math.random()-.5)*dt*3;const nx=f.x+Math.cos(f.a)*18*dt,ny=f.y+Math.sin(f.a)*18*dt;if(blocked(nx,ny))f.a+=2;else{f.x=nx;f.y=ny}}
-TEAM.forEach((_,p)=>{if(!dead[p]&&!(solo()&&p)&&!E.some(e=>e.type=='hive'&&!e.pad&&e.own==p&&e.hp>0)){dead[p]=true;for(const e of E)if(e.own==p)e.hp=0;for(const c of CAPS)if(c.own==p){c.own=-1;c.q=[]}if(p)say(enemy(p)?['An enemy fortress has fallen!','A brood hive has fallen!','A Graft foundry has fallen!'][facOf(p)]:'Your ally has fallen')}});
+TEAM.forEach((_,p)=>{if(!dead[p]&&!(solo()&&p)&&!E.some(e=>(e.type=='hive'&&!e.pad||e.ark)&&e.own==p&&e.hp>0)){dead[p]=true;for(const e of E)if(e.own==p)e.hp=0;for(const c of CAPS)if(c.own==p){c.own=-1;c.q=[]}if(p)say(enemy(p)?['An enemy fortress has fallen!','A brood hive has fallen!','A Graft foundry has fallen!'][facOf(p)]:'Your ally has fallen')}});
 for(const e of E)if(e.hp<=0&&e.own==9)drop(e);
 for(const e of E)if(e.hp<=0)booms.push({x:e.x,y:e.y,t:0,r:e.r*2.2});E=E.filter(e=>e.hp>0);sel=sel.filter(e=>e.type=='cap'?e.own==0:e.hp>0);
 shots=shots.filter(s=>(s.l-=dt)>0);
@@ -1238,8 +1238,8 @@ let hit,best=30;for(const u of [...E,...CAPS.filter(c=>c.own==0)]){if(u.type!='c
 if(hit&&!hit.own&&hit.sp){const twice=lastTap.u==hit&&performance.now()-lastTap.t<350;lastTap={u:hit,t:performance.now()};if(!twice&&sel.length==1&&sel[0]===hit){sel=[];return say('Selection cleared')}
  sel=twice?E.filter(u=>{if(u.own||u.inside!=null||u.type!=hit.type)return false;const s=onScreen(u),v=view();return s.x>0&&s.y>0&&s.x<v.w&&s.y<v.h}):[hit];voice('select');return say(sel.length+' selected')}
 if(hit&&hit.own&&hit.own!=9&&hit.sp&&!foeOf(0,hit.own)){say('Ally '+(hit.type=='c'?leadName(hit.own):unitName(hit.type,hit.own)||NAMES[hit.type]||'unit')+' · '+Math.ceil(hit.hp)+'/'+Math.round(hit.max)+' health · not yours to command');if(!sel.length)return}
-if(hit&&hit.own==0&&hit.q){if(sel[0]===hit){sel=[];return say('Selection cleared')}sel=[hit];return say('Building selected: tap the ground to set its rally point')}
-if(sel.length&&sel[0].q){if(hit&&foeOf(0,hit.own)){sel=[];return}sel[0].rally={x:p.x,y:p.y};return say('Rally point set')}
+if(hit&&hit.own==0&&hit.q&&!hit.ark){if(sel[0]===hit){sel=[];return say('Selection cleared')}sel=[hit];return say('Building selected: tap the ground to set its rally point')}
+if(sel.length&&sel[0].q&&!sel[0].ark){if(hit&&foeOf(0,hit.own)){sel=[];return}sel[0].rally={x:p.x,y:p.y};return say('Rally point set')}
 if(!sel.length)return;const foeHit=hit&&hit.type!='cap'&&foeOf(0,hit.own);
 voice(foeHit||amove?'attack':'move');ping={x:foeHit?hit.x:p.x,y:foeHit?hit.y:p.y,t:clock,red:foeHit||amove};
 if(foeHit)for(const u of sel)if(u.dmg){u.tg=hit;u.dest=null}
@@ -2615,7 +2615,7 @@ const prior=gfxFrame;gfxFrame=function(dt){prior(dt);try{uGrit.value=HD?1:0;grit
 /* ---------- alien drop ships: every 5 minutes, one per active player, each unloading robots ---------- */
 (()=>{
 D.M={hp:120,r:9,sp:100,dmg:10,rng:90,cd:.7};D.N={hp:450,r:15,sp:70,dmg:26,rng:150,cd:1};D.P={hp:1600,r:26,sp:42,dmg:80,rng:200,cd:2.2};
-D.S={hp:1800,r:34};D.T={hp:9000,r:55,sp:.001,dmg:75,rng:170,cd:1.6};D.V={hp:2200,r:34};HT.T=215;HT.V=185;D.U={hp:5000,r:34,dmg:18,rng:160,cd:.7};HT.U=104;PRIZE.M=['gold',50];PRIZE.N=['gold',120];PRIZE.P=['gold',350];
+D.S={hp:1800,r:34};D.T={hp:9000,r:55,sp:.001,dmg:75,rng:170,cd:1.6};D.V={hp:2200,r:34};HT.T=215;HT.V=185;D.U={hp:5000,r:34,dmg:18,rng:160,cd:.7};D.ark={hp:3200,r:34,sp:34,dmg:0,rng:0,cd:1,cost:0};HT.ark=80;NAMES.ark='Rift Ark';HT.U=104;PRIZE.M=['gold',50];PRIZE.N=['gold',120];PRIZE.P=['gold',350];
 const EVERY=300,WARN=6,STAY=30,PACE=3.5,LOAD=['M','N','M','P','M','N'],CAP=36,bots=e=>e.own==9&&!e.wv&&'MNP'.includes(e.type);
 let wait=EVERY,ships=[],think=0;window.SF_SHIPS=()=>ships;
 function zone(){const hives=E.filter(e=>e.type=='hive'),mine=E.filter(e=>e.own!=9);let any=null;
@@ -2633,7 +2633,7 @@ function release(s){const t=LOAD[s.n++];const live=E.filter(bots);
  for(let i=0;i<30;i++){const a=Math.random()*6.283,d=15+Math.random()*75,x=s.x+Math.cos(a)*d,y=s.y+Math.sin(a)*d;if(blocked(x,y,r))continue;
   const e=add(t,9,x,y);e.post={x:s.x,y:s.y};e.a=a;booms.push({x,y,t:0,r:r*2});sfx('cannon',.5,.2);return}}
 function dropStep(dt){
- if((wait-=dt)<=WARN){wait+=EVERY;if(mode!='tut'&&mode!='camp'&&(mode!='surv'||sv.wave>=7))launch()}
+ if((wait-=dt)<=WARN){wait+=EVERY;if(mode!='tut'&&mode!='camp'&&mode!='loop'&&(mode!='surv'||sv.wave>=7))launch()}
  for(const s of ships){s.t+=dt;if(s.e&&s.e.hp<=0){s.dead=1;wreck(s);continue}
   if(!s.e&&!s.left&&s.t>=0&&s.t<STAY)s.e=add('S',9,s.x,s.y);
   if(s.e&&s.t>=STAY){E=E.filter(q=>q!==s.e);s.e=null;s.left=1}
@@ -3345,6 +3345,7 @@ L_(5,'Body cam',()=>'Tap Body cam to see through your unit, then tap Exit cam.',
 L_(6,'Levels and strikes',()=>'Read on: kills earn XP, up to level 10.','The Strikes button unlocks attacks at levels 2, 4, 6 and 8. Tap one, then tap the target. Aim at tight groups or towers.'),
 L_(6,'Passive powers',()=>'Read on: these work on their own.','Level 3: less damage taken. 5: units slowly heal. 7: extra bloodstone. 9: more damage. 10: strikes recharge faster. Tap a blue circle on the wheel to read it.'),
 L_(6,'Crownfall',()=>'Read on: a game type you can pick before a match.','A hill appears after a minute. Hold it alone to score a point a second. It moves after 60 points, and 180 wins.'),
+L_(6,'Shardloop',()=>'Read on: its banner is under Survival.','You fight through random areas with a walking base, the Rift Ark, which trains units and lets you build beside it. Clear the goal, take a relic and choose a gate. The run ends if your leader or your Ark falls.'),
 L_(6,'Convoy War',()=>'Read on: a game type you can pick before a match.','One team escorts a siege crawler down each lane and the other destroys them. A crawler rolls only with fighters beside it and halts when enemies are close. Each lane has three crawlers. Bases cannot be destroyed.'),
 L_(6,'Drop ships and hazards',()=>'Read on.','In most battles, machine drop ships arrive every 5 minutes. Shoot the ship down. Stay out of red warning circles, and remember storms slow ground units.'),
 L_(6,'Timing your attack',()=>'You are ready. Open the Strategy guide below for build orders and counters.','Defend the first wave, expand, upgrade, then hit with everything while the enemy is rebuilding.')];
@@ -3378,7 +3379,7 @@ function pack(){const ids=new Map();const list=E.filter(e=>e.type!='S');list.for
  const obj=e=>{const o={};for(const k in e){const q=enc(e[k],1);if(q!==undefined)o[k]=q}return o};
  return JSON.stringify({ver:1,map:MAP,seed:SEED,mode,level,PF,FAC,FOES,E:list.map(obj),money,aether,clock,foe,A,K,dead,tech,research,loot,cam,sv:{...sv},squads:squads.map(s=>s.filter(u=>ids.has(u)).map(u=>ids.get(u))),
   brains:brains.map(b=>b&&{...b,known:null}),CAPS:CAPS.map(c=>({own:c.own,by:c.by,prog:c.prog,q:c.q,qt:c.qt})),MACH:MACH.map(m=>({own:m.own,by:m.by,prog:m.prog})),seen:Array.from(seen).join('')})}
-function save(){if(!running||over||mode=='tut'||mode=='camp'||!$('perk').hidden)return;try{store.set(pack())}catch(e){console.error(e)}}
+function save(){if(!running||over||mode=='tut'||mode=='camp'||mode=='loop'||!$('perk').hidden)return;try{store.set(pack())}catch(e){console.error(e)}}
 function resume(){const raw=store.get();if(!raw)return;if(CITY.length||CONES.length)setTimeout(()=>{for(const e of E){if(!e.sp||!blocked(e.x,e.y,e.r||8))continue;for(let k=1;k<300;k++){const t=k*2.4,px=e.x+Math.cos(t)*k*2,py=e.y+Math.sin(t)*k*2;if(!blocked(px,py,e.r||8)){e.x=px;e.y=py;break}}}},0);try{const d=JSON.parse(raw);if((d.map||'ashen')!==MAP||(d.seed||0)!==SEED){try{localStorage.setItem('sf_auto','1');localStorage.setItem('sf_seed',d.seed||0)}catch(e){}return goMap(d.map||'ashen')}FAC=d.FAC??(d.PF?1:0);PF=FAC==1;mode=d.mode;level=d.level;showFaction();reset();FOES=d.FOES||MODES[mode].map(t=>t===MODES[mode][0]?undefined:PF?0:1);
  const list=d.E.map(o=>({...o}));const dec=v=>{if(v===null||typeof v!='object')return v;if(v.$e!==undefined)return list[v.$e];if(v.$c!==undefined)return CAPS[v.$c];if(Array.isArray(v))return v.map(dec);for(const k in v)v[k]=dec(v[k]);return v};
  for(const o of list)for(const k in o)o[k]=dec(o[k]);E=list;
@@ -4385,7 +4386,7 @@ if(PHONE&&typeof wld!='undefined'&&wld.lights)for(const l of wld.lights)S.remove
 (()=>{
 const root=$('start');if(!root||!document.body)return;
 const put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
-const MODE_NAMES={duel:'1 v 1',two:'2 v 2',solo:'1 v 3',three:'3 v 3',ffa3:'Free for all (3)',ffa4:'Free for all (4)',surv:'Survival',tut:'Tutorial'};
+const MODE_NAMES={loop:'Shardloop',duel:'1 v 1',two:'2 v 2',solo:'1 v 3',three:'3 v 3',ffa3:'Free for all (3)',ffa4:'Free for all (4)',surv:'Survival',tut:'Tutorial'};
 const MAPS={ashen:['Ashen Wilds','Volcanoes, lava flows and drop ships'],station:['Station Ruins','A broken space city with feral machines'],jungle:['Alien Jungle','Dense growth, lakes and living beasts']};
 const FACS=[['Warhost','Armoured soldiers: single, tougher troopers with rifles.'],['Brood','Alien swarm: troopers hatch in weaker pairs, beasts for infantry.'],['Graft','Flesh and machine: units self-repair, nerve weapons slow.']];
 const pick={mode:'duel',f:FAC,e:FOE};
@@ -4406,6 +4407,9 @@ multi:svg(84,sky('hbB','#04121a','#0d3a44')+`<rect width="320" height="84" fill=
 <path d="M160 18C182 18 190 34 184 46 180 54 174 54 172 66L166 74 160 68 154 74 148 66C146 54 140 54 136 46 130 34 138 18 160 18Z" fill="#c9d8cf"/><path d="M140 30C122 26 116 14 118 4 124 16 136 18 148 22ZM180 30C198 26 204 14 202 4 196 16 184 18 172 22Z" fill="#8fa59c"/>
 <path d="M144 38 156 42 150 50ZM176 38 164 42 170 50Z" fill="#3fffd0"/><path d="M160 50 156 60 164 60Z" fill="#06171e"/>
 <g stroke="#4fd8ff" stroke-width="1" opacity=".55"><path d="M8 40H100M220 40H312M24 48H92M228 48H296"/></g>`),
+/* a rift of rings with a walking ark before it */
+loop:svg(84,sky('hbD','#0b0616','#2a1250')+`<rect width="320" height="84" fill="url(#hbD)"/><g fill="none" stroke="#a66cff"><ellipse cx="160" cy="40" rx="96" ry="34" opacity=".25"/><ellipse cx="160" cy="40" rx="64" ry="28" opacity=".45" stroke-width="2"/><ellipse cx="160" cy="40" rx="38" ry="22" opacity=".8" stroke-width="3"/><ellipse cx="160" cy="40" rx="16" ry="12" stroke="#e8d4ff" stroke-width="3"/></g>
+<path d="M0 84V66L40 72 80 62 120 74H200L240 62 280 72 320 66V84Z" fill="#12081f"/><path d="M130 74V60L140 52H176L190 60V74Z" fill="#05030a"/><path d="M152 52V40L162 46V52Z" fill="#05030a"/><circle cx="142" cy="75" r="6" fill="#05030a" stroke="#a66cff"/><circle cx="178" cy="75" r="6" fill="#05030a" stroke="#a66cff"/><circle cx="160" cy="62" r="3" fill="#ffd27a"/>`),
 /* eyes in the dark, closing in on one shard */
 surv:svg(76,sky('hbC','#0d0204','#3a060a')+`<rect width="320" height="76" fill="url(#hbC)"/><path d="M0 76V36L14 52 20 24 32 56 46 38 54 62 72 50 80 70 100 60 112 76ZM320 76V36L306 52 300 24 288 56 274 38 266 62 248 50 240 70 220 60 208 76Z" fill="#14040a"/>
 <g fill="#ff3a2a">${[[38,48],[70,62],[96,34],[58,26],[122,56],[204,52],[226,30],[262,60],[284,44],[244,18],[116,16],[200,16]].map(([x,y],i)=>`<ellipse cx="${x}" cy="${y}" rx="${i%3?2.6:3.6}" ry="1.6"/><ellipse cx="${x+(i%3?9:12)}" cy="${y}" rx="${i%3?2.6:3.6}" ry="1.6"/>`).join('')}</g>
@@ -4415,6 +4419,7 @@ const HUB_CLAWS=['tl','tr','bl','br'].map(k=>`<i class="claw ${k}" aria-hidden="
 const hubHtml=()=>`<div class="hubWrap"><button data-hub="camp" class="card hubBox hubCamp">${HUB_CLAWS}<span class="hubArt">${HUB_ART.camp}</span><strong>Campaign</strong><em>Descend. Endure. Reclaim.</em><small>Story missions with objectives. Build a base, train an army and push down the trail.</small></button>
 <section class="hubBox hubMulti" aria-label="Multiplayer">${HUB_CLAWS}<span class="hubArt">${HUB_ART.multi}</span><h3>Multiplayer</h3><em>War of the hives</em>${card('data-hub="mode" data-crown="0"','Skirmish','Battles against the computer: one on one, teams or free for all.')+card('data-hub="mode" data-crown="1"','Crownfall','Hold the moving hill for points. First side to 180 wins.')+card('data-hub="mode" data-crown="2"','Convoy War','One team escorts siege crawlers, the other destroys them. 1 v 1, 2 v 2 or 3 v 3.')}</section>
 <button data-m="surv" class="card hubBox hubSurv">${HUB_CLAWS}<span class="hubArt">${HUB_ART.surv}</span><strong>${MODE_NAMES.surv}</strong><em>The endless night</em><small>${ABOUT.surv}${sv.best?' Best: wave '+sv.best+'.':''}</small></button>
+<button data-lp="open" class="card hubBox hubLoop">${HUB_CLAWS}<span class="hubArt">${HUB_ART.loop}</span><strong>Shardloop</strong><em>Every death, a new world</em><small>Fight through random areas with a walking base. Take relics, choose your gate.${window.SF_LOOP&&SF_LOOP.best()?' Best: area '+SF_LOOP.best()+'.':''}</small></button>
 ${card('data-m="tut"',MODE_NAMES.tut,ABOUT.tut)}</div>`;
 const card=(attr,name,sub,on)=>`<button ${attr} class="card${on?' on':''}"><strong>${name}</strong>${sub?`<small>${sub}</small>`:''}</button>`;
 /* ----- the field manual ----- */
@@ -4431,7 +4436,7 @@ function manual(){const [title,list]=GROUPS[tab];
  const body=shown.map((it,i)=>{const d=it.t&&it.own===0&&!it.up?D[it.t]||{}:{},au=d.aether||d.ae||d.mo||0,stat=[d.cost?'◆'+d.cost:'',au?'✦'+au:'',d.hp?'HP '+d.hp:'',d.dmg?'Damage '+d.dmg:'',d.heal?'Heals '+d.heal+' HP a second':'',d.rng?'Range '+d.rng:'',it.own===0&&!it.up&&d.sp?{as:'Small',am:'Medium',ah:'Heavy'}[abKey(it.t)]+' ability upgrade':''].filter(Boolean).join(' · ');return`<button class="entry" data-v="${i}"><strong>${it.n} ›</strong><small>${it.d}</small>${stat?`<em>${stat}</em>`:''}</button>`}).join('');
  return`<p class="hint">Map</p><div class="pick three">${Object.keys(MAPS).map(m=>`<button data-mm="${m}" class="${m==MAP?'on':''}">${MAPS[m][0]}</button>`).join('')}</div><p class="hint">Faction</p><div class="pick three">${FACS.map((f,i)=>`<button data-mf="${i}" class="${i==pick.f?'on':''}">${f[0]}</button>`).join('')}</div><div class="pick five">${GROUPS.map((g,i)=>`<button data-tab="${i}" class="${i==tab?'on':''}">${g[0]}</button>`).join('')}</div><div id="entries">${body}</div>`}
 /* ----- screens ----- */
-const STEPS=['mode','map','faction','enemy','level'],HEAD={mode:'Choose a battle',map:'Choose a map',faction:'Choose your faction',enemy:'Choose the enemy',level:'Choose difficulty',manual:'Units and structures',camp:'Missions',hub:'Choose your game'};
+const STEPS=['mode','map','faction','enemy','level'],HEAD={mode:'Choose a battle',map:'Choose a map',faction:'Choose your faction',enemy:'Choose the enemy',level:'Choose difficulty',manual:'Units and structures',loop:'Shardloop',camp:'Missions',hub:'Choose your game'};
 function campDiff(){let d;try{d=localStorage.getItem('sf_cdiff')}catch(e){}return pick.cd||d||'medium'}
 function show(name){screen=name;const i=STEPS.indexOf(name);
  $('mTitle').hidden=name!='title';$('mStep').hidden=name=='title';
@@ -4441,13 +4446,14 @@ function show(name){screen=name;const i=STEPS.indexOf(name);
  $('mSum').textContent=i<1?'':[pick.mode=='surv'?'':crownPick()?'Crownfall':window.SF_CV&&SF_CV.pick()?(SF_CV.role()=='defend'?'Convoy War: defend':'Convoy War: escort'):'',MODE_NAMES[pick.mode],i>1?MAPS[MAP][0]:'',i>2?FACS[pick.f][0]:'',i>3?'vs '+(pick.e=='mix'?'Mixed':FACS[+pick.e][0]):''].filter(Boolean).join(' · ');
  let h='';
  const cvm=window.SF_CV&&SF_CV.pick();
- if(name=='mode')h=(cvm?`<p class="hint">Your side</p><div class="pick">${[['escort','Escort'],['defend','Defend']].map(([k,n])=>`<button data-cv="${k}" class="${k==SF_CV.role()?'on':''}">${n}</button>`).join('')}</div><p class="hint">${SF_CV.role()=='escort'?'Your team drives a crawler into each enemy base.':'Enemy crawlers are coming. Destroy them.'}</p>`:'')+`<div class="grid">${Object.keys(MODE_NAMES).filter(m=>m!='surv'&&m!='tut'&&(!cvm||SF_CV.modes.includes(m))).map(m=>card(`data-m="${m}"`,MODE_NAMES[m],ABOUT[m]+(m=='surv'&&sv.best?' Best: wave '+sv.best+'.':''),m==pick.mode)).join('')}</div>`;
+ if(name=='mode')h=(cvm?`<p class="hint">Your side</p><div class="pick">${[['escort','Escort'],['defend','Defend']].map(([k,n])=>`<button data-cv="${k}" class="${k==SF_CV.role()?'on':''}">${n}</button>`).join('')}</div><p class="hint">${SF_CV.role()=='escort'?'Your team drives a crawler into each enemy base.':'Enemy crawlers are coming. Destroy them.'}</p>`:'')+`<div class="grid">${Object.keys(MODE_NAMES).filter(m=>m!='surv'&&m!='tut'&&m!='loop'&&(!cvm||SF_CV.modes.includes(m))).map(m=>card(`data-m="${m}"`,MODE_NAMES[m],ABOUT[m]+(m=='surv'&&sv.best?' Best: wave '+sv.best+'.':''),m==pick.mode)).join('')}</div>`;
  if(name=='map')h=Object.keys(MAPS).map(m=>card(`data-map="${m}"`,MAPS[m][0],MAPS[m][1],m==MAP)).join('')+'<p class="hint">Each visit to a map shuffles its layout.</p>';
  if(name=='faction')h=FACS.map((f,n)=>card(`data-f="${n}"`,f[0],f[1],n==pick.f)).join('');
  if(name=='enemy')h=card('data-e="mix"','Mixed','Rivals use the factions you did not pick.',pick.e=='mix')+FACS.map((f,n)=>card(`data-e="${n}"`,f[0],'',pick.e===''+n)).join('');
  if(name=='level')h=card('data-d="easy"','Easy','A slow opponent with a small army.')+card('data-d="normal"','Normal','A fair fight.')+card('data-d="hard"','Hard','Fast, rich and aggressive.');
  if(name=='manual')h=manual();
  if(name=='hub')h=hubHtml();
+ if(name=='loop'){const r=SF_LOOP.run();h=(r?card('data-lp="cont"','Continue run','Area '+r.area+'. '+FACS[r.f][0]+'.'):'')+`<p class="hint">New run as</p><div class="pick three">${FACS.map((f,i)=>`<button data-lf="${i}" class="${i==pick.f?'on':''}">${f[0]}</button>`).join('')}</div>`+card('data-lp="new"','Enter the loop','Random areas, random gates. Your run ends if your leader or your Ark falls.')}
  if(name=='camp')h=`<div class="pick three">${FACS.map((f,i)=>`<button data-cf="${i}" class="${i==pick.f?'on':''}">${f[0]}</button>`).join('')}</div>`+`<p class="hint">Difficulty</p><div class="pick four">${[['easy','Easy'],['medium','Medium'],['hard','Hard'],['brutal','Brutal']].map(([k,n])=>`<button data-cd="${k}" class="${k==campDiff()?'on':''}">${n}</button>`).join('')}</div><p class="hint">${{easy:'Weaker enemies, rare raids, extra bloodstone.',medium:'A fair fight.',hard:'Tougher, larger enemy forces and more raids.',brutal:'Huge forces, constant raids, little bloodstone and a longer hold.'}[campDiff()]}</p>`+card('data-mission="1"','1 · The Green Descent','Build a base, train an army and push down a jungle trail. Clear the nest, hold the beacon, then bring down the Elder.')+card('data-mission="2"','2 · The Siege Core','Ashen Wilds. Escort a siege crawler across the lava fields and seal the volcano.')+card('data-mission="3"','3 · Titan Hunt','Station Ruins. A giant machine walks the city. Break the three pylons that shield it, then bring it down.')+'<p class="hint">More missions to come.</p>';
  $('mBody').innerHTML=h;root.scrollTop=0}
 root.classList.add('m2');
@@ -4489,10 +4495,11 @@ for(const k of['set','del']){const old=store[k];store[k]=function(...a){if(!demo
     const v=view();zoom=v.w>v.h?1:1.6;cam.x=centre.x+Math.sin(now/5200)*45;cam.y=centre.y+40+Math.cos(now/6700)*40}catch(e){if(!end.warned){end.warned=1;console.warn('backdrop',e)}}}
  else if(demo)end();
  old()}}
-function play(level){const m=pick.mode;end();demo=false;keep=null;FAC=pick.f;PF=FAC==1;FOE=pick.e;mode=level=='tut'?'tut':m;put('sf_faction',FAC);put('sf_foe',FOE);screen='title';factionNames();window.SF_CROWN=crownPick()&&mode!='tut'&&mode!='surv';window.SF_CONVOY=!!(window.SF_CV&&SF_CV.pick()&&SF_CV.modes.includes(mode));reset();begin(level=='tut'?'easy':level);document.body.classList.remove('inmenu')}
+function play(level){const m=pick.mode;end();demo=false;keep=null;FAC=pick.f;PF=FAC==1;FOE=pick.e;mode=level=='tut'?'tut':m;put('sf_faction',FAC);put('sf_foe',FOE);screen='title';factionNames();window.SF_CROWN=crownPick()&&mode!='tut'&&mode!='surv'&&mode!='loop';window.SF_CONVOY=!!(window.SF_CV&&SF_CV.pick()&&SF_CV.modes.includes(mode));reset();begin(level=='tut'?'easy':level);document.body.classList.remove('inmenu')}
 root.onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation&&e.stopPropagation();const d=b.dataset;
  if(b.id=='tapStart')return show('hub');
  if(d.crown!==undefined)put('sf_crown',+d.crown);
+ if(d.lp=='open')return show('loop');if(d.lf!==undefined){pick.f=+d.lf;return show('loop')}if(d.lp=='new')return SF_LOOP.fresh(pick.f);if(d.lp=='cont')return SF_LOOP.cont();
  if(d.cv){put('sf_cvrole',d.cv);return show('mode')}
  if(d.hub)return show(d.hub);
  if(b.id=='manualBtn'){tab=0;return show('manual')}
@@ -5066,7 +5073,7 @@ function list(){const L=[],add_=(ref,x,y,r,h,c,info,lift,quiet)=>L.push({ref,x,y
   add_(e,e.x,e.y,e.r,0,e.own?CSS[e.own]:'#ffc24a',()=>{const k=e.type=='gate'?'g':e.type=='spire'?'u':e.type,f=Math.max(0,facOf(e.own)),B=BUILD_[k];
    const st=(e.own?(foe?'Enemy':'Ally'):'Yours')+' · '+Math.ceil(e.hp)+' / '+Math.round(e.max)+' health'+(e.bt>0?' · building':'')+(e.q&&e.q.length?' · training '+e.q.length:'');
    let act=null;if(!e.own&&(e.type!='hive'||e.pad)&&e.type!='U'){const full=e.pad?SF_PAD.COST:costOf(e.type),n=Math.round(e.bt>0?full:full/2);act={label:(e.bt>0?'Cancel build  +◆':'Sell  +◆')+n,fn:()=>sell(e)}}
-   if(e.type=='V')return['Shield pylon','It feeds the Titan\'s shield. Destroy all three.',st,null];if(e.type=='U'&&e.cv)return['Siege crawler',(foe?'Destroy it before it reaches your side.':'It rolls only while your fighters are beside it, and halts when enemies are close.'),st,null];if(e.type=='U')return['Siege Core','Escort it to the volcano. It rolls only while your fighters are beside it.',st,null];const ally=e.own&&!foe,title=(e.own?(foe?'Enemy ':'Ally '):'')+(B?B[f]:'Structure'),about=!e.own?ABOUT_[k]||'':ally?'Belongs to your ally. You cannot command, sell or train from it.':k=='hive'?(e.pad?'An extra enemy base. Destroy it to weaken them.':'Enemy base. Destroy it to knock them out.'):'An enemy structure. Destroy it to weaken them.';return[title,about,st,act]},30,true)}
+   if(e.type=='V')return['Shield pylon','It feeds the Titan\'s shield. Destroy all three.',st,null];if(e.ark)return['Rift Ark','Your walking base. It trains units, takes upgrades and lets you build beside it. Select it and tap to move.',st,null];if(e.type=='U'&&e.cv)return['Siege crawler',(foe?'Destroy it before it reaches your side.':'It rolls only while your fighters are beside it, and halts when enemies are close.'),st,null];if(e.type=='U')return['Siege Core','Escort it to the volcano. It rolls only while your fighters are beside it.',st,null];const ally=e.own&&!foe,title=(e.own?(foe?'Enemy ':'Ally '):'')+(B?B[f]:'Structure'),about=!e.own?ABOUT_[k]||'':ally?'Belongs to your ally. You cannot command, sell or train from it.':k=='hive'?(e.pad?'An extra enemy base. Destroy it to weaken them.':'Enemy base. Destroy it to knock them out.'):'An enemy structure. Destroy it to weaken them.';return[title,about,st,act]},30,true)}
  const worker=GFN&&graft(0)?GFN:brood(0)?BN:null,nm=(k,d)=>(worker&&worker[k])||d;
  for(const k of K)if(k.n>0&&known(k))add_(k,k.x,k.y,44,70,COL.ore,()=>['Bloodstone deposit',nm('h','Gatherers')+(worker?'s':'')+' mine this and haul it to your base to pay for units and buildings.',Math.ceil(k.n)+' bloodstone left']);
  for(const k of A)if(k.n>0&&known(k))add_(k,k.x,k.y,46,90,COL.moon,()=>['Moonlight well','Send a '+nm('p','Censer')+' to draw moonlight. Heroes and elite units cost it.',Math.ceil(k.n)+' moonlight left']);
@@ -6583,12 +6590,12 @@ for(const id of ['bodyCam','exitCam','scopeBtn','pauseCam']){const el=$(id)||(id
 {const css=document.createElement('style');css.textContent=`
 .hubWrap{display:flex;flex-direction:column;gap:18px;padding:4px 3px}.hubWrap>*{margin:0!important}.hubArt{display:block;line-height:0;margin-bottom:8px;border:1px solid var(--edge);box-shadow:inset 0 0 14px #000}.hubArt svg{width:100%;height:auto;display:block}
 .hubWrap .hubBox{--edge:#a9712e;--glow:#ff7a2a;--deep:#2a0f0c;position:relative;display:block;width:100%;box-sizing:border-box;padding:10px 10px 14px!important;text-align:center!important;border:2px solid var(--edge)!important;border-radius:3px!important;outline:1px solid var(--edge);outline-offset:3px;box-shadow:0 0 0 2px #07040599,0 0 20px -2px var(--glow),inset 0 0 30px #000,inset 0 0 3px var(--glow)!important;background:radial-gradient(120% 70% at 50% 0,var(--deep),#0a0608 75%)!important}
-.hubWrap .hubMulti{--edge:#3d9aa8;--glow:#2fe0d0;--deep:#0a2630;display:flex;flex-direction:column;gap:8px}.hubMulti .hubArt{margin:0}.hubWrap .hubSurv{--edge:#a82a22;--glow:#ff1a12;--deep:#2c0509}
+.hubWrap .hubMulti{--edge:#3d9aa8;--glow:#2fe0d0;--deep:#0a2630;display:flex;flex-direction:column;gap:8px}.hubMulti .hubArt{margin:0}.hubWrap .hubLoop{--edge:#7a4ac8;--glow:#a66cff;--deep:#1c0c34}.hubWrap .hubSurv{--edge:#a82a22;--glow:#ff1a12;--deep:#2c0509}
 .hubBox .claw{position:absolute;width:34px;height:34px;line-height:0;pointer-events:none;fill:var(--edge);filter:drop-shadow(0 0 4px var(--glow))}.claw.tl{left:-8px;top:-8px}.claw.tr{right:-8px;top:-8px;transform:scaleX(-1)}.claw.bl{left:-8px;bottom:-8px;transform:scaleY(-1)}.claw.br{right:-8px;bottom:-8px;transform:scale(-1)}
 .hubBox strong,.hubMulti h3{display:block;margin:0;font-family:Cinzel,Georgia,serif;font-size:21px!important;letter-spacing:4px;text-transform:uppercase;color:#f1e4cf;text-shadow:0 2px 0 #000,0 0 12px var(--glow)}.hubCamp strong{font-size:27px!important}
 .hubBox>em{display:block;margin:1px 0 6px;font:italic 11px Georgia,serif;letter-spacing:2px;color:var(--edge);filter:brightness(1.35)}.hubMulti>em{margin-top:-6px}
 .hubBox>small{display:block;font-size:12.5px!important}.hubMulti .card{width:100%;margin:0!important;border:1px solid #2a6f7c!important;border-left:4px solid #2fe0d0!important;border-radius:2px!important;background:linear-gradient(90deg,#0d2a31,#0a0c10)!important}
-@media (orientation:landscape){.hubWrap{display:grid;grid-template-columns:1fr 1fr;align-items:start}.hubWrap>.hubSurv{grid-column:1}.hubWrap>.hubMulti{grid-column:2;grid-row:1/span 2}.hubWrap>.card:last-child{grid-column:1/-1}}`;
+@media (orientation:landscape){.hubWrap{display:grid;grid-template-columns:1fr 1fr;align-items:start}.hubWrap>.hubSurv{grid-column:1}.hubWrap>.hubLoop{grid-column:1/-1}.hubWrap>.hubMulti{grid-column:2;grid-row:1/span 2}.hubWrap>.card:last-child{grid-column:1/-1}}`;
 if(document.head&&document.head.appendChild)document.head.appendChild(css)}
 /* ---------- Convoy War: one team escorts a siege crawler down each lane, the other hunts them ---------- */
 {const CV_TIME=720,CV_GRACE=60,CV_SPARES=3,CV_BACK=40,CV_SPEED=26,CV_MODES=['duel','two','three'];
@@ -6649,4 +6656,95 @@ function cv_place(){const st=$('stat'),hd=$('hd');if(!st||!st.offsetWidth)return
 window.SF_CV={pick:cv_pick,role:cv_role,modes:CV_MODES,state:()=>V};
 /* the crawler's model, outside the campaign that first used it */
 if(!CAMP2){const ob=build;build=function(e){if(e.type!='U'||!e.cv||!window.SF_COREMESH)return ob(e);const g=SF_COREMESH();S.add(g);return g}}}
+/* ---------- Shardloop: random areas one after another, a walking base, relics, death ends the run ---------- */
+{const LW=1500,LH=1450,KEY='sf_loop';
+const get=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const THEMES=['ashen','station','jungle'],TN={ashen:'Ashen Wilds',station:'Station Ruins',jungle:'Alien Jungle'};
+const RISK={calm:['Calm gate','Normal enemies.'],blood:['Blood gate','Half again as many enemies. Choose two relics.'],hoard:['Hoard gate','More enemies. +800 bloodstone.'],boss:['Warden gate','A boss waits. Choose two relics.']};
+const OBJ={purge:['Purge','Kill every enemy camp.'],raze:['Raze','Destroy the three spires.'],hold:['Hold','Hold the marked ground for 40 seconds.'],boss:['Boss','Slay the warden.']};
+const REL={fangs:['Sharpened fangs','Your units deal +15% damage'],plate:['Bone plating','Your side takes 12% less damage'],forge:['Forge heart','The Ark trains 35% faster'],tithe:['Blood tithe','+4 bloodstone every second'],
+ stitch:['Stitcher swarm','Your units slowly heal'],tread:['Titan treads','The Ark moves 25% faster and is tougher'],pact:['Cursed pact','Corrupted: +35% damage dealt, +20% damage taken'],glut:['Hungry Ark','Corrupted: Ark trains twice as fast, but loses 15% health']};
+let L=null;
+const run=()=>get(KEY,null),rel=k=>(L&&L.run.relics[k])||0;
+const arkE=()=>E.find(e=>e.ark&&e.own==0&&e.hp>0);
+window.SF_ARK=()=>mode=='loop'?arkE():null;
+const inA=(p,m=0)=>p.x>L.x0+m&&p.x<L.x0+LW-m&&p.y>L.y0+m&&p.y<L.y0+LH-m;
+{const old=blocked;blocked=function(px,py,r){if(L&&(px<L.x0+(r||8)||px>L.x0+LW-(r||8)||py<L.y0+(r||8)||py>L.y0+LH-(r||8)))return true;return old.apply(this,arguments)}}
+{const old=clamp;clamp=function(){old();if(L){cam.x=Math.max(L.x0+150,Math.min(L.x0+LW-150,cam.x));cam.y=Math.max(L.y0+150,Math.min(L.y0+LH-60,cam.y))}}}
+const resolid=()=>{for(let i=0;i<SOLID.length;i++)SOLID[i]=blocked(i%COLS*G+G/2,(i/COLS|0)*G+G/2,10);for(const e of E){e.path=null;e.ck=null}};
+const free=(x,y,r)=>{for(let k=0;k<80;k++){const a=k*2.4,d=k*7,p={x:x+Math.cos(a)*d,y:y+Math.sin(a)*d};if(!blocked(p.x,p.y,r))return p}return null};
+/* a spot the Ark can actually reach, at least far from where it started */
+const spot_=(far,r)=>{let fall=null;for(let i=0;i<60;i++){const p={x:L.x0+90+Math.random()*(LW-180),y:L.y0+90+Math.random()*(LH-180)};if(dist(p,L.start)<far||blocked(p.x,p.y,r))continue;const path=route(L.start,p),end=path[path.length-1];if(end&&dist(end,p)<60)return p;fall=fall||p}return free(L.x0+LW/2,L.y0+LH/2,r)||L.start};
+const put_=(t,o,x,y)=>{const p=free(x,y,D[t].r)||{x,y},e=add(t,o,p.x,p.y);if(o==0&&brood(0)&&t=='t'){e.hp=e.max=45;e.dmg=4.5}return e};
+const foe=(t,x,y,tag)=>{const e=put_(t,1,x,y);e.max=e.hp=Math.round(e.max*L.hp);if(e.dmg)e.dmg*=L.dm;e.loopc=tag;return e};
+const pack_=(n,p,tag)=>{for(let i=0;i<n;i++){const t=L.run.area>2&&i%5==4?'s':L.run.area>1&&i%4==3?'x':'t';foe(t,p.x+(i%3)*30-30,p.y+(i/3|0)*30-20,tag)}};
+let walls=[];
+function fence(){for(const w of walls)S.remove(w);walls=[];const m=new THREE.MeshBasicMaterial({color:0xa66cff,transparent:true,opacity:.32,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+ for(const [x,z,w,d] of[[L.x0+LW/2,L.y0,LW,6],[L.x0+LW/2,L.y0+LH,LW,6],[L.x0,L.y0+LH/2,6,LH],[L.x0+LW,L.y0+LH/2,6,LH]]){const q=new THREE.Mesh(new THREE.BoxGeometry(w,46,d),m);q.position.set(x,23,z);S.add(q);walls.push(q)}}
+function setup(){const r=run();if(!r)return;const top=Math.random()<.5,a=r.area,risk=r.risk||'calm',k={calm:1,blood:1.5,hoard:1.25,boss:1}[risk];
+ L={run:r,x0:120+Math.random()*(W-LW-240),y0:top?90+Math.random()*(H/2-100-LH-90):H/2+100+Math.random()*(H/2-100-LH-90),hp:1+.09*(a-1),dm:1+.05*(a-1),num:(1+.2*(a-1))*k,obj:r.obj||'purge',t:0,wave:75,hold:0,done:false,zap:0,start:null};
+ L.start=free(L.x0+200+Math.random()*(LW-400),L.y0+LH-220,40)||{x:L.x0+LW/2,y:L.y0+LH/2};
+ E=[];shots=[];money=r.money;aether=r.aether;if(r.tech)tech[0]=Object.assign(newTech(),r.tech);
+ fence();resolid();
+ const u=add('ark',0,L.start.x,L.start.y);u.ark=true;u.q=[];u.qt=0;u.max=Math.round(D.ark.hp*(rel('tread')?1.25:1)*(rel('glut')?.85:1));u.hp=Math.round(u.max*Math.min(1,(r.arkHp===undefined?1:r.arkHp)+.4));u.sp=D.ark.sp*(1+.25*rel('tread'));
+ let i=0;for(const t of r.squad){if(!D[t])continue;const q=put_(t,0,L.start.x+(i%4)*32-48,L.start.y-70-(i/4|0)*30);if(t=='c'){buffLead(q,true);q.lead=true}i++}
+ const n=v=>Math.max(1,Math.round(v*L.num));
+ if(L.obj=='boss'){const p=spot_(800,50),b=foe('n',p.x,p.y,'obj');b.hp=b.max=Math.round(2600*L.hp*(1+.15*(a/3-1)));b.r=46;b.boss=true;pack_(n(3),{x:p.x+80,y:p.y+60},'camp')}
+ else{if(L.obj=='raze')for(let j=0;j<3;j++){const p=spot_(650,30),s=foe('spire',p.x,p.y,'obj');pack_(n(3),{x:p.x+60,y:p.y+60},'camp')}
+  if(L.obj=='hold'){L.mark=spot_(700,40);pack_(n(5),L.mark,'camp')}
+  for(let j=0,c=Math.min(6,2+(a>>1))+(L.obj=='purge'?1:0)-(L.obj=='raze'?2:0);j<c;j++)pack_(n(3),spot_(520,30),L.obj=='purge'?'obj':'camp')}
+ cam.x=L.start.x;cam.y=L.start.y-80;clamp();updateFog();menu()}
+const left_=()=>E.filter(e=>e.loopc=='obj'&&e.hp>0).length;
+function tick(dt){const u=arkE();L.t+=dt;eruptIn=Math.max(eruptIn,600);erupting=0;
+ if(!u||L.run.squad.includes('c')&&!E.some(e=>e.lead&&e.hp>0)){over='Defeat';const best=get('sf_loopbest',0);if(L.run.area>best)set('sf_loopbest',L.run.area);set(KEY,null);say(u?'Your leader has fallen. The loop resets.':'The Ark is lost. The loop resets.');return}
+ money+=(2+4*rel('tithe'))*dt;
+ /* the Ark defends itself with arc bolts */
+ if((L.zap-=dt)<=0){L.zap=.8;let best=null,bd=180;for(const e of E)if(e.hp>0&&foeOf(0,e.own)&&e.own!=9){const d=dist(e,u);if(d<bd){bd=d;best=e}}if(best){hurt(best,22,u);booms.push({x:best.x,y:best.y,t:0,r:16})}}
+ if(rel('stitch'))for(const e of E)if(e.own==0&&e.sp&&e.hp>0)e.hp=Math.min(e.max,e.hp+e.max*.012*rel('stitch')*dt);
+ if((L.wave-=dt)<=0){L.wave=Math.max(35,60-L.run.area*3);const c=1+Math.ceil(L.run.area/2),p=free(L.x0+80+Math.random()*(LW-160),L.y0+80,20)||L.start;for(let i=0;i<Math.min(9,c+1);i++){const e=foe(i%4==3?'x':'t',p.x+(i%3)*30,p.y+(i/3|0)*30,'wave');e.dest={x:u.x,y:u.y};e.am=true}say('Hunters are closing on the Ark')}
+ if(L.obj=='hold'){const m=L.mark,mine=E.some(e=>e.own==0&&e.sp&&e.hp>0&&dist(e,m)<160),theirs=E.some(e=>e.own==1&&e.hp>0&&dist(e,m)<160);if(mine&&!theirs)L.hold+=dt;if(L.hold>=40)clear_()}
+ else{const n=left_();if(!n)return clear_();if(n<=3&&(L.t%4)<dt)for(const e of E)if(e.loopc=='obj'&&e.sp){e.dest={x:u.x,y:u.y};e.am=true}}}
+/* ----- between areas ----- */
+const box=document.createElement('div');box.id='loopEnd';box.hidden=true;
+box.style.cssText='position:fixed;inset:0;z-index:60;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;padding:18px;background:#0a0610ee;color:#eee2cf;font:13px system-ui;text-align:center';
+document.body.appendChild(box);
+{const c=document.createElement('style');c.textContent='#loopEnd[hidden]{display:none!important}';if(document.head&&document.head.appendChild)document.head.appendChild(c)}
+const btn=(k,n,s,col)=>`<button data-k="${k}" style="display:block;width:min(340px,100%);padding:11px;border:2px solid ${col||'#a66cff'};border-radius:4px;background:#150d1f;color:#eee2cf;box-shadow:0 0 12px ${col||'#a66cff'}66;flex:none"><b style="font:700 16px Cinzel,Georgia,serif;display:block">${n}</b><span style="font-size:12px;opacity:.85">${s}</span></button>`;
+let picks=0,offer=[],gates=[];
+const head=(a,b)=>`<h2 style="margin:0;font:700 20px Cinzel,Georgia,serif;letter-spacing:3px">${a}</h2><p style="margin:0;opacity:.8">${b}</p>`;
+function relics(){const all=Object.keys(REL);offer=[];while(offer.length<3)offer.push(all.splice(Math.random()*all.length|0,1)[0]);box.innerHTML=head('AREA '+L.run.area+' CLEARED','Take a relic'+(picks>1?' ('+picks+' picks)':''))+offer.map(k=>btn('r:'+k,REL[k][0],REL[k][1],k=='pact'||k=='glut'?'#ff4a5a':'')).join('')}
+function doors(){const next=L.run.area+1,rnd=a=>a[Math.random()*a.length|0];
+ gates=next%3==0?[{risk:'boss',obj:'boss',map:rnd(THEMES)}]:['calm','blood','hoard'].map(risk=>({risk,obj:rnd(['purge','raze','hold']),map:rnd(THEMES)}));
+ box.innerHTML=head('CHOOSE A GATE','Area '+next+'. Your buildings stay behind for half their cost.')+gates.map((g,i)=>btn('g:'+i,RISK[g.risk][0]+' · '+TN[g.map],OBJ[g.obj][0]+': '+OBJ[g.obj][1]+' '+RISK[g.risk][1],g.risk=='blood'||g.risk=='boss'?'#ff4a5a':g.risk=='hoard'?'#ffc24a':'#5ad8c8')).join('')}
+function clear_(){if(L.done)return;L.done=true;paused=true;firing=false;if(pov)povOff();picks=L.run.risk=='blood'||L.run.risk=='boss'?2:1;if(L.run.risk=='hoard')money+=800;sfx('horn',.6,1);box.hidden=false;relics()}
+function travel(g){const u=arkE(),r=L.run;
+ for(const e of E)if(e.own==0&&!e.sp&&e.type!='S')money+=Math.round(costOf(e.type)/2)||0;
+ Object.assign(r,{area:r.area+1,risk:g.risk,obj:g.obj,map:g.map,money:Math.round(money),aether:Math.round(aether),tech:tech[0],arkHp:u?u.hp/u.max:.5,squad:E.filter(e=>e.own==0&&e.sp&&!e.ark&&e.hp>0).slice(0,30).map(e=>e.type)});
+ set(KEY,r);go_(r.map);}
+function go_(map){window.name='sfloop';box.hidden=false;box.innerHTML=head('ENTERING THE GATE',TN[map]);try{history.replaceState(null,'','#'+map)}catch(e){try{location.hash=map}catch(f){}}location.reload()}
+box.onclick=ev=>{const b=ev.target.closest('button');if(!b||!L)return;const [t,v]=b.dataset.k.split(':');if(t=='r'){L.run.relics[v]=(L.run.relics[v]||0)+1;if(--picks>0)relics();else doors()}else travel(gates[+v])};
+/* ----- hooks ----- */
+{const old=reset;reset=function(){const had=!!L;L=null;box.hidden=true;for(const w of walls)S.remove(w);walls=[];old.apply(this,arguments);if(had&&mode!='loop')resolid();if(mode=='loop')setup()}}
+{const old=begin;begin=function(l){old(l);if(mode=='loop'&&L){money=L.run.money;say(OBJ[L.obj][1]);banner('Area '+L.run.area+' · '+TN[MAP],OBJ[L.obj][0]+': '+OBJ[L.obj][1],'#c9a2ff')}}}
+{const old=step;step=function(dt){old.apply(this,arguments);if(mode=='loop'&&L&&running&&!over&&!L.done)tick(dt);
+ if(mode=='loop'&&L&&over=='Defeat'&&run()){set('sf_loopbest',Math.max(L.run.area,get('sf_loopbest',0)));set(KEY,null);say('The loop resets.')}}}
+{const old=hurt;hurt=function(tg,dmg,e){if(mode=='loop'&&L&&tg){if(e&&e.own===0)dmg*=1+.15*rel('fangs')+.35*rel('pact');if(tg.own===0)dmg*=Math.pow(.88,rel('plate'))*(1+.2*rel('pact'))}return old.call(this,tg,dmg,e)}}
+{const old=produce;produce=function(e,dt){if(e.ark)dt*=(1+.35*rel('forge'))*(rel('glut')?2:1);return old.call(this,e,dt)}}
+{const old=build;build=function(e){if(e.type!='ark'||!window.SF_COREMESH)return old(e);const g=SF_COREMESH();S.add(g);return g}}
+const lp=document.createElement('button');lp.id='loopPill';lp.hidden=true;
+lp.style.cssText='position:fixed;z-index:7;left:0;top:0;box-sizing:border-box;margin:0;min-height:0;width:max-content;padding:2px 8px;border-radius:3px 12px;border:2px solid #a66cff;background:#0d090af2;color:#f4e9d8;font:bold 10px/1.35 system-ui;text-align:center;white-space:pre;box-shadow:0 0 8px #a66cff66';
+document.body.appendChild(lp);
+const goal_=()=>L.obj=='hold'?L.mark:E.find(e=>e.loopc=='obj'&&e.hp>0);
+lp.onclick=ev=>{ev.stopPropagation();const g=L&&goal_();if(g&&!pov){cam.x=g.x;cam.y=g.y;clamp()}};
+{const old=draw;draw=function(){old.apply(this,arguments);const show=!!(mode=='loop'&&L&&running&&!over&&!document.body.classList.contains('inmenu'));if(lp.hidden!==!show)lp.hidden=!show;if(!show)return;
+ const t='AREA '+L.run.area+' · '+OBJ[L.obj][0]+'\n'+(L.obj=='hold'?Math.floor(L.hold)+' / 40s held':left_()+' targets left');if(lp.textContent!==t)lp.textContent=t;
+ const st=$('stat'),hd=$('hd');if(st&&st.offsetWidth){const r=st.getBoundingClientRect(),h=hd&&hd.offsetWidth?hd.getBoundingClientRect():null,w=lp.offsetWidth,edge=h&&h.top<r.bottom&&h.left>r.right?h.left-4:innerWidth-4;let x_=r.right+5,y_=r.top;if(x_+w>edge){x_=Math.max(4,Math.min(r.right,innerWidth-4)-w);y_=r.bottom+4}lp.style.left=Math.round(x_)+'px';lp.style.top=Math.round(y_)+'px'}
+ const g=goal_();if(!g||pov)return;const v=view(),f=miniOff(),sc=MW/W;x.fillStyle='#c9a2ff';x.fillRect(f.x+v.w-MW-6+g.x*sc-3,f.y+6+g.y*sc-3,6,6);
+ const p=proj(g.x,30,g.y);if(p.x>0&&p.x<v.w&&p.y>0&&p.y<v.h&&L.obj=='hold'){const e=proj(g.x+160,2,g.y),rr=Math.abs(e.x-p.x);x.strokeStyle='#c9a2ff';x.lineWidth=3;x.beginPath();x.ellipse(p.x,p.y,rr,rr*.62,0,0,7);x.stroke()}}}
+/* ----- menu: start or continue a run ----- */
+const fresh_=f=>{const r={f,area:1,risk:'calm',obj:'purge',map:THEMES[Math.random()*3|0],money:1200,aether:60,relics:{},squad:['c','t','t','t','t','H','h']};set(KEY,r);return r};
+const enter=r=>go_(r.map);
+window.SF_LOOP={run,best:()=>get('sf_loopbest',0),fresh:f=>{go_(fresh_(f).map)},cont:()=>{const r=run();if(r)enter(r)},state:()=>L,clear:()=>clear_()};
+/* the page was reloaded to enter an area: start straight away */
+if(String(window.name)=='sfloop'&&run()){window.name='';const r=run();setTimeout(()=>{try{SF_MENU.pick.f=r.f;SF_MENU.pick.mode='loop';SF_MENU.play('normal');document.body.classList.remove('inmenu')}catch(e){console.error(e)}},80)}}
 </script></body></html>
