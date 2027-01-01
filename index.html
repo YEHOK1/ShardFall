@@ -4551,7 +4551,9 @@ panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retu
  if(d.x){$(d.x).click();return settings()}
  if(d.c){const c=COLORS[d.c];if(c[4]&&!rec.ach[c[4]])return;rec.color=d.c;keep_('sf_rec',rec);location.reload()}});
 const addBtn=(host,label,fn,id)=>{if(!host)return;const b=document.createElement('button');b.textContent=label;if(id)b.id=id;b.onclick=ev=>{ev.stopPropagation();fn()};host.appendChild(b);return b};
-{const m=$('manualBtn');if(m&&m.parentNode){const row=document.createElement('div');row.className='pick';m.parentNode.appendChild(row);addBtn(row,'Settings',settings,'setBtn');addBtn(row,'Records',records,'recBtn')}}
+{const m=$('manualBtn');if(m&&m.parentNode){addBtn(m.parentNode,'Settings',settings,'setBtn');addBtn(m.parentNode,'Records',records,'recBtn');
+ /* sound and HD live in Settings, so their title buttons stay out of sight */
+ const hd=$('mHd');if(hd&&hd.parentNode&&hd.parentNode.style)hd.parentNode.style.display='none'}}
 addBtn($('paused'),'Settings',settings,'setBtn2');
 /* 2 + 10. match report */
 const report=el('div','sfReport','sfp');report.hidden=true;
