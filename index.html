@@ -215,16 +215,16 @@ droid:()=>two(35,(a,g)=>{box(a,0,3.4,0,8,6,6,white,.4);box(a,1,3.6,0,8.4,1.4,6.4
 pipes:()=>two(37,(a,g)=>{const pts=[[-14,.5,-6],[-13,7,-5],[-4,7,0],[6,7,0],[13,7,5],[14,.5,7]];a.tube(pts,2.2,2.2,7,rust);a.tube([[-13,3,3],[0,3,5.5],[13,3,2]],1.3,1.3,5,steel);for(const x of[-4,6]){can(a,x,0,0,.9,6,dark);box(a,x,7,0,1.4,5.6,5.6,steel)}can(a,1,9,0,.6,3,dark);box(a,1,12.2,0,5,.7,.9,amber);box(a,1,12.2,0,.9,.7,5,amber);box(g,6,10.2,0,1.6,.8,1.6,cyan)}),
 lamp:()=>two(39,(a,g)=>{can(a,0,0,0,3,1.6,dark);a.tube([[0,1,0],[0,15,0]],1,.7,5,steel);can(g,0,15,0,1.6,3.4,cyan);can(a,0,18.4,0,2.4,.9,dark);for(let j=0;j<10;j++){const u=j/10*TAU,v=(j+1)/10*TAU;g.tri([0,.4,0],[Math.cos(v)*6,.4,Math.sin(v)*6],[Math.cos(u)*6,.4,Math.sin(u)*6],sh(cyan,.16))}})
 }})();
-const CAMP=typeof location!='undefined'&&location.hash=='#camp',CAMP2=typeof location!='undefined'&&location.hash=='#camp2',CAMP3=typeof location!='undefined'&&location.hash=='#camp3',CAMP4=typeof location!='undefined'&&location.hash=='#camp4';
-const MAP=(()=>{try{const h=(location.hash||'').slice(1);if(h=='camp')return 'jungle';if(h=='camp2')return 'ashen';if(h=='camp3')return 'station';if(h=='camp4')return 'frost';if(/^(ashen|station|jungle|frost)$/.test(h))return h;const k=localStorage.getItem('sf_map');return /^(station|jungle|frost)$/.test(k)?k:'ashen'}catch(e){return 'ashen'}})();
-const STATION=MAP=='station',JUNGLE=MAP=='jungle',FROSTMAP=MAP=='frost',ASHEN=MAP=='ashen'||FROSTMAP;
+const CAMP=typeof location!='undefined'&&location.hash=='#camp',CAMP2=typeof location!='undefined'&&location.hash=='#camp2',CAMP3=typeof location!='undefined'&&location.hash=='#camp3',CAMP4=typeof location!='undefined'&&location.hash=='#camp4',CAMP5=typeof location!='undefined'&&location.hash=='#camp5';
+const MAP=(()=>{try{const h=(location.hash||'').slice(1);if(h=='camp')return 'jungle';if(h=='camp2')return 'ashen';if(h=='camp3')return 'station';if(h=='camp4')return 'frost';if(h=='camp5')return 'dune';if(/^(ashen|station|jungle|frost|dune)$/.test(h))return h;const k=localStorage.getItem('sf_map');return /^(station|jungle|frost|dune)$/.test(k)?k:'ashen'}catch(e){return 'ashen'}})();
+const STATION=MAP=='station',JUNGLE=MAP=='jungle',FROSTMAP=MAP=='frost',SANDMAP=MAP=='dune',HILLS=FROSTMAP||SANDMAP,ASHEN=MAP=='ashen'||HILLS;
 /* ---------- Frozen Coast terrain: beach, middle shelf and clifftop. Height is drawn only; rules stay flat ---------- */
 const terrZ=(x,z)=>z+150*Math.sin(x*.0024)+55*Math.sin(x*.0061+1.7);
 const smooth_=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
-const terrH=FROSTMAP?(x,z)=>{const q=terrZ(x,z);return(58*(1-smooth_(1080,1320,q))+58*(1-smooth_(2300,2540,q))+5*Math.sin(x*.011)*Math.sin(z*.013))*(x<-4000?0:smooth_(30,60,Math.max(Math.abs(x),Math.abs(z))))}:()=>0;
+const terrH=FROSTMAP?(x,z)=>{const q=terrZ(x,z);return(58*(1-smooth_(1080,1320,q))+58*(1-smooth_(2300,2540,q))+5*Math.sin(x*.011)*Math.sin(z*.013))*(x<-4000?0:smooth_(30,60,Math.max(Math.abs(x),Math.abs(z))))}:SANDMAP?(x,z)=>(26*Math.pow(.5+.5*Math.sin(z*.0065+1.8*Math.sin(x*.0017)),3)+8*(.5+.5*Math.sin(x*.009)*Math.sin(z*.011)))*(x<-4000?0:smooth_(30,60,Math.max(Math.abs(x),Math.abs(z)))):()=>0;
 const TERR_GL=FROSTMAP?`float terrH(vec2 p){float q=p.y+150.*sin(p.x*.0024)+55.*sin(p.x*.0061+1.7);return(58.*(1.-smoothstep(1080.,1320.,q))+58.*(1.-smoothstep(2300.,2540.,q))+5.*sin(p.x*.011)*sin(p.y*.013))*(p.x<-4000.?0.:smoothstep(30.,60.,max(abs(p.x),abs(p.y))));}
-`:'float terrH(vec2 p){return 0.;}\n';
-if(FROSTMAP&&typeof THREE!='undefined'&&THREE.ShaderChunk&&THREE.ShaderChunk.project_vertex){
+`:SANDMAP?'float terrH(vec2 p){float a=.5+.5*sin(p.y*.0065+1.8*sin(p.x*.0017));return(26.*a*a*a+8.*(.5+.5*sin(p.x*.009)*sin(p.y*.011)))*(p.x<-4000.?0.:smoothstep(30.,60.,max(abs(p.x),abs(p.y))));}\n':'float terrH(vec2 p){return 0.;}\n';
+if(HILLS&&typeof THREE!='undefined'&&THREE.ShaderChunk&&THREE.ShaderChunk.project_vertex){
  const C_=THREE.ShaderChunk;C_.common+='\n'+TERR_GL;
  C_.project_vertex=`vec4 mvPosition=vec4(transformed,1.0);
 #ifdef USE_INSTANCING
@@ -247,6 +247,7 @@ gl_Position=projectionMatrix*mvPosition;`;
 }
 const jungleLow=[];
 const CORE={ashen:{warn:'The volcano rumbles: eruption in 12s',go:'The volcano is erupting! Avoid the red circles',hud:'Eruption',title:'The mountain wakes',sub:'Stay out of the red circles',col:'#ff7a50',banner:'#ff8a30',mark:'#ff3a20',pool:0xff4a0a,poolOp:.75,add:0,bomb:0xffa040,halo:0xff5a14,top:160,mini:'#ff5a14',mini2:'#ffc050'},
+dune:{warn:'The buried sun stirs: solar flare in 12s',go:'Solar flare! Avoid the gold rings',hud:'Solar flare',title:'The sun eye opens',sub:'Stay out of the gold rings',col:'#ffd070',banner:'#ffb020',mark:'#ffb000',pool:0xffa018,poolOp:.6,add:0,bomb:0xffe080,halo:0xffb020,top:150,mini:'#ffb020',mini2:'#ffe8a0'},
 frost:{warn:'The Leviathan stirs: frost nova in 12s',go:'Frost nova! Dodge the falling ice',hud:'Frost nova',title:'The Leviathan stirs',sub:'Stay out of the marked circles',col:'#8ad8ff',banner:'#8ad8ff',mark:'#4ab8ff',pool:0x9ad8ff,poolOp:.5,add:0,bomb:0xc8f0ff,halo:0x2a8aff,top:160,mini:'#4ab8ff',mini2:'#e8fbff'},
 station:{warn:'The power plant is overloading: discharge in 12s',go:'The power plant is discharging! Avoid the blue rings',hud:'Discharge',title:'Core overload',sub:'Stay out of the blue rings',col:'#7ad8ff',banner:'#7ad8ff',mark:'#7ad8ff',pool:0x3f7cff,poolOp:.55,add:1,bomb:0xc8f8ff,halo:0x7a6cff,top:262,mini:'#4aa8ff',mini2:'#e8fbff'},
 jungle:{warn:'The Elder Bloom is stirring: spore burst in 12s',go:'The Elder Bloom is bursting! Avoid the green rings',hud:'Bloom',title:'The Bloom awakens',sub:'Dodge the spores, then take its fruit',col:'#a8ff7a',banner:'#c8ff8a',mark:'#a8ff5a',pool:0x6ac82a,poolOp:.6,add:0,bomb:0xd8ff8a,halo:0xd060ff,top:240,mini:'#d060c0',mini2:'#a8ff7a'}}[MAP];
@@ -367,7 +368,7 @@ var SOL={g:new Map(),n:0,
  on(c){return(c.m==0||(c.m==1)===!!HD)&&!(c.k>=.45&&typeof gov!='undefined'&&gov.level>=3)},
  near(x,y,fn){const i=x>>6,j=y>>6;for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){const l=this.g.get(a*1000+b);if(l)for(const c of l)if(this.on(c))fn(c)}},
  hit(x,y,r){let h=false;this.near(x,y,c=>{if(Math.hypot(x-c.x,y-c.y)<c.r+r)h=true});return h}};
-function solidStep(){for(const e of E){if(!e.sp||flies(e)||e.type=='T'||e.type[0]=='B'&&'jmf'.includes(e.type[1])||e.hp<=0)continue;
+function solidStep(){for(const e of E){if(!e.sp||flies(e)||e.type=='T'||e.type[0]=='B'&&'jmfk'.includes(e.type[1])||e.hp<=0)continue;
   const ur=Math.min(e.r||8,22)*.7,lx=e._lx===undefined?e.x:e._lx,ly=e._ly===undefined?e.y:e._ly,vx=e.x-lx,vy=e.y-ly;
   // safety net: a unit boxed in by a tight cluster for over two seconds may squeeze through
   if(e._gh>clock){e._lx=e.x;e._ly=e.y;continue}
@@ -445,6 +446,8 @@ if(who>=0&&(s.own<0||foeOf(who,s.own))){if(s.by<0||foeOf(s.by,who)){s.by=who;s.p
 else if(!here.size||who>=0)s.prog=Math.max(0,s.prog-dt/8);
 if(s.own>=0)produce(s,dt)}}
 // upgrades
+/* army size of each unit: up here because menus can be drawn while the game is still loading */
+const POP={h:2,p:2,t:2,H:2,s:4,m:5,w:4,x:3,f:3,j:3,r:4,i:7,v:5,z:8,q:5,c:8,k:15,l:15,n:15};
 const UPG={U_w:['w','Weapons'],U_a:['a','Armor'],U_h:['h','Harvest'],U_l:['l','Leader'],U_b:['b','Base'],U_as:['as','Small unit abilities'],U_am:['am','Medium unit abilities'],U_ah:['ah','Heavy unit abilities']},BCOST=[[800,0,30],[1200,60,45],[1800,120,60]],
 BASEUP=[[['Army room','Army limit +50'],['Bastion guns','Your bases shoot farther and much harder'],['Drop pods','Every minute, 3 troopers and a heavy land at your base']],
 [['Army room','Army limit +50'],['Spawning tide','Your base hatches 4 swarmlings every 40 seconds'],['Choking roots','Enemies near your bases are slowed and torn apart']],
@@ -645,7 +648,7 @@ for(let t=0,n=0;t<600&&n<2;t++){const x=80+rn()*(W/2-160),y=80+rn()*(H/2-240),r=
 for(const f of made)for(const [fx,fy] of[[0,0],[1,0],[0,1],[1,1]]){const m=([x,y])=>[fx?W-x:x,fy?H-y:y],pts=f.pts.map(m),end=m(f.at||f.pts[f.pts.length-1]);
   if(pts.length){FLOWS.push(pts);for(const [x,y] of pts)LAVA.push([x,y,15])}LPOOLS.push([end[0],end[1],f.pr]);LAVA.push([end[0],end[1],f.pr*.9])}}
 /* the Frozen Coast has no lava: where the pools would be, the ice is thin */
-const ICE=FROSTMAP?LPOOLS.map(([x,y,r])=>({x,y,r:r*1.15,s:0,broke:0})):[];if(FROSTMAP)LAVA.length=FLOWS.length=LPOOLS.length=0;
+const ICE=FROSTMAP?LPOOLS.map(([x,y,r])=>({x,y,r:r*1.15,s:0,broke:0})):[];const SINK=SANDMAP?LPOOLS.map(([x,y,r])=>({x,y,r:r*1.1})):[];if(HILLS)LAVA.length=FLOWS.length=LPOOLS.length=0;
 /* mission 2's road from the home hive to the volcano, kept clear of rock and ruin */
 const ROAD=[[640,3150],[900,2900],[1220,3200],[1760,3300],[2350,3120],[2850,2720],[2560,2260],[2040,2430],[1900,2080]];
 const nearRoad=(x,y)=>{let d=1e9;for(let i=1;i<ROAD.length;i++){const [ax,ay]=ROAD[i-1],[bx,by]=ROAD[i],u=bx-ax,v=by-ay,k=Math.max(0,Math.min(1,((x-ax)*u+(y-ay)*v)/(u*u+v*v)));d=Math.min(d,Math.hypot(x-ax-u*k,y-ay-v*k))}return d};
@@ -661,8 +664,9 @@ if(CAMP3){const drop_=(l,f)=>{for(let i=l.length-1;i>=0;i--)if(f(l[i]))l.splice(
  for(const l of[RUINS,CITY])drop_(l,([x,y,w,h])=>off(x+w/2,y+h/2)<Math.hypot(w,h)/2+95);drop_(VENTS,([x,y])=>off(x,y)<120)}
 /* mission 4: three signal fires from the beach to the clifftop, with open ground round each */
 const BEACONS=[[1250,2780],[2550,1450],[1800,560]];
-if(CAMP4){const drop_=(l,f)=>{for(let i=l.length-1;i>=0;i--)if(f(l[i]))l.splice(i,1)};
- const off=(x,y)=>Math.min(...BEACONS.map(([a,b])=>Math.hypot(x-a,y-b)));
+const TOMBS=[[700,1500],[3100,1900],[2000,620]];
+if(CAMP4||CAMP5){const drop_=(l,f)=>{for(let i=l.length-1;i>=0;i--)if(f(l[i]))l.splice(i,1)};
+ const off=(x,y)=>Math.min(...(CAMP5?TOMBS:BEACONS).map(([a,b])=>Math.hypot(x-a,y-b)));
  for(const l of[LAKES,PITS,ROCKS,CLIFFS,MONOS,CONES])drop_(l,([x,y,r])=>off(x,y)<r+190);
  for(const l of[RUINS,CITY])drop_(l,([x,y,w,h])=>off(x+w/2,y+h/2)<Math.hypot(w,h)/2+180);drop_(VENTS,([x,y])=>off(x,y)<170)}
 function taken(px,py,r){return LAVA.some(([a,b,q])=>Math.hypot(px-a,py-b)<q+r)||blocked(px,py,r)||BRIDGES.some(b=>Math.abs(px-b)<85+r&&Math.abs(py-H/2)<125+r)||SITES.some(([a,b,q])=>Math.hypot(px-a,py-b)<q+r)}
@@ -705,7 +709,7 @@ function attack(e,tg){hurt(tg,e.dmg,e);e.wait=e.cd;e.flash=.14;e.a=Math.atan2(tg
  if(e.type=='G'||e.type=='Y'){booms.push({x:tg.x,y:tg.y,t:0,r:55});for(const u of near(tg,60))hurt(u,e.dmg*.6,e)}
  if(e.type=='X'){booms.push({x:e.x,y:e.y,t:0,r:110});for(const u of near(e,110))hurt(u,e.dmg,e)}
  if(e.type=='d'){booms.push({x:tg.x,y:tg.y,t:0,r:45});for(const u of near(tg,55))hurt(u,e.dmg*.6,e)}
- if(e.type=='T'||e.type=='Bj'||e.type=='Bm'||e.type=='Bf'){booms.push({x:tg.x,y:tg.y,t:0,r:80});for(const u of near(tg,75))hurt(u,e.dmg*.7,e)}
+ if(e.type=='T'||e.type=='Bj'||e.type=='Bm'||e.type=='Bf'||e.type=='Bk'){booms.push({x:tg.x,y:tg.y,t:0,r:80});for(const u of near(tg,75))hurt(u,e.dmg*.7,e)}
  if(e.type=='n'){booms.push({x:e.x,y:e.y,t:0,r:80});for(const u of near(e,80))hurt(u,e.dmg,e);e.hp=Math.min(e.max,e.hp+80)}}
 function step(dt){
 clock+=dt;envStep(dt);leadStep(dt);world(dt);money+=2*dt;for(const B of brains)if(B&&!dead[B.s]&&!solo()){B.m+=2*B.d.inc*dt;if((B.wait-=dt)<=0){B.wait=B.d.think;think(B)}}
@@ -1232,7 +1236,7 @@ function buildLava(){const tex=(()=>{const t=paint(256,256,g=>{let s=17;const rn
  for(const set of[F,D])set.forEach(([P,U,m],i)=>{if(P.length){const q=mesh(P,U,m,i==2?2:0);if(i==1){q.frustumCulled=false;clockIn(q)}}});
  const basalt=mat(0x251c1a,.08,.95);LPOOLS.forEach(([x,z,r],n)=>{for(let i=0;i<9;i++){const a=i*.7+n,d=r+9+(i%3)*3,k=4+(i*5+n)%7,q=M(S,'rock',basalt,x+Math.cos(a)*d,k*.3,z+Math.sin(a)*d,k,k*.7,k);q.rotation.set(i,a,0)}})}
 const volcano=new THREE.Group();volcano.position.set(VOLCANO.x,0,VOLCANO.y);S.add(volcano);
-if(ASHEN&&!FROSTMAP){buildLava();makeVolcano(S,VOLCANO.x,VOLCANO.y,148,178,3,true);CONES.forEach(([x,y,r],i)=>makeVolcano(S,x,y,r*.95,r*(1.25+(i>>2)%3*.16),11+(i>>2),false))}
+if(ASHEN&&!HILLS){buildLava();makeVolcano(S,VOLCANO.x,VOLCANO.y,148,178,3,true);CONES.forEach(([x,y,r],i)=>makeVolcano(S,x,y,r*.95,r*(1.25+(i>>2)%3*.16),11+(i>>2),false))}
 const gateMeshes=[400,W-400].map(gx=>{const g=new THREE.Group(),iron=mat(0x3a3436,.85,.4),door=new THREE.Group();for(const s of[-76,76]){M(g,'box',mat(0x55524f,.1,.9),s,30,0,16,60,24);M(g,'ball',mat(0xffa030,0,.3,1),s,66,0,6)}
 for(let i=-6;i<=6;i++)rod(door,new V(i*11,0,0),new V(i*11,44,0),3,iron);for(const y of[10,34])M(door,'box',iron,0,y,0,142,5,7);g.add(door);g.door=door;g.position.set(gx,0,H/2);S.add(g);return g});
 const lavaMat=new THREE.MeshBasicMaterial({color:CORE.pool,transparent:true,opacity:CORE.poolOp,depthWrite:false,blending:CORE.add?THREE.AdditiveBlending:THREE.NormalBlending}),bombMat=new THREE.MeshBasicMaterial({color:CORE.bomb});
@@ -1246,15 +1250,15 @@ else{rod(g,new V(0,8,0),new V(0,70,0),5,metal);const q=M(g,'ring',mat(LIT[-1],0,
 g.glow=glow;g.position.set(m.x,0,m.y);g.scale.setScalar(1.45);S.add(g);return g}
 function drawEnv(){for(const m of MACH){let g=machMeshes.get(m.id);if(!g)machMeshes.set(m.id,g=machModel(m));if(g.own!==m.own){g.own=m.own;for(const q of g.glow)q.material=mat(LIT[m.own],0,.3,1)}}GATES.forEach((g,i)=>{const d=gateMeshes[i].door;d.position.y+=((g.closed?0:-46)-d.position.y)*.2});
 sync(poolMeshes,pools,p=>{const q=new THREE.Mesh(new THREE.CircleGeometry(p.r,20),lavaMat);q.rotation.x=-Math.PI/2;S.add(q);return q},(q,p)=>{q.position.set(p.x,2,p.y);q.visible=visAt(p);q.scale.setScalar(Math.min(1,p.t/5))});
-sync(bombMeshes,bombs,b=>{const q=new THREE.Mesh(geo.ball,bombMat);if(FROSTMAP){q.geometry=new THREE.OctahedronGeometry(1);q.scale.set(7,20,7)}else q.scale.setScalar(11);const h=new THREE.Mesh(geo.ball,new THREE.MeshBasicMaterial({color:CORE.halo,transparent:true,opacity:.4,depthWrite:false,blending:THREE.AdditiveBlending}));h.scale.setScalar(2.1);q.add(h);S.add(q);return q},(q,b)=>{const k=b.t/1.8;q.position.set(VOLCANO.x+(b.x-VOLCANO.x)*k,CORE.top*(1-k)+400*k*(1-k),VOLCANO.y+(b.y-VOLCANO.y)*k);q.rotation.x=b.t*5});
+sync(bombMeshes,bombs,b=>{const q=new THREE.Mesh(geo.ball,bombMat);if(HILLS){q.geometry=new THREE.OctahedronGeometry(1);q.scale.set(7,20,7)}else q.scale.setScalar(11);const h=new THREE.Mesh(geo.ball,new THREE.MeshBasicMaterial({color:CORE.halo,transparent:true,opacity:.4,depthWrite:false,blending:THREE.AdditiveBlending}));h.scale.setScalar(2.1);q.add(h);S.add(q);return q},(q,b)=>{const k=b.t/1.8;q.position.set(VOLCANO.x+(b.x-VOLCANO.x)*k,CORE.top*(1-k)+400*k*(1-k),VOLCANO.y+(b.y-VOLCANO.y)*k);q.rotation.x=b.t*5});
 const sky=SKY[weather];S.background.setHex(sky.bg);S.fog.color.setHex(sky.bg);S.fog.near=sky.near*zoom;S.fog.far=sky.far*zoom;sun.intensity+=(sky.sun+flash*2-sun.intensity)*.15}
 const onView=(p,v)=>p.x>-80&&p.x<v.w+80&&p.y>-80&&p.y<v.h+80;
 function envOverlay(v){
 for(const m of marks){const p=proj(m.x,2,m.y);if(!onView(p,v))continue;const q=proj(m.x+m.r,2,m.y),rx=Math.abs(q.x-p.x)||20;x.strokeStyle=m.col||(m.bolt?'#bfe4ff':CORE.mark);x.lineWidth=2;x.beginPath();x.ellipse(p.x,p.y,rx,rx*.65,0,0,7);x.stroke()}
 for(const m of strikes){const p=proj(m.x,2,m.y);if(!onView(p,v))continue;x.strokeStyle='#eaf6ff';x.lineWidth=3;x.beginPath();let px=p.x+20;x.moveTo(px,0);for(let i=1;i<6;i++){px=p.x+rand(30);x.lineTo(px,p.y*i/6)}x.lineTo(p.x,p.y);x.stroke()}
-try{if(STATION)plantOverlay(v);else if(JUNGLE)bloomOverlay(v);else if(!FROSTMAP){const p=proj(VOLCANO.x,185,VOLCANO.y);if(onView(p,v)){const n=erupting>0?10:4;for(let i=0;i<n;i++){const k=(clock*(erupting>0?.9:.25)+i/n)%1;x.fillStyle=erupting>0&&i%2?`rgba(255,120,30,${.7*(1-k)})`:`rgba(60,52,50,${.5*(1-k)})`;x.beginPath();x.arc(p.x+Math.sin(i*4+clock)*14+k*25,p.y-k*110,8+k*26,0,7);x.fill()}}}}catch(err){}
+try{if(STATION)plantOverlay(v);else if(JUNGLE)bloomOverlay(v);else if(!HILLS){const p=proj(VOLCANO.x,185,VOLCANO.y);if(onView(p,v)){const n=erupting>0?10:4;for(let i=0;i<n;i++){const k=(clock*(erupting>0?.9:.25)+i/n)%1;x.fillStyle=erupting>0&&i%2?`rgba(255,120,30,${.7*(1-k)})`:`rgba(60,52,50,${.5*(1-k)})`;x.beginPath();x.arc(p.x+Math.sin(i*4+clock)*14+k*25,p.y-k*110,8+k*26,0,7);x.fill()}}}}catch(err){}
 for(const g of GATES){if(!seen[fi(g.x,g.y)])continue;const p=proj(g.x,80,g.y);if(!onView(p,v))continue;x.fillStyle='#e6dccb';x.font='11px system-ui';x.textAlign='center';x.fillText(g.closed?'Gate shut '+Math.ceil(g.t)+'s':'Gate open',p.x,p.y)}
-if(weather=='storm'&&!FROSTMAP){x.strokeStyle='rgba(180,200,220,.35)';x.lineWidth=1;x.beginPath();for(let i=0;i<110;i++){const px=(i*97+clock*190)%(v.w+40)-20,py=(i*53+clock*760)%(v.h+30)-15;x.moveTo(px,py);x.lineTo(px-5,py+15)}x.stroke()}
+if(weather=='storm'&&!HILLS){x.strokeStyle='rgba(180,200,220,.35)';x.lineWidth=1;x.beginPath();for(let i=0;i<110;i++){const px=(i*97+clock*190)%(v.w+40)-20,py=(i*53+clock*760)%(v.h+30)-15;x.moveTo(px,py);x.lineTo(px-5,py+15)}x.stroke()}
 if(flash>0){x.fillStyle=`rgba(220,235,255,${flash*.5})`;x.fillRect(0,0,v.w,v.h)}
 x.font='12px system-ui';x.textAlign='center';x.fillStyle=erupting>0||eruptIn<12?CORE.col:'#e6dccb';x.shadowColor='#000';x.shadowBlur=5;if(!window.SF_HUD)x.fillText(SKY[weather].name.split(':')[0]+'  ·  '+CORE.hud+' '+(erupting>0?'now':Math.floor(eruptIn/60)+':'+String(Math.floor(eruptIn%60)).padStart(2,'0'))+(window.SF_DROP?'  ·  Ships '+Math.floor(SF_DROP.clock()/60)+':'+String(SF_DROP.clock()%60).padStart(2,'0'):''),v.w/2,v.h>v.w?v.h-8:44);if(mode=='surv'&&running&&!window.SF_HUD)x.fillText((sv.wave?'Wave '+sv.wave:'Get ready')+'  ·  '+(sv.cleared?'next in '+Math.ceil(sv.next)+'s':(E.filter(e=>e.wv).length+sv.queue.length)+' enemies left'),v.w/2,v.h>v.w?v.h-24:60);x.shadowBlur=0}
 function nameY(){const b=$('exitCam'),w=$('wrap');if(!b||!b.getBoundingClientRect||!w.getBoundingClientRect)return 62;const y=b.getBoundingClientRect().bottom-w.getBoundingClientRect().top+18;let n=y>0&&y<200?Math.max(62,y):62;const o=$('sfObj');if(o&&!o.hidden&&o.getBoundingClientRect)n=Math.max(n,o.getBoundingClientRect().bottom-w.getBoundingClientRect().top+18);return n}
@@ -1318,7 +1322,7 @@ let down,hold,pinch,lastTap={t:0};const pts=new Map();
 const at=e=>({x:e.offsetX,y:e.offsetY});
 const tool=(k,on)=>{const b=document.getElementById('k_'+k);b&&b.classList.toggle('on',on)};
 const onScreen=u=>proj(u.x,u.type=='w'?48:u.type=='l'?95:'EFG'.includes(u.type)?50:u.type=='k'?70:u.sp?14:28,u.y);
-const ground_=q=>{const v=view();ray.setFromCamera({x:q.x/v.w*2-1,y:1-q.y/v.h*2},P);let h=null,y=0;for(let i=0;i<(FROSTMAP?9:1);i++){plane.constant=-y;h=ray.ray.intersectPlane(plane,new V());if(!h)break;y+=(terrH(h.x,h.z)-y)*(i<4?1:.5)}plane.constant=0;return h&&{x:h.x,y:h.z}};
+const ground_=q=>{const v=view();ray.setFromCamera({x:q.x/v.w*2-1,y:1-q.y/v.h*2},P);let h=null,y=0;for(let i=0;i<(HILLS?9:1);i++){plane.constant=-y;h=ray.ray.intersectPlane(plane,new V());if(!h)break;y+=(terrH(h.x,h.z)-y)*(i<4?1:.5)}plane.constant=0;return h&&{x:h.x,y:h.z}};
 const MINI_DRAG=.4;
 function miniJump(q){const v=view(),sc=MW/W,mx=v.w-MW-6,f=miniOff();if(!inMini(q))return false;cam.x=(q.x-f.x-mx)/sc;cam.y=(q.y-f.y-6)/sc;clamp();return true}
 const b_name=u=>(brood(u.own)&&BN[u.type])||(graft(u.own)&&GFN[u.type])||(facOf(u.own)===0&&u.type!='c'&&HN[u.type])||NAMES[u.type]||{s:'Heavy',m:'Bombard',w:'Gargoyle',x:'Marksman',f:'Flamer',j:'Jump trooper'}[u.type]||'Unit';
@@ -2755,7 +2759,7 @@ function dropStep(dt){
   e.tg=best;e.dest=best||dist(e,e.post)<90?null:{x:e.post.x,y:e.post.y}}}
 const oldStep=step;step=function(dt){oldStep(dt);if(!over)dropStep(dt)};
 const oldReset=reset;reset=function(){for(const s of ships)if(s.g)S.remove(s.g);ships=[];wait=EVERY;think=0;oldReset()};
-window.SF_DROP={at:(x,y,max)=>{ships.push({x,y,t:-WARN,n:0,max,a:Math.random()*6.283});say('A drop ship is coming for the Core!');banner('Drop ship inbound','Guard the Core','#ff5a3a');sfx('horn',1,1)},clock:()=>Math.max(0,Math.ceil(wait-(wait>EVERY?EVERY:0))),ships:()=>ships,now:()=>{wait=WARN},craft:()=>craft()};
+window.SF_DROP={loop:(x,y,max)=>{ships.push({x,y,t:-WARN,n:0,max,a:Math.random()*6.283})},at:(x,y,max)=>{ships.push({x,y,t:-WARN,n:0,max,a:Math.random()*6.283});say('A drop ship is coming for the Core!');banner('Drop ship inbound','Guard the Core','#ff5a3a');sfx('horn',1,1)},clock:()=>Math.max(0,Math.ceil(wait-(wait>EVERY?EVERY:0))),ships:()=>ships,now:()=>{wait=WARN},craft:()=>craft()};
 // robot bodies
 const steel=()=>mat(STATION?0xc8ccd4:0x555b66,.7,.35),black=()=>mat(STATION?0x2a3040:0x1b1c22,.6,.45),rust=()=>mat(STATION?0xe87a1e:0x8a4a2c,.4,.6),eye=()=>mat(STATION?0x3aa0ff:0xff3a22,0,.3,1),core=()=>mat(STATION?0xffb030:0x55e0ff,0,.3,1);
 /* Ashen Wilds: what drops from the ships there are creatures of cooled rock with fire inside */
@@ -3783,8 +3787,8 @@ const clumps=(n,r,size)=>{const out=[];for(let i=0;i<n*5&&out.length<n;i++){cons
 for(const [name,n,r,size] of[['crates',80,12,3],['canisters',60,9,3],['hydro',70,11,3],['cables',90,11,3],['vents',60,11,2],['antenna',40,8,1],['terminal',40,8,1],['droid',35,10,1],['pipes',50,13,2],['lamp',110,6,1]]){const at_=clumps(phone?n:n*1.25|0,r,size),R={crates:10,canisters:7,hydro:9,vents:9,antenna:6,terminal:7,droid:8,pipes:10,lamp:4}[name];lay(PROP[name](),at_);if(R)at_.forEach(([x,z,k],i)=>SOL.add(x,z,R*k,0,(i*.618)%1))}}
 
 function goMap(name){try{if(!/^camp/.test(name))localStorage.setItem('sf_map',name)}catch(e){}try{history.replaceState(null,'','#'+name)}catch(e){try{location.hash=name}catch(f){}}location.reload()}
-$('mapBtn').textContent='Map: '+{ashen:'Ashen Wilds',station:'Station Ruins',jungle:'Alien Jungle',frost:'Frozen Coast'}[MAP]+'  ⇄';
-$('mapBtn').onclick=ev=>{ev.stopPropagation();save();goMap({ashen:'station',station:'jungle',jungle:'frost',frost:'ashen'}[MAP])};
+$('mapBtn').textContent='Map: '+{ashen:'Ashen Wilds',station:'Station Ruins',jungle:'Alien Jungle',frost:'Frozen Coast',dune:'Bone Sands'}[MAP]+'  ⇄';
+$('mapBtn').onclick=ev=>{ev.stopPropagation();save();goMap({ashen:'station',station:'jungle',jungle:'frost',frost:'dune',dune:'ashen'}[MAP])};
 $('shuffleBtn').hidden=false;$('shuffleBtn').onclick=ev=>{ev.stopPropagation();save();location.reload()};
 if(STATION){Object.assign(SKY.clear,{bg:0x0b1020,name:'☀ Stable'});Object.assign(SKY.fog,{bg:0x39485c,name:'≋ Coolant haze: short sight'});Object.assign(SKY.storm,{bg:0x0d1024,name:'⛈ Ion storm: lightning, slow deck'});
   SKY.clear.bg=0x27344a;SKY.fog.bg=0x485a72;SKY.storm.bg=0x22224a;}
@@ -4494,7 +4498,7 @@ if(PHONE&&typeof wld!='undefined'&&wld.lights)for(const l of wld.lights)S.remove
 const root=$('start');if(!root||!document.body)return;
 const put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const MODE_NAMES={loop:'Shardloop',duel:'1 v 1',two:'2 v 2',solo:'1 v 3',three:'3 v 3',ffa3:'Free for all (3)',ffa4:'Free for all (4)',surv:'Survival',tut:'Tutorial'};
-const MAPS={ashen:['Ashen Wilds','Volcanoes, lava flows and drop ships'],station:['Station Ruins','A broken space city with feral machines'],jungle:['Alien Jungle','Dense growth, lakes and living beasts'],frost:['Frozen Coast','A frozen leviathan, thin ice, blizzards and avalanches']};
+const MAPS={ashen:['Ashen Wilds','Volcanoes, lava flows and drop ships'],station:['Station Ruins','A broken space city with feral machines'],jungle:['Alien Jungle','Dense growth, lakes and living beasts'],frost:['Frozen Coast','A frozen leviathan, thin ice, blizzards and avalanches'],dune:['Bone Sands','A buried sun temple, quicksand, dust devils and sandstorms']};
 const FACS=[['Warhost','Armoured soldiers: single, tougher troopers with rifles.'],['Brood','Alien swarm: troopers hatch in weaker pairs, beasts for infantry.'],['Graft','Flesh and machine: units self-repair, nerve weapons slow.']];
 const pick={mode:'duel',f:FAC,e:FOE};
 try{const w=JSON.parse(get('sf_pick'));if(w&&MODE_NAMES[w.mode]&&w.mode!='tut')pick.mode=w.mode}catch(e){}
@@ -4547,7 +4551,7 @@ let shown=[];
 function manual(){const [title,list]=GROUPS[tab];
  shown=typeof list=='string'?(window.SF_VIEW?SF_VIEW[list]:[]):list.map(t=>{const k=t=='g'?'gate':t=='u'?'spire':t;return{id:t,t:k,own:0,n:nameOf(t,pick.f),d:NOTE[t]}});
  const body=shown.map((it,i)=>{if(it.boss)return`<button class="entry" data-v="${i}"><strong>${it.n} ›</strong><small>${it.d}</small><em>Mission ${it.mission} · HP ${it.hp[0]}–${it.hp[3]}</em></button>`;const d=it.t&&it.own===0&&!it.up?D[it.t]||{}:{},au=d.aether||d.ae||d.mo||0,stat=[d.cost?'◆'+d.cost:'',au?'✦'+au:'',d.hp?'HP '+d.hp:'',d.dmg?'Damage '+d.dmg:'',d.heal?'Heals '+d.heal+' HP a second':'',d.rng?'Range '+d.rng:'',it.own===0&&!it.up&&d.sp?{as:'Small',am:'Medium',ah:'Heavy'}[abKey(it.t)]+' ability upgrade':''].filter(Boolean).join(' · ');return`<button class="entry" data-v="${i}"><strong>${it.n} ›</strong><small>${it.d}</small>${stat?`<em>${stat}</em>`:''}</button>`}).join('');
- return`<p class="hint">Map</p><div class="pick four">${Object.keys(MAPS).map(m=>`<button data-mm="${m}" class="${m==MAP?'on':''}">${MAPS[m][0]}</button>`).join('')}</div><p class="hint">Faction</p><div class="pick three">${FACS.map((f,i)=>`<button data-mf="${i}" class="${i==pick.f?'on':''}">${f[0]}</button>`).join('')}</div><div class="pick five">${GROUPS.map((g,i)=>`<button data-tab="${i}" class="${i==tab?'on':''}">${g[0]}</button>`).join('')}</div><div id="entries">${body}${list=='field'&&window.SF_VIEW?`<p class="hint">Hazards on this map</p>`+SF_VIEW.hazards.map(h=>`<p class="hint">• ${h}</p>`).join(''):''}</div>`}
+ return`<p class="hint">Map</p><div class="pick five">${Object.keys(MAPS).map(m=>`<button data-mm="${m}" class="${m==MAP?'on':''}">${MAPS[m][0]}</button>`).join('')}</div><p class="hint">Faction</p><div class="pick three">${FACS.map((f,i)=>`<button data-mf="${i}" class="${i==pick.f?'on':''}">${f[0]}</button>`).join('')}</div><div class="pick five">${GROUPS.map((g,i)=>`<button data-tab="${i}" class="${i==tab?'on':''}">${g[0]}</button>`).join('')}</div><div id="entries">${body}${list=='field'&&window.SF_VIEW?`<p class="hint">Hazards on this map</p>`+SF_VIEW.hazards.map(h=>`<p class="hint">• ${h}</p>`).join(''):''}</div>`}
 /* ----- screens ----- */
 const STEPS=['mode','map','faction','enemy','level'],HEAD={mode:'Choose a battle',map:'Choose a map',faction:'Choose your faction',enemy:'Choose the enemy',level:'Choose difficulty',manual:'Units and structures',loop:'Shardloop',camp:'Missions',hub:'Choose your game'};
 function campDiff(){let d;try{d=localStorage.getItem('sf_cdiff')}catch(e){}return pick.cd||d||'medium'}
@@ -4567,7 +4571,7 @@ function show(name){screen=name;const i=STEPS.indexOf(name);
  if(name=='manual')h=manual();
  if(name=='hub')h=hubHtml();
  if(name=='loop'){const r=SF_LOOP.run();h=(r?card('data-lp="cont"','Continue run','Area '+r.area+'. '+FACS[r.f][0]+'.'):'')+`<p class="hint">New run as</p><div class="pick three">${FACS.map((f,i)=>`<button data-lf="${i}" class="${i==pick.f?'on':''}">${f[0]}</button>`).join('')}</div>`+card('data-lp="new"','Enter the loop','Random areas, random gates. Your run ends if your leader or your Ark falls.')}
- if(name=='camp')h=`<div class="pick three">${FACS.map((f,i)=>`<button data-cf="${i}" class="${i==pick.f?'on':''}">${f[0]}</button>`).join('')}</div>`+`<p class="hint">Difficulty</p><div class="pick four">${[['easy','Easy'],['medium','Medium'],['hard','Hard'],['brutal','Brutal']].map(([k,n])=>`<button data-cd="${k}" class="${k==campDiff()?'on':''}">${n}</button>`).join('')}</div><p class="hint">${{easy:'Weaker enemies, rare raids, extra bloodstone.',medium:'A fair fight.',hard:'Tougher, larger enemy forces and more raids.',brutal:'Huge forces, constant raids, little bloodstone and a longer hold.'}[campDiff()]}</p>`+card('data-mission="1"','1 · The Green Descent','Build a base, train an army and push down a jungle trail. Clear the nest, hold the beacon, then bring down the Elder.')+card('data-mission="2"','2 · The Siege Core','Ashen Wilds. Escort a siege crawler across the lava fields and seal the volcano.')+card('data-mission="3"','3 · Titan Hunt','Station Ruins. A giant machine walks the city. Break the three pylons that shield it, then bring it down.')+card('data-mission="4"','4 · Signal Fires','Frozen Coast. Fight from the beach to the clifftop through blizzards, relight three signal fires, then bring down the Rime Warden.')+'<p class="hint">More missions to come.</p>';
+ if(name=='camp')h=`<div class="pick three">${FACS.map((f,i)=>`<button data-cf="${i}" class="${i==pick.f?'on':''}">${f[0]}</button>`).join('')}</div>`+`<p class="hint">Difficulty</p><div class="pick four">${[['easy','Easy'],['medium','Medium'],['hard','Hard'],['brutal','Brutal']].map(([k,n])=>`<button data-cd="${k}" class="${k==campDiff()?'on':''}">${n}</button>`).join('')}</div><p class="hint">${{easy:'Weaker enemies, rare raids, extra bloodstone.',medium:'A fair fight.',hard:'Tougher, larger enemy forces and more raids.',brutal:'Huge forces, constant raids, little bloodstone and a longer hold.'}[campDiff()]}</p>`+card('data-mission="1"','1 · The Green Descent','Build a base, train an army and push down a jungle trail. Clear the nest, hold the beacon, then bring down the Elder.')+card('data-mission="2"','2 · The Siege Core','Ashen Wilds. Escort a siege crawler across the lava fields and seal the volcano.')+card('data-mission="3"','3 · Titan Hunt','Station Ruins. A giant machine walks the city. Break the three pylons that shield it, then bring it down.')+card('data-mission="4"','4 · Signal Fires','Frozen Coast. Fight from the beach to the clifftop through blizzards, relight three signal fires, then bring down the Rime Warden.')+card('data-mission="5"','5 · The Sunken King','Bone Sands. Carry three sun relics home from the tombs, then bring down the king who wants them back.')+'<p class="hint">More missions to come.</p>';
  $('mBody').innerHTML=h;root.scrollTop=0}
 root.classList.add('m2');
 root.innerHTML=`<div id="mTitle"><div class="logo"><b>SHARDFALL</b><span>Hold the last hive</span></div><div class="foot"><button id="tapStart">TAP TO START</button><button id="cont" hidden></button><button id="manualBtn">Units and structures</button><div class="pick"><button id="mHd"></button><button id="mSnd"></button></div></div></div>
@@ -4618,7 +4622,7 @@ root.onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagati
  if(b.id=='manualBtn'){tab=0;return show('manual')}
  if(d.cf!==undefined){pick.f=+d.cf;return show('camp')}
  if(d.cd){pick.cd=d.cd;put('sf_cdiff',d.cd);return show('camp')}
- if(d.mission){put('sf_faction',pick.f);window.name='sfcamp:'+pick.f+':'+campDiff();$('mHead').textContent='Loading mission…';$('mBody').innerHTML='';return goMap(d.mission=='4'?'camp4':d.mission=='3'?'camp3':d.mission=='2'?'camp2':'camp')}
+ if(d.mission){put('sf_faction',pick.f);window.name='sfcamp:'+pick.f+':'+campDiff();$('mHead').textContent='Loading mission…';$('mBody').innerHTML='';return goMap(d.mission=='5'?'camp5':d.mission=='4'?'camp4':d.mission=='3'?'camp3':d.mission=='2'?'camp2':'camp')}
  if(b.id=='cont')return resume();
  if(b.id=='mHd'){$('hd').click();return show('title')}
  if(b.id=='mSnd'){$('mute').click();return show('title')}
@@ -4683,7 +4687,7 @@ function settings(){const slider=(k,n)=>`<label><span>${n}</span><input type="ra
  <button data-t="lefty">Left-handed sticks: ${onoff(SET.lefty)}</button><button data-t="auto">Auto performance: ${onoff(SET.auto)}</button>
  <button data-x="hd">${$('hd').textContent}</button><button data-x="mute">${$('mute').textContent}</button><button data-x="close">Back</button></div>`;panel.hidden=false}
 /* 10. records, achievements, colours */
-const ACH=[['win','First victory'],['hard','Win on hard'],['kills','500 enemies destroyed'],['facs','Win with all three factions'],['fast','Win in under 12 minutes'],['wave','Reach survival wave 10'],['m1','Win The Green Descent'],['m2','Win The Siege Core'],['m3','Win Titan Hunt'],['m4','Win Signal Fires'],['camp','Win all three campaign missions'],['brutal','Win a campaign mission on Brutal']];
+const ACH=[['win','First victory'],['hard','Win on hard'],['kills','500 enemies destroyed'],['facs','Win with all three factions'],['fast','Win in under 12 minutes'],['wave','Reach survival wave 10'],['m1','Win The Green Descent'],['m2','Win The Siege Core'],['m3','Win Titan Hunt'],['m4','Win Signal Fires'],['m5','Win The Sunken King'],['camp','Win all three campaign missions'],['brutal','Win a campaign mission on Brutal']];
 const COLORS={gold:['Gold',0x27496b,'#e8b45a',0xffc24a,null],ivory:['Ivory',0x8d877a,'#f4efe0',0xfff2d0,'win'],ice:['Ice',0x1d6f7a,'#6ff2ff',0x6ff2ff,'kills'],rose:['Rose',0x8a2c4a,'#ff8fb0',0xff7aa0,'hard'],ember:['Ember',0x8a4312,'#ff8a2a',0xff8a2a,'facs'],jade:['Jade',0x1f6b48,'#3dffb0',0x3dffb0,'m1'],cobalt:['Cobalt',0x1c2f8a,'#7d9bff',0x6a8cff,'m2'],silver:['Silver',0x6b7482,'#d6e2f4',0xcfe0ff,'m3'],crimson:['Crimson',0x741418,'#ff5050',0xff3a3a,'camp'],obsidian:['Obsidian',0x1c1924,'#d8ccff',0xa890ff,'brutal']};
 /* wear the chosen colour: armour, map and health bars, and lights (before any model is built) */
 {const c=COLORS[rec.color];if(c&&rec.color!='gold'&&(!c[4]||rec.ach[c[4]])){HEX[0]=c[1];CSS[0]=c[2];LIT[0]=c[3];TINT[0]=c[1]}}
@@ -4710,7 +4714,7 @@ const fresh=()=>({kills:0,lost:0,ore:0,aether:0,made:0,done:false});let MS=sv.ms
 function finishMatch(){const win=over=='Victory',t=clock,unlocked=[];const give=k=>{if(!rec.ach[k]){rec.ach[k]=1;unlocked.push(ACH.find(a=>a[0]==k)[1])}};
  rec.games++;rec.kills+=MS.kills;if(win){rec.wins++;rec.facs[FAC]=1;if(mode!='surv'){if(!rec.fast[level]||t<rec.fast[level])rec.fast[level]=t;give('win');if(level=='hard')give('hard');if(t<720)give('fast')}}
  /* campaign: which mission was just won, and how hard it was */
- if(win&&mode=='camp'&&window.SF_CAMP){const {n,diff}=SF_CAMP.info();give('m'+n);if(diff=='Brutal')give('brutal');if(rec.ach.m1&&rec.ach.m2&&rec.ach.m3&&rec.ach.m4)give('camp')}
+ if(win&&mode=='camp'&&window.SF_CAMP){const {n,diff}=SF_CAMP.info();give('m'+n);if(diff=='Brutal')give('brutal');if(rec.ach.m1&&rec.ach.m2&&rec.ach.m3&&rec.ach.m4&&rec.ach.m5)give('camp')}
  if(mode=='surv')rec.wave=Math.max(rec.wave,sv.wave||0);if(rec.kills>=500)give('kills');if(Object.keys(rec.facs).length>=3)give('facs');if(rec.wave>=10)give('wave');keep_('sf_rec',rec);
  const xp=window.SF_XP?Math.floor(window.SF_XP.state.pts):0,rows=[['Match length',(t/60|0)+':'+String(t%60|0).padStart(2,'0')],['Enemies destroyed',MS.kills],['Units and buildings lost',MS.lost],['Units and buildings made',MS.made],['Bloodstone gathered',Math.floor(MS.ore)],['Aether gathered',Math.floor(MS.aether)],['XP earned',xp]];
  if(mode=='surv')rows.unshift(['Wave reached',sv.wave]);
@@ -4771,25 +4775,26 @@ window.SF_POL={settings,records,stats:()=>MS,rec,finish:finishMatch,thin:()=>thi
 /* ---------- model viewer: tap any entry in the field manual to see it turn, with its stats ---------- */
 (()=>{
 if(!document.body||!document.body.appendChild)return;
-const WILD_={ashen:{a:'Ash stalker',b:'Cinder brute',d:'Behemoth',E:'Ember bat',F:'Sky ravager',G:'Ash wyrm'},station:{a:'Scrap crawler',b:'Loader brute',d:'Breaker hulk',E:'Sweeper drone',F:'Hunter drone',G:'Gunship sentinel'},jungle:{a:'Thicket stalker',b:'Vine brute',d:'Elder beast',E:'Spore bat',F:'Canopy hunter',G:'Sky serpent'},frost:{a:'Rime stalker',b:'Floe brute',d:'Glacier behemoth',E:'Sleet bat',F:'Gale ravager',G:'Frost wyrm'}}[MAP];
-const BOTS=JUNGLE?{M:'Thorn scout',N:'Sickle stalker',P:'Siege shellback'}:FROSTMAP?{M:'Ice hound',N:'Rime lancer',P:'Glacier colossus'}:ASHEN?{M:'Cinder hound',N:'Magma lancer',P:'Obsidian colossus'}:{M:'Scout robot',N:'Line robot',P:'Siege robot'},TUR={Z:'Flesh turret, red',Y:'Flesh turret, green',X:'Flesh turret, blue'},NEST=STATION?'Fabricator bay':JUNGLE?'Egg den':'Nest';
+const WILD_={ashen:{a:'Ash stalker',b:'Cinder brute',d:'Behemoth',E:'Ember bat',F:'Sky ravager',G:'Ash wyrm'},station:{a:'Scrap crawler',b:'Loader brute',d:'Breaker hulk',E:'Sweeper drone',F:'Hunter drone',G:'Gunship sentinel'},jungle:{a:'Thicket stalker',b:'Vine brute',d:'Elder beast',E:'Spore bat',F:'Canopy hunter',G:'Sky serpent'},frost:{a:'Rime stalker',b:'Floe brute',d:'Glacier behemoth',E:'Sleet bat',F:'Gale ravager',G:'Frost wyrm'},dune:{a:'Dune stalker',b:'Marrow brute',d:'Bone behemoth',E:'Carrion bat',F:'Dune ravager',G:'Sun wyrm'}}[MAP];
+const BOTS=JUNGLE?{M:'Thorn scout',N:'Sickle stalker',P:'Siege shellback'}:FROSTMAP?{M:'Ice hound',N:'Rime lancer',P:'Glacier colossus'}:SANDMAP?{M:'Tomb hound',N:'Sun lancer',P:'Sandstone colossus'}:ASHEN?{M:'Cinder hound',N:'Magma lancer',P:'Obsidian colossus'}:{M:'Scout robot',N:'Line robot',P:'Siege robot'},TUR={Z:'Flesh turret, red',Y:'Flesh turret, green',X:'Flesh turret, blue'},NEST=STATION?'Fabricator bay':JUNGLE?'Egg den':'Nest';
 const cap=(n,kind,unit)=>({id:'cap_'+kind,n,d:'Hold it with fighters, then tap it to train the '+unit+'.',cap:kind}),mach=(k,n,d)=>({id:'m_'+k,n,d,mach:k});
 const FIELD_=[cap('Ossuary','ossuary','Revenant'),cap('Foundry','foundry','Ironclad'),cap('Storm aerie','aerie','Stormcaller'),mach('ext','Extractor','Captured: steady bloodstone and moonlight.'),mach('heal','Repair beacon','Captured: heals your units nearby.'),mach('eye','Watch array','Captured: reveals the area around it.'),mach('obe','Obelisk','Captured: a trickle of resources.'),
- {id:'y',n:NEST,d:'Keeps breeding wild creatures until destroyed.',t:'y',own:9},{id:'S',n:'Drop ship',d:'Arrives every 5 minutes and unloads '+(FROSTMAP?'ice creatures':ASHEN?'molten creatures':JUNGLE?'thorn beasts':'robots')+'. Destroy it for rich loot.',t:'S',own:9},
+ {id:'y',n:NEST,d:'Keeps breeding wild creatures until destroyed.',t:'y',own:9},{id:'S',n:'Drop ship',d:'Arrives every 5 minutes and unloads '+(SANDMAP?'tomb beasts':FROSTMAP?'ice creatures':ASHEN?'molten creatures':JUNGLE?'thorn beasts':'robots')+'. Destroy it for rich loot.',t:'S',own:9},
  ...Object.keys(TUR).map(t=>({id:t,n:TUR[t],d:'Neutral defence that fires on anyone close. Can be destroyed.',t,own:9})),{id:'up',n:'Upgrades',d:'Base upgrades add army room and faction base abilities. Weapons, armour, harvest and unit ability upgrades need a forge. Leader upgrades need your Sanctum.',t:'gate',own:0,up:1}];
-/* the four campaign bosses; health and damage follow the mission difficulty */
+/* the campaign bosses; health and damage follow the mission difficulty */
 const boss=(bm,n,mission,mul,dmg,rng,sp,atk,d)=>({id:'boss_'+bm,boss:true,bm,n,mission,d,atk,dmg,rng,sp,hp:[2400,3600,5200,7500].map(h=>Math.round(h*mul))});
 const BOSSES_=[boss('Bj','Thorn Matriarch','1 · The Green Descent',1,36,130,24,'Spore burst: four warned rings.','A giant flytrap on vine legs that wakes in the jungle.'),
  boss('Bm','Cinder Wyrm','2 · The Siege Core',1,36,125,30,'Magma spit: three warned rings that leave burning pools.','A very long horned serpent that rises from the lava.'),
  boss('T','The Titan','3 · Titan Hunt',2.4,75,195,24,'Arc barrage on nearby troops. Calls machines. Shielded until all three pylons fall.','A war machine that walks the station city.'),
- boss('Bf','Rime Warden','4 · Signal Fires',1.15,36,135,22,'Falling ice: five warned rings. Calls blizzards.','A glacier crab with ice spires on its back.')];
+ boss('Bf','Rime Warden','4 · Signal Fires',1.15,36,135,22,'Falling ice: five warned rings. Calls blizzards.','A glacier crab with ice spires on its back.'),
+ boss('Bk','Sunken King','5 · The Sunken King',1.3,36,127,26,'Sand eruption: four warned rings. Calls sandstorms.','A towering crowned skeleton with a sickle blade and a sun staff.')];
 const row_=(n,v)=>`<div class="st"><span>${n}</span><span>${v}</span><em></em></div>`;
 function bossCard(it){$('viewCard').innerHTML=`<h3>${it.n}</h3><p>${it.d}</p>`+bar('Health',it.hp[1],9000)+bar('Damage',it.dmg,220)+bar('Range',it.rng,320)+bar('Speed',it.sp,130)+row_('Mission',it.mission)+row_('Attack',it.atk)+row_('Health',['Easy','Medium','Hard','Brutal'].map((n,i)=>n+' '+it.hp[i]).join(' · '))+'<p>Bars show Medium.</p>';$('viewCard').scrollTop=0}
 /* things that only appear in certain modes and missions */
 FIELD_.push({id:'x_ark',n:'Rift Ark',d:'Your walking base in Shardloop. It trains units and lets you build beside it.',t:'ark',own:0},
  {id:'x_core',n:'Siege Core',d:'Mission 2 and Convoy War. It rolls while its escort is beside it.',core:true,own:0},
  {id:'x_pylon',n:'Shield pylon',d:'Mission 3. Three of them power the Titan\'s shield.',bm:'V',t:'V',own:9});
-const HAZ={ashen:['Volcano eruption: stay out of the red circles.','Lava burns anything that walks on it.'],station:['Power plant discharge: stay out of the blue rings.'],jungle:['Elder Bloom spore burst: dodge the green rings, then take its fruit.'],frost:['Frost nova: dodge the falling ice.','Blizzards chill troops far from your buildings or rocks. Lit signal fires keep them warm.','Thin ice cracks under troops.','Avalanches sweep marked lanes.']}[MAP]||[];
+const HAZ={ashen:['Volcano eruption: stay out of the red circles.','Lava burns anything that walks on it.'],station:['Power plant discharge: stay out of the blue rings.'],jungle:['Elder Bloom spore burst: dodge the green rings, then take its fruit.'],frost:['Frost nova: dodge the falling ice.','Blizzards chill troops far from your buildings or rocks. Lit signal fires keep them warm.','Thin ice cracks under troops.','Avalanches sweep marked lanes.'],dune:['Solar flare: stay out of the gold rings.','Quicksand slows, drags and drains troops.','Dust devils wander the map and wound whatever they touch.','Sandstorms slow troops away from your buildings or rocks.']}[MAP]||[];
 const WLIST=[['a','Small ground'],['b','Medium ground'],['d','Large ground'],['E','Small flyer'],['F','Medium flyer'],['G','Large flyer'],['M','Arrives by drop ship'],['N','Arrives by drop ship'],['P','Arrives by drop ship']].map(([t,d])=>({id:t,n:BOTS[t]||WILD_[t],d,t,own:9}));
 const css=document.createElement('style');css.textContent=`
 #view{position:fixed;inset:0;z-index:58;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;color:#e6dccb}#view[hidden]{display:none}
@@ -4818,7 +4823,7 @@ function make(it,nc){const f0=FAC,p0=PF,key=it.id+'|'+(it.own===0?fac:'');let v=
   else if(it.t=='S'){g=SF_DROP.craft();S.add(g);if(g.hull)g.hull.position.set(0,60,0);if(g.beam)g.beam.visible=false}
   else{const d=D[it.t]||{},own=it.own;g=build({type:it.t,own,x:0,y:0,...d,r:(d.r||12)+(own===0?(fac+1)*1e-6:0),hp:d.hp||100,max:d.hp||100,wait:0,load:0,flash:0,a:0,q:[]})}}
  catch(e){console.error(e);g=new THREE.Group()}finally{FAC=f0;PF=p0}
- const hold=new THREE.Group();hold.add(g);g.position.set(0,0,0);if(FROSTMAP)hold.position.set(-9000,0,-9000);
+ const hold=new THREE.Group();hold.add(g);g.position.set(0,0,0);if(HILLS)hold.position.set(-9000,0,-9000);
  let size=Math.max(30,((D[it.t]||{}).r||30)*3),mid=size*.4;
  try{const b=new THREE.Box3();g.updateMatrixWorld&&g.updateMatrixWorld(true);const seen_=o=>{if(o.visible===false)return;if(o.isMesh)b.expandByObject(o);else for(const q of o.children||[])seen_(q)};seen_(g);const s=b.getSize(new V()),c=b.getCenter(new V());if(isFinite(s.x+s.y+s.z)&&s.y>0){size=Math.max(s.x,s.y,s.z);mid=c.y;g.position.set(-c.x,0,-c.z)}}catch(e){}
  v={g,hold,size,mid};if(!nc)cache.set(key,v);return v}
@@ -4840,7 +4845,7 @@ function render(){const now=performance.now(),dt=Math.min(.05,(now-stamp)/1000||
  if(held===null)turn+=dt*.6;cur.hold.rotation.y=turn;if(cur.g.idle)cur.g.idle();if(cur.g.spin&&cur.g.spin.rotation)cur.g.spin.rotation.y+=dt*2;
  // keep the model centred in the space the stat card leaves free
  const freeW=wide?v.w*.58:v.w,freeH=wide?v.h:v.h*.52,dist_=cur.size*1.25/(2*Math.tan(VC.fov*Math.PI/360))*v.h/Math.min(freeH,freeW*1.1);
- VC.aspect=v.w/v.h;VC.setViewOffset&&VC.setViewOffset(v.w,v.h,(v.w-freeW)/2,(v.h-freeH)/2,v.w,v.h);{const q=FROSTMAP?-9000:0;VC.position.set(q,cur.mid+dist_*.42,q+dist_);VC.lookAt(q,cur.mid,q)}VC.updateProjectionMatrix();
+ VC.aspect=v.w/v.h;VC.setViewOffset&&VC.setViewOffset(v.w,v.h,(v.w-freeW)/2,(v.h-freeH)/2,v.w,v.h);{const q=HILLS?-9000:0;VC.position.set(q,cur.mid+dist_*.42,q+dist_);VC.lookAt(q,cur.mid,q)}VC.updateProjectionMatrix();
  R.setRenderTarget(null);R.render(VS,VC)}
 {const old=draw;draw=function(){if(cur&&!box.hidden){try{render()}catch(e){console.error(e);close()}return}old()}}
 {const old=begin;begin=function(l){close();old(l)}}
@@ -4848,7 +4853,7 @@ function render(){const now=performance.now(),dt=Math.min(.05,(now-stamp)/1000||
 let pc=null;
 function snap(type,f){scene();const f0=fac;fac=f;let v;try{v=make({id:type,t:type,own:0})}finally{fac=f0}
  const pr=R.getPixelRatio(),n=128,s_=n/pr,cv=R.domElement;VS.add(v.hold);
- try{v.hold.rotation.y=.65;const d=v.size*1.08/(2*Math.tan(VC.fov*Math.PI/360));VC.clearViewOffset&&VC.clearViewOffset();VC.aspect=1;{const q=FROSTMAP?-9000:0;VC.position.set(q,v.mid+d*.45,q+d);VC.lookAt(q,v.mid,q)}VC.updateProjectionMatrix();
+ try{v.hold.rotation.y=.65;const d=v.size*1.08/(2*Math.tan(VC.fov*Math.PI/360));VC.clearViewOffset&&VC.clearViewOffset();VC.aspect=1;{const q=HILLS?-9000:0;VC.position.set(q,v.mid+d*.45,q+d);VC.lookAt(q,v.mid,q)}VC.updateProjectionMatrix();
   R.setRenderTarget(null);R.setViewport(0,0,s_,s_);R.setScissor(0,0,s_,s_);R.setScissorTest(true);R.clear();R.render(VS,VC);
   pc=pc||document.createElement('canvas');pc.width=pc.height=n;const q=pc.getContext('2d');q.drawImage(cv,0,cv.height-n,n,n,0,0,n,n);return pc.toDataURL('image/png')}
  finally{const z=view();R.setScissorTest(false);R.setViewport(0,0,z.w,z.h);R.setScissor(0,0,z.w,z.h);VS.remove(v.hold)}}
@@ -5531,6 +5536,11 @@ function bossParts(type){const bones=[];
  const lathe=(R,m,c,prof,n)=>{for(let i=1;i<prof.length;i++)R(m,[c[0],c[1]+prof[i-1][0],c[2]],[c[0],c[1]+prof[i][0],c[2]],prof[i-1][1],prof[i][1],n)};
  const chain=(R,m,pts,r0,r1,n=7)=>{for(let i=1;i<pts.length;i++){const a=(i-1)/(pts.length-1),c=i/(pts.length-1);R(m,pts[i-1],pts[i],r0+(r1-r0)*a,r0+(r1-r0)*c,n)}};
  const TAU=6.2832;
+ const ball=(R,m,c,r,n=7,sq=1)=>lathe(R,m,c,[[-r*sq,r*.15],[-r*.6*sq,r*.8],[0,r],[r*.6*sq,r*.8],[r*sq,r*.15]],n);
+ const band=(R,m,c,r,h,n)=>R(m,[c[0],c[1]-h/2,c[2]],[c[0],c[1]+h/2,c[2]],r,r,n);
+ const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+ const up_=(p,x_,y_,z_)=>[p[0]+x_,p[1]+y_,p[2]+z_];
+ const rad=(a,r,y)=>[Math.cos(a)*r,y,Math.sin(a)*r];
  if(type=='Bj'){
   part([0,0,0],({R,plate})=>{lathe(R,'dark',[0,8,0],[[0,30],[20,56],[46,48],[66,30]],11);lathe(R,'hull',[0,62,0],[[0,34],[22,40],[50,24],[84,19]],9);
    for(let i=0;i<14;i++){const a=i/14*TAU,c=Math.cos(a),s=Math.sin(a);R('plate',[c*44,28,s*44],[c*66,62+(i%2)*14,s*66],9,0,5);R('steel',[c*50,40,s*50],[c*74,44,s*74],3.4,0,4)}
@@ -5553,6 +5563,43 @@ function bossParts(type){const bones=[];
     for(const d of[-1,1]){R('steel',[-6,30,d*22],[-52,74,d*44],11,5,7);R('steel',[-52,74,d*44],[-40,108,d*50],5,0,6);R('trim',[6,32,d*24],[-14,62,d*52],7,0,5);R('glow',[34,22,d*25],[44,23,d*27],7,3,7);R('plate',[-14,2,d*30],[-58,-6,d*66],9,0,5);
       for(let i=0;i<5;i++)R('steel',[30+i*10,0,d*(22-i*2.4)],[32+i*10,-18+(i%2)*6,d*(23-i*2.4)],3.6,0,4)}R('steel',[70,18,0],[92,48,0],7,0,5);R('glow',[10,-2,0],[66,-1,0],15,10,8)});head.head=true;
   const jaw=part([84,110,0],({R,plate})=>{plate('plate',[30,-10,0],66,13,38,0,0,4);for(const d of[-1,1])for(let i=0;i<5;i++)R('steel',[22+i*10,-5,d*(18-i*2)],[23+i*10,10-(i%2)*5,d*(18-i*2)],3.2,0,4);R('glow',[4,-3,0],[56,-3,0],9,6,6);R('trim',[50,-16,0],[74,-34,0],6,0,5)});jaw.bite=true}
+ else if(type=='Bk'){
+  /* the Sunken King: a towering crowned skeleton with a sickle blade and a sun staff */
+  part([0,0,0],({R,plate,hose})=>{lathe(R,'dark',[0,80,0],[[0,16],[10,30],[24,22],[34,12]],10);
+   for(let i=0;i<9;i++){const y=112+i*9;R('hull',[-6,y,0],[-6,y+7,0],9,8,7);R('steel',[-12,y+3,0],[-26,y+8,0],4,0,4)}
+   for(let i=0;i<5;i++){const y=128+i*11,w=28+Math.sin((i+1)/6*3.1416)*18;for(const d of[-1,1]){const pts=[[-6,y+6,d*5],[-2,y+4,d*w],[18,y,d*w*.86],[28,y-3,d*8]];chain(R,'hull',pts,5,2.6,6)}R('steel',[28,y-6,0],[28,y+4,0],5,5,6)}
+   lathe(R,'glow',[6,146,0],[[-12,1],[-6,10],[4,12],[13,2]],8);
+   chain(R,'hull',[[-4,178,-52],[2,184,0],[-4,178,52]],9,9,7);
+   for(const d of[-1,1]){for(let k=0;k<3;k++){const y=192-k*11,r=28-k*4;lathe(R,k%2?'hazard':'trim',[-4,y-8,d*(56+k*8)],[[-4,r*.7],[2,r],[10,r*.55],[14,r*.1]],9)}
+     for(let i=0;i<5;i++){const a=(i-2)*.5;R('steel',[-4+Math.sin(a)*20,200,d*(58+Math.cos(a)*10)],[-4+Math.sin(a)*34,224-Math.abs(i-2)*4,d*(66+Math.cos(a)*18)],4.6,0,5)}}
+   for(let i=0;i<18;i++){const a=i/18*TAU,c=Math.cos(a),s=Math.sin(a);R('trim',[c*27,104,s*27],[c*29,111,s*29],6,6,6);if(i%3==0)R('glow2',[c*32,107,s*32],[c*35,107,s*35],3.4,2,6)}
+   /* a tattered kilt and a long back cloth */
+   for(let i=0;i<16;i++){const a=i/16*TAU,c=Math.cos(a),s=Math.sin(a),low=38+(i*37%34);chain(R,i%2?'accent':'hazard',[[c*28,104,s*28],[c*35,(104+low)/2,s*35],[c*39,low,s*39]],8,3,4);R('trim',[c*38,low+5,s*38],[c*39.5,low,s*39.5],4,0,4)}
+   for(let i=-3;i<=3;i++){const z=i*11;chain(R,'accent',[[-16,186,z],[-38,140,z*1.3],[-46,92,z*1.5],[-56,40+Math.abs(i)*9,z*1.7]],7,2,4)}
+   for(let i=0;i<5;i++){const z=-26+i*13;hose('trim',[20,186,z],[22,186,z+13],14,1.6);ball(R,'glow2',[24,170,z+6],3,6)}});
+  const head=part([10,204,0],({R,plate})=>{ball(R,'hull',[4,14,0],22,12);plate('hull',[18,2,0],18,14,30,0,0,4);plate('steel',[17,-12,0],24,9,24,0,-.1,3);
+    for(let i=-3;i<=3;i++){R('steel',[27,-4,i*3.6],[28,-9,i*3.6],1.5,.6,4);R('steel',[28,-8,i*3.2],[27,-3,i*3.2],1.2,.4,4)}
+    for(const d of[-1,1]){ball(R,'dark',[23,14,d*9],7,8);ball(R,'glow',[28,14,d*9],3.4,7);plate('trim',[20,23,d*10],8,4,16,0,0,1);
+     /* the striped head cloth */
+     for(let i=0;i<9;i++){const y=32-i*6,w=22+i*2.6;plate(i%2?'hazard':'trim',[-8-i,y,d*w],18,5.6,11+i*.5,d*.35,0,1.5)}}
+    R('dark',[25,8,0],[28,2,0],2,3.4,4);lathe(R,'trim',[0,28,0],[[0,25],[7,24],[12,15],[16,5]],14);
+    for(let i=0;i<7;i++){const a=(i-3)*.42;R('trim',[6+Math.cos(a)*13,38,Math.sin(a)*18],[4+Math.cos(a)*17,62-Math.abs(i-3)*5,Math.sin(a)*30],4.4,0,5)}
+    chain(R,'trim',[[22,32,0],[32,42,0],[30,54,0]],3.6,2,6);ball(R,'glow',[30,55,0],4,7);
+    for(let i=0;i<32;i++){const a=i/32*TAU,b=(i+1)/32*TAU;R('glow',[-24,40+Math.sin(a)*40,Math.cos(a)*40],[-24,40+Math.sin(b)*40,Math.cos(b)*40],2,2,4);if(i%4==0)R('trim',[-24,40+Math.sin(a)*41,Math.cos(a)*41],[-24,40+Math.sin(a)*55,Math.cos(a)*55],4,0,4)}
+    chain(R,'hazard',[[22,-16,0],[25,-30,0],[23,-44,0]],5,3,6);for(let i=0;i<3;i++)band(R,'trim',[23+i,-22-i*8,0],5.6-i*.6,2,8)});head.head=true;
+  for(const d of[-1,1]){const p=part([0,94,d*26],({R,plate})=>{const K_=[10,-44,d*8],f=[0,-88,d*10];ball(R,'trim',[0,0,0],12,9);R('hull',[0,0,0],K_,9,7,8);ball(R,'steel',K_,10,8);plate('trim',[K_[0]+9,K_[1]+2,K_[2]],8,16,16,0,0,3);R('steel',[K_[0]+6,K_[1]+8,K_[2]],[K_[0]+20,K_[1]+22,K_[2]],4,0,4);
+      R('hull',K_,f,7,5,8);for(const e of[-1,1])R('steel',[K_[0]-3,K_[1],K_[2]+e*6],[f[0],f[1]+6,f[2]+e*5],2.6,2.2,5);
+      R('trim',mix(K_,f,.25),mix(K_,f,.8),10,8,10);for(const t of[.3,.52,.74])R('hazard',mix(K_,f,t),mix(K_,f,t+.05),10.6,10.4,10);
+      plate('dark',[f[0]+8,f[1]-2,f[2]],30,9,20,0,0,3);for(let i=-1;i<=1;i++)R('steel',[f[0]+21,f[1]-3,f[2]+i*6],[f[0]+33,f[1]-6,f[2]+i*8],3,0,4)});p.stride=d}
+  for(const d of[-1,1]){const p=part([-2,178,d*62],({R,plate})=>{const el=[6,-46,d*18],ha=[46,-70,d*12];ball(R,'dark',[0,0,0],13,9);R('hull',[0,0,0],el,9,7,8);ball(R,'steel',el,9.5,8);R('steel',el,[el[0]-14,el[1]-14,el[2]+d*4],4,0,4);
+      for(const o of[-1,1])R('hull',[el[0],el[1]+o*4,el[2]],[ha[0],ha[1]+o*3,ha[2]],4.4,3.4,6);R('trim',mix(el,ha,.35),mix(el,ha,.82),9,8,10);for(const t of[.45,.62])R('hazard',mix(el,ha,t),mix(el,ha,t+.05),9.6,9.4,10);
+      for(const t of[.3,.6])chain(R,'accent',[mix([0,0,0],el,t),up_(mix([0,0,0],el,t),-8,-22,d*6),up_(mix([0,0,0],el,t),-6,-40,d*5)],4,1,4);
+      ball(R,'hull',ha,10,8);for(let i=0;i<4;i++)chain(R,'steel',[up_(ha,2,6-i*4,0),up_(ha,12,4-i*4,-d*4),up_(ha,9,-i*4,-d*11)],2.4,1.4,5);
+      if(d>0){R('dark',up_(ha,-8,-26,0),up_(ha,12,30,0),4.6,4.6,8);for(let i=0;i<4;i++)band(R,'trim',up_(ha,-6+i*1.6,-20+i*5,0),6,2.4,8);ball(R,'trim',up_(ha,-9,-30,0),7,8);
+       const blade=[[12,30],[22,58],[46,80],[80,88],[112,74],[132,48]];for(let i=1;i<blade.length;i++){const a=up_(ha,blade[i-1][0],blade[i-1][1],0),b=up_(ha,blade[i][0],blade[i][1],0);R('steel',a,b,13-i*1.6,11.4-i*1.6,4);R('trim',up_(a,3,9-i,0),up_(b,3,9-i,0),3.2,2.6,3);R('glow',up_(a,0,-1,0),up_(b,0,-1,0),2,1.4,4)}}
+      else{R('dark',up_(ha,0,-86,0),up_(ha,0,100,0),4.4,4.4,8);for(let i=0;i<9;i++)band(R,i%2?'hazard':'trim',up_(ha,0,-64+i*18,0),6,3,8);R('steel',up_(ha,0,-86,0),up_(ha,0,-100,0),5,0,5);
+       for(let i=0;i<24;i++){const a=i/24*TAU,b=(i+1)/24*TAU;R('trim',up_(ha,0,122+Math.sin(a)*20,Math.cos(a)*20),up_(ha,0,122+Math.sin(b)*20,Math.cos(b)*20),3.4,3.4,6);if(i%3==0)R('trim',up_(ha,0,122+Math.sin(a)*22,Math.cos(a)*22),up_(ha,0,122+Math.sin(a)*34,Math.cos(a)*34),3,0,4)}
+       ball(R,'glow',up_(ha,0,122,0),13,10)}});p.arm=d}}
  else{
   part([0,0,0],({R,plate})=>{lathe(R,'dark',[0,34,0],[[0,40],[12,82],[26,92]],10);lathe(R,'hull',[0,60,0],[[0,94],[18,80],[38,52],[50,18]],10);
    for(let i=0;i<12;i++){const a=i/12*TAU,c=Math.cos(a),s=Math.sin(a);plate('plate',[c*84,66,s*84],30,14,38,-a,-.5,5);R('steel',[c*90,60,s*90],[c*122,74,s*122],7,0,5)}
@@ -5563,14 +5610,9 @@ function bossParts(type){const bones=[];
   let n=0;for(const d of[-1,1])for(const [x_,yaw] of[[42,.7],[-6,1.57],[-54,2.3]]){const p=part([x_,48,d*66],({R,plate})=>{const c=Math.cos(yaw),s=Math.sin(yaw)*d,q=(r,y)=>[c*r,y,s*r];R('dark',q(0,0),q(46,34),16,12,7);R('hull',q(10,10),q(46,36),19,15,6);R('dark',q(46,34),q(86,-18),13,9,6);R('plate',q(54,24),q(86,-14),16,9,6);R('steel',q(86,-16),q(104,-48),10,0,5);R('steel',q(46,36),q(52,66),9,0,5)});p.leg=n++}
   for(const d of[-1,1]){const big=d>0?1.25:1,p=part([58,52,d*64],({R,plate})=>{R('dark',[0,0,0],[28,16,d*40],18,15,8);R('hull',[28,16,d*40],[74,22,d*34],17,22*big,8);plate('hull',[100*1,24,d*32],62*big,46*big,46*big,d*.12,0,13);for(let i=0;i<4;i++)R('steel',[80+i*15,46*big,d*32],[84+i*15,68*big,d*36],6,0,5);
       R('plate',[118,36,d*30],[170*big,24,d*16],17*big,2,6);R('glow',[122,26,d*30],[150,24,d*22],5,2,5);for(let i=0;i<5;i++)R('steel',[124+i*9,30,d*(28-i*2.4)],[126+i*9,16,d*(28-i*2.4)],3.4,0,4)});p.claw=d;
-    const f=part([58,52,d*64],({R})=>{R('plate',[116,6,d*30],[164*big,16,d*18],13*big,2,6);for(let i=0;i<4;i++)R('steel',[124+i*10,8,d*(28-i*2.4)],[126+i*10,21,d*(28-i*2.4)],3,0,4)});f.claw=d;f.finger=true}}
+    const f=part([162,66,d*95],({R})=>{const Q=(x_,y_,z_)=>[x_-104,y_-14,d*(z_-31)];ball(R,'dark',[0,0,0],17*big,9);R('plate',[-4,2,0],Q(122,6,30),18*big,14*big,8);R('plate',Q(116,6,30),Q(164*big,16,18),13*big,2,6);for(let i=0;i<4;i++)R('steel',Q(124+i*10,8,28-i*2.4),Q(126+i*10,21,28-i*2.4),3,0,4)});f.claw=d;f.finger=true}}
  /* fine detail laid over each part; the shapes underneath stay as they were */
- const ball=(R,m,c,r,n=7,sq=1)=>lathe(R,m,c,[[-r*sq,r*.15],[-r*.6*sq,r*.8],[0,r],[r*.6*sq,r*.8],[r*sq,r*.15]],n);
- const band=(R,m,c,r,h,n)=>R(m,[c[0],c[1]-h/2,c[2]],[c[0],c[1]+h/2,c[2]],r,r,n);
- const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
- const up_=(p,x_,y_,z_)=>[p[0]+x_,p[1]+y_,p[2]+z_];
- const rad=(a,r,y)=>[Math.cos(a)*r,y,Math.sin(a)*r];
- bones.forEach((p,idx)=>{const{R,plate,hose}=p.H,out=p.K.out;
+  bones.forEach((p,idx)=>{const{R,plate,hose}=p.H,out=p.K.out;
   if(type=='Bj'){
    if(idx==0){
     /* veins climbing the bulb and trunk */
@@ -5629,7 +5671,48 @@ function bossParts(type){const bones=[];
     for(const d of[-1,1]){chain(R,'accent',[[-2,-12,d*22],[30,-16,d*21],[60,-14,d*15]],3,1.4,5);for(let i=0;i<4;i++)R('steel',[12+i*15,-15,d*(17-i)],[8+i*15,-28+i,d*(24-i)],3,0,4);
       for(let i=0;i<3;i++)chain(R,'glow',[[24+i*16,-8,d*18],[26+i*16,-22,d*17],[23+i*16,-31-i*3,d*16]],1.6,.3,4)}
     chain(R,'hazard',[[6,-1,0],[34,2,3],[58,4,-3],[78,12,0]],6,2,6);for(const d of[-1,1])R('hazard',[78,12,0],[94,14,d*8],2,0,4)}}
-  else{
+  else if(type=='Bk'){
+   const ring_=(c,r,y,n,f)=>{for(let i=0;i<n;i++){const a=i/n*TAU;f([c[0]+Math.cos(a)*r,y,c[2]+Math.sin(a)*r],a,i)}};
+   const loop=(m,x_,y_,r,w,n=24)=>{for(let i=0;i<n;i++){const a=i/n*TAU,b=(i+1)/n*TAU;R(m,[x_,y_+Math.sin(a)*r,Math.cos(a)*r],[x_,y_+Math.sin(b)*r,Math.cos(b)*r],w,w,5)}};
+   const wrap=(m,a,b,r,turns,w)=>{let last;for(let i=0;i<=turns*8;i++){const t=i/(turns*8),q=mix(a,b,t),an=i*.785,v=[q[0]+Math.cos(an)*r,q[1]+Math.sin(i)*1.2,q[2]+Math.sin(an)*r];if(last)R(m,last,v,w,w,3);last=v}};
+   if(idx==0){
+    /* a broad jewelled collar in four rows */
+    for(const [r,y,m,w] of[[30,188,'trim',5],[38,182,'hazard',4.4],[46,175,'trim',4.4],[53,168,'glow2',2.6]])for(let i=0;i<22;i++){const a=-1.75+i*.1667,b=a+.1667,P=t=>[Math.cos(t)*r*.62,y-Math.cos(t)*7,Math.sin(t)*r];R(m,P(a),P(b),w,w,6);if(i%3==0&&r>40)R('steel',P(a),up_(P(a),3,-9,0),2.4,0,4)}
+    /* the great scarab over the heart */
+    ball(R,'hazard',[34,160,0],11,10);ball(R,'glow',[44,160,0],5,8);ball(R,'trim',[36,174,0],5,8);
+    for(const d of[-1,1])for(let i=0;i<6;i++){const a=[34,164-i*2,d*9],b=[30-i,180-i*9,d*(38+i*2.5)];R(i%2?'hazard':'trim',a,b,4,1,4);R('steel',b,up_(b,-1,-5,d*3),1,0,3)}
+    /* a winged sun spread behind the shoulders */
+    ball(R,'glow',[-34,190,0],13,10);loop('trim',-34,190,18,3.4);
+    for(const d of[-1,1])for(let i=0;i<11;i++){const a=1.12-i*.13,L=118-i*6,root=[-34,190-i*2,d*(16+i*2)],mid=[-46-i,190+Math.sin(a)*L*.55,d*(16+Math.cos(a)*L*.55)],tip=[-56-i*2,190+Math.sin(a)*L,d*(16+Math.cos(a)*L)];
+      R('trim',root,mid,3.6,3,5);R(i%2?'hazard':'trim',mid,tip,6,0,4);R('steel',up_(mid,2,-3,0),up_(mix(mid,tip,.75),2,-3,0),1.6,.4,4);if(i%2==0)R('glow2',up_(mid,3,0,0),up_(mix(mid,tip,.3),3,0,0),1.8,1.8,4)}
+    /* belt scarab, hanging seals and a jewelled front apron */
+    ball(R,'hazard',[32,104,0],8,9);ball(R,'glow2',[39,104,0],3,7);
+    for(let i=0;i<8;i++){const y=96-i*8,w=11-i*.5;R(i%2?'hazard':'trim',[34+i*1.2,y,-w],[34+i*1.2,y,w],4,4,6);ball(R,i%3?'steel':'glow2',[38+i*1.2,y,0],2.2,6)}
+    for(const d of[-1,1])for(let i=0;i<3;i++){const z=d*(15+i*9);chain(R,'steel',[[30-i*5,102,z],[34-i*5,82,z],[33-i*5,66-i*4,z]],1.2,.8,4);ball(R,'trim',[33-i*5,62-i*4,z],3.6,6)}}
+   else if(p.head){
+    /* a rearing cobra, cheek plates, braided beard and crown jewels */
+    chain(R,'trim',[[26,24,0],[34,30,0],[31,40,0],[37,46,0]],4,2.6,7);ball(R,'trim',[38,47,0],5,8);for(const d of[-1,1]){R('hazard',[33,38,0],[32,40,d*11],5,0,4);ball(R,'glow2',[42,49,d*2.4],1.6,6)}
+    for(let i=0;i<9;i++){const a=(i-4)*.32,q=[4+Math.cos(a)*25,31,Math.sin(a)*25];ball(R,i%2?'glow2':'hazard',q,3,7);R('steel',up_(q,0,3,0),up_(q,0,9,0),1.6,0,4)}
+    for(const d of[-1,1]){chain(R,'trim',[[18,18,d*17],[25,4,d*16],[23,-8,d*10]],3.4,2,6);ball(R,'hazard',[14,6,d*20],5,8);
+      R('trim',[8,8,d*23],[8,-26,d*27],4,3,6);ball(R,'glow2',[8,-30,d*27],3.6,7);for(let i=0;i<5;i++)R('steel',[-14-i*3,26-i*9,d*(30+i*2.4)],[-16-i*3,20-i*9,d*(32+i*2.4)],2,0,4)}
+    for(let i=0;i<5;i++)band(R,i%2?'hazard':'trim',[23+i*.4,-18-i*6,0],6.4-i*.5,2.4,10);ball(R,'glow2',[25,-48,0],3,7);
+    /* a second, outer ring of rays */
+    for(let i=0;i<16;i++){const a=i/16*TAU+.2,P=r=>[-28,40+Math.sin(a)*r,Math.cos(a)*r];R('steel',P(46),P(i%2?58:68),2.2,0,4)}
+    loop('glow2',-27,40,31,1.2)}
+   else if(p.stride){const d=p.stride,K_=[10,-44,d*8],f=[0,-88,d*10];
+    wrap('accent',[3,-12,d*2],[9,-38,d*7],11,3,2.2);wrap('accent',mix(K_,f,.05),mix(K_,f,.25),10,2,2);
+    ball(R,'hazard',[K_[0]+17,K_[1],K_[2]],6,8);ball(R,'glow2',[K_[0]+22,K_[1],K_[2]],2.4,6);for(const e of[-1,1])for(let i=0;i<3;i++)R('trim',[K_[0]+14,K_[1]+2,K_[2]+e*6],[K_[0]+8-i*3,K_[1]+10-i*8,K_[2]+e*(20-i*2)],3,0,4);
+    for(let i=-1;i<=1;i++)R('trim',[f[0]+6,f[1]+5,f[2]+i*6],[f[0]+26,f[1]+2,f[2]+i*7],3,1,5);
+    ring_([f[0],0,f[2]],12,f[1]+9,8,q=>ball(R,'glow2',q,1.8,5))}
+   else if(p.arm){const d=p.arm,el=[6,-46,d*18],ha=[46,-70,d*12];
+    wrap('accent',[1,-8,d*3],mix([0,0,0],el,.85),10,4,2.2);
+    for(let i=0;i<7;i++){const a=(i-3)*.42,q=[Math.sin(a)*14,8+Math.cos(a)*6,d*(4+Math.cos(a)*10)];R('trim',q,[q[0]*2.4,q[1]+20-Math.abs(i-3)*2,q[2]+d*12],5,0,4)}
+    ball(R,'hazard',[14,2,d*8],7,9);ball(R,'glow',[20,2,d*9],3,7);ball(R,'trim',[el[0]-2,el[1],el[2]+d*9],6,8);
+    for(const t of[.45,.62,.82]){const v=mix(el,ha,t);ball(R,'glow2',up_(v,2,9,d*2),2.2,6)}
+    if(d>0){for(let i=0;i<6;i++){const a=up_(ha,22+i*18,62+Math.sin(i*.6)*24-i*2,2);ball(R,'glow2',a,2.6,6)}for(let i=0;i<6;i++)chain(R,'hazard',[up_(ha,-9+i,-31,0),up_(ha,-12+(i-3)*5,-48,(i-3)*3),up_(ha,-14+(i-3)*8,-62,(i-3)*5)],2,.6,4)}
+    else{for(let i=0;i<6;i++)band(R,'glow2',up_(ha,0,-55+i*22,0),5,1.4,8);for(const e of[-1,1]){chain(R,'trim',[up_(ha,0,100,0),up_(ha,0,112,e*30),up_(ha,0,140,e*34)],4,1,5);ball(R,'glow2',up_(ha,0,142,e*34),3.4,7)}
+     chain(R,'hazard',[up_(ha,3,92,0),up_(ha,8,64,6),up_(ha,4,36,10)],5,1,4)}}}
+  else if(type=='Bf'){
    if(idx==0){
     /* overlapping shell plates, ridge seams and barnacles */
     for(let i=0;i<14;i++){const a=i/14*TAU+.22;plate(i%2?'accent':'plate',rad(a,74,83),24,6,27,-a,-.72,2.4);R('steel',rad(a,78,84),rad(a,92,86),3,0,4)}
@@ -5654,7 +5737,7 @@ function bossParts(type){const bones=[];
     for(let k=0;k<4;k++){const v=mix(q(14,20),q(44,33),k/4);R('steel',v,up_(v,0,-15-(k%2)*6,0),2.4,0,4)}
     for(const o of[-1,1])R('steel',q(94,-32),q(108,-44,o*9),3.4,0,4)}
    else if(p.claw){const d=p.claw,big=d>0?1.25:1;
-    if(p.finger){for(let i=0;i<6;i++){const t=i/6;R('steel',[132+t*30*big,14+t*2,d*(24-t*8)],[135+t*30*big,26+t*2,d*(24-t*8)],2.2,0,4)}R('accent',[118,0,d*30],[158*big,10,d*20],5,1,5)}
+    if(p.finger){const Q=(x_,y_,z_)=>[x_-104,y_-14,d*(z_-31)];for(let i=0;i<6;i++){const t=i/6;R('steel',Q(132+t*30*big,14+t*2,24-t*8),Q(135+t*30*big,26+t*2,24-t*8),2.2,0,4)}R('accent',Q(118,0,30),Q(158*big,10,20),5,1,5);for(const e of[-1,1])ball(R,'trim',[0,0,e*15*big],6,8)}
     else{ball(R,'accent',[28,16,d*40],21,9);ball(R,'dark',[4,3,d*6],17,8);
      for(let i=0;i<3;i++){const x_=80+i*18;plate('accent',[x_,24+21*big,d*32],13,8,40*big,d*.12,0,2.4);plate('plate',[x_,24,d*(32+24*big)],13,34*big,6,d*.12,0,2)}
      chain(R,'glow2',[[76,30,d*(32+25*big)],[92,18,d*(32+26*big)],[104,30,d*(32+26*big)],[126,22,d*(32+24*big)]],2,.6,4);
@@ -5666,28 +5749,33 @@ function bossParts(type){const bones=[];
  for(const p of bones){delete p.K;delete p.H}
  return bones}
 function bossMats(type){const std=(color,o)=>new THREE.MeshStandardMaterial(Object.assign({color,flatShading:true,side:THREE.DoubleSide},o)),lit=c=>new THREE.MeshBasicMaterial({color:c,toneMapped:false,side:THREE.DoubleSide});
- const P={Bj:[0x35602a,0x1f3a20,0x9a1f4a,0xe6dcb0,0x2a1a22,0xc8388a,0xb8ff4a,0x081404],Bm:[0x3a2a2c,0x221a1e,0x8a2a14,0xcdbca4,0x140c0e,0xd8661e,0xff7a1a,0x1a0602],Bf:[0x6d90b0,0x3c5670,0x9ac8e0,0xdff4ff,0x22303e,0x8ab8d8,0x6ae8ff,0x06121c]}[type];
- const o=(c,r,m)=>std(c,{roughness:r,metalness:m,emissive:P[7]}),X={Bj:[0x74a83a,0xffc84a],Bm:[0x7a4a40,0xffc23a],Bf:[0xa8c8e4,0x9aeaff]}[type];return{accent:o(X[0],.4,.35),glow2:lit(X[1]),hull:o(P[0],.55,.25),plate:o(P[1],.65,.3),trim:o(P[2],.5,.2),steel:o(P[3],.35,.3),dark:o(P[4],.85,.1),hazard:o(P[5],.6,.15),glow:lit(P[6])}}
+ const P={Bj:[0x35602a,0x1f3a20,0x9a1f4a,0xe6dcb0,0x2a1a22,0xc8388a,0xb8ff4a,0x081404],Bm:[0x3a2a2c,0x221a1e,0x8a2a14,0xcdbca4,0x140c0e,0xd8661e,0xff7a1a,0x1a0602],Bf:[0x6d90b0,0x3c5670,0x9ac8e0,0xdff4ff,0x22303e,0x8ab8d8,0x6ae8ff,0x06121c],Bk:[0xcdbf9a,0x5a4326,0xd8a62a,0xeadfc0,0x241a14,0x2a5aa8,0xffd24a,0x100a02]}[type];
+ const o=(c,r,m)=>std(c,{roughness:r,metalness:m,emissive:P[7]}),X={Bj:[0x74a83a,0xffc84a],Bm:[0x7a4a40,0xffc23a],Bf:[0xa8c8e4,0x9aeaff],Bk:[0x9a7a50,0x5affd8]}[type];return{accent:o(X[0],.4,.35),glow2:lit(X[1]),hull:o(P[0],.55,.25),plate:o(P[1],.65,.3),trim:o(P[2],.5,.2),steel:o(P[3],.35,.3),dark:o(P[4],.85,.1),hazard:o(P[5],.6,.15),glow:lit(P[6])}}
 /* one pose for a boss, used both in the mission and in the menu */
 function bossPose(parts,type,t,a,step,mad,hit,still){for(const p of parts){const q=p.q,y0=p.at[1];
    if(p.seg!==undefined){const w=t*1.6+step-p.seg*.65,k=Math.min(1,p.seg/3);q.position.z=Math.sin(w)*Math.min(44,8+p.seg*3.2)*(.5+a*.5)*k;q.position.y=y0+Math.sin(w*1.3)*3;q.rotation.y=-Math.cos(w)*.22*k}
    else if(p.head||p.bite){q.position.y=y0+Math.sin(t*1.7)*7+mad*22-hit*18;q.position.x=p.at[0]+hit*20;q.rotation.z=p.bite?-.12-.1*Math.sin(t*2.3)-mad*.5-hit*.35:mad*.22}
    else if(p.jaw){q.rotation.z=p.jaw*(.2+.08*Math.sin(t*1.9)+mad*.5+hit*.35);q.position.y=y0+Math.sin(t*1.5)*5}
    else if(p.whip){q.rotation.x=Math.sin(t*1.8+p.whip*2)*.13+p.whip*mad*.3;q.rotation.z=-hit*.45+Math.sin(t*1.2+p.whip)*.08}
-   else if(p.claw){q.rotation.y=p.claw*Math.sin(t*1.3)*.08;q.rotation.z=(p.finger?-.18-.16*Math.sin(t*2.6+p.claw)-mad*.35:0)+mad*.35+(p.claw>0?hit:still?0:1-hit)*.2}
+   else if(p.claw){const d=p.claw,yaw=d*Math.sin(t*1.3)*.08,lift=mad*.35+(d>0?hit:still?0:1-hit)*.2;q.rotation.y=yaw;q.rotation.z=lift;
+    if(p.finger){/* keep the hinge on the hand while the arm moves, then open about it */
+     const x1=104*Math.cos(lift)-14*Math.sin(lift),y1=104*Math.sin(lift)+14*Math.cos(lift),z1=d*31;
+     q.position.set(58+x1*Math.cos(yaw)+z1*Math.sin(yaw),52+y1,d*64-x1*Math.sin(yaw)+z1*Math.cos(yaw));q.rotation.z=lift-.1-.1*(1+Math.sin(t*2.6+d))-mad*.25}}
+   else if(p.stride){q.rotation.z=Math.sin(step+(p.stride>0?0:3.1416))*.34*a;q.position.y=y0+Math.abs(Math.cos(step))*5*a}
+   else if(p.arm){q.rotation.z=-Math.sin(step+(p.arm>0?0:3.1416))*.18*a+Math.sin(t*1.4+p.arm)*.04+(p.arm>0?hit*.75-mad*.2:mad*.5)}
    else if(p.leg!==undefined){const s=step+(p.leg%2?3.1416:0),up=Math.max(0,Math.sin(s))*a;q.position.y=y0+up*16;q.rotation.y=Math.cos(s)*.14*a+(type=='Bj'?Math.sin(t*1.3+p.leg)*.07:0)}}}
 function assemble(parts,mats,to){return parts.map(p=>{const q=new THREE.Group();q.position.set(...p.at);group_(p.data,mats,q);to.add(q);return Object.assign(p,{q,data:null})})}
 /* a standing model for Units and structures */
 function show(type){const g=new THREE.Group(),b=new THREE.Group(),turn=new THREE.Group();g.add(b);b.add(turn);g.body=b;g.legs=[];g.noTint=true;
  if(type=='V')group_(pylonData(),mats_(),turn);
  else if(type=='T'){const d=titanData(),m=mats_();turn.scale.setScalar(1.4);group_(d.body,m,turn);for(const l of d.legs){const q=new THREE.Group();q.position.set(...l.at);group_(l.data,m,q);turn.add(q)}}
- else{turn.scale.setScalar(type=='Bf'?1.05:1.1);const parts=assemble(bossParts(type),bossMats(type),turn);g.idle=()=>bossPose(parts,type,performance.now()/1000,0,0,0,0,true);g.idle()}
+ else{turn.scale.setScalar(type=='Bf'?1.05:type=='Bk'?1:1.1);const parts=assemble(bossParts(type),bossMats(type),turn);g.idle=()=>bossPose(parts,type,performance.now()/1000,0,0,0,0,true);g.idle()}
  return g}
 window.SF_BM={kit,detail,group_,mats_,titanData,pylonData,bossParts,bossMats,bossPose,assemble,show};
 })();
 /* ---------- mission 1: clear the nest, hold the beacon, kill the Elder ---------- */
 (()=>{
-if(!(CAMP||CAMP2||CAMP3||CAMP4)||!document.body||!document.body.appendChild)return;
+if(!(CAMP||CAMP2||CAMP3||CAMP4||CAMP5)||!document.body||!document.body.appendChild)return;
 const{kit,detail,group_,mats_,titanData,pylonData,bossPose,bossParts,bossMats,assemble}=window.SF_BM;
 const css=document.createElement('style');css.textContent=`
 body.camp #sfSel div{width:44px;height:52px}body.camp #sfSel img{width:42px;height:39px}body.camp #sfSel button{height:36px!important}
@@ -5937,8 +6025,9 @@ if(CAMP4){const od=draw;draw=function(){const t=performance.now()/1000;for(const
 /* ---------- campaign bosses: one giant of its own for each biome ---------- */
 const BOSS={Bj:{name:'Thorn Matriarch',spd:24,every:8,fx:'spore',col:'#b8ff4a',r:75,n:4,ring:70,dmg:60,say:'Spores! Get out of the rings.'},
  Bm:{name:'Cinder Wyrm',spd:30,every:10,fx:'magma',col:'#ff8a2a',r:70,n:3,ring:60,dmg:65,say:'The Wyrm spits magma!'},
+ Bk:{name:'Sunken King',spd:26,every:8,fx:'sand',col:'#ffd040',r:72,n:4,ring:65,dmg:68,say:'The sand erupts! Move!'},
  Bf:{name:'Rime Warden',spd:22,every:9,fx:'ice',col:'#8ae8ff',r:80,n:5,ring:55,dmg:75,say:'Ice is falling. Move!'}};
-for(const k in BOSS){D[k]={hp:4000,r:BOSS[k].r,sp:.001,dmg:36,rng:BOSS[k].r+55,cd:1.4};HT[k]=k=='Bf'?190:250}
+for(const k in BOSS){D[k]={hp:4000,r:BOSS[k].r,sp:.001,dmg:36,rng:BOSS[k].r+55,cd:1.4};HT[k]=k=='Bf'?190:k=='Bk'?300:250}
 HT.T=260;
 function bossSpawn(type,x,y){const B=BOSS[type],b=add(type,1,x,y);b.max=b.hp=DF.boss;b.dmg*=DF.dmg;b.camp='lord';b.atk_=B.every*.6;b.a=Math.PI/2;M_.boss=b;return b}
 /* they stride over whatever is in the way, and have one warned attack of their own */
@@ -5946,12 +6035,12 @@ function bossAI(b,dt,extra){if(!b||b.hp<=0||!BOSS[b.type])return;const B=BOSS[b.
  for(const u of extra?[...S_,extra]:S_){if(!(u.hp>0))continue;const d=dist(b,u);if(d<pd){pd=d;prey=u}}
  b.tg=null;if(prey){const reach=b.rng*.7+prey.r;
   if(pd<b.rng+prey.r)b.tg=prey;
-  if(pd>reach&&pd<1100){const m=Math.min(B.spd*dt,pd-reach);b.x=Math.max(90,Math.min(W-90,b.x+(prey.x-b.x)/pd*m));b.y=Math.max(90,Math.min(H-90,b.y+(prey.y-b.y)/pd*m))}
+  if(pd>reach&&(pd<1100||b.march)){const m=Math.min(B.spd*dt,pd-reach);b.x=Math.max(90,Math.min(W-90,b.x+(prey.x-b.x)/pd*m));b.y=Math.max(90,Math.min(H-90,b.y+(prey.y-b.y)/pd*m))}
   if(pd<1100)b.a=Math.atan2(prey.y-b.y,prey.x-b.x)}
  if((b.atk_-=dt)<=0){b.atk_=B.every*(b.hp<b.max*.4?.7:1);const near=S_.filter(u=>dist(u,b)<600);
   if(near.length){for(let i=0;i<B.n;i++){const u=near[Math.random()*near.length|0];marks.push({x:u.x+(Math.random()-.5)*110,y:u.y+(Math.random()-.5)*110,t:1.8,r:B.ring,fx:B.fx,col:B.col,dmg:(B.dmg||0)*DF.dmg})}b.cast=clock;say(B.say);sfx('horn',.6,1)}}}
 const bossViews=[];
-function bossMesh(e){const g=new THREE.Group(),b=new THREE.Group(),turn=new THREE.Group(),mats=bossMats(e.type);g.add(b);b.add(turn);g.body=b;g.legs=[];g.noTint=true;turn.scale.setScalar(e.type=='Bf'?1.05:1.1);
+function bossMesh(e){const g=new THREE.Group(),b=new THREE.Group(),turn=new THREE.Group(),mats=bossMats(e.type);g.add(b);b.add(turn);g.body=b;g.legs=[];g.noTint=true;turn.scale.setScalar(e.type=='Bf'?1.05:e.type=='Bk'?1:1.1);
  const parts=assemble(bossParts(e.type),mats,turn);
  g.parts=parts;bossViews.push({e,g,turn,parts,x:e.x,y:e.y,step:0,amp:0});return g}
 function poseBoss(){for(const v of bossViews){const e=v.e,m=Math.min(20,Math.hypot(e.x-v.x,e.y-v.y));v.x=e.x;v.y=e.y;v.step+=m*.085;v.amp+=((m>.02?1:0)-v.amp)*.08;
@@ -5960,12 +6049,61 @@ function poseBoss(){for(const v of bossViews){const e=v.e,m=Math.min(20,Math.hyp
 {const od=draw;draw=function(){poseBoss();od()};
  const om=miniExtras;miniExtras=function(mx,sc){om(mx,sc);const b=M_&&M_.boss;if(b&&BOSS[b.type]&&b.hp>0){x.fillStyle='#ff4a3a';x.beginPath();x.arc(mx+b.x*sc,6+b.y*sc,5,0,7);x.fill();x.strokeStyle='#000';x.lineWidth=1;x.stroke()}}}
 {const old=reset;reset=function(){bossViews.length=0;old()}}
-{const old=step;step=function(dt){if(mode!='camp'||!M_)return old(dt);if(CAMP)eruptIn=1e9;old(dt);if(!over)CAMP4?think4(dt):CAMP3?think3(dt):CAMP2?think2(dt):think_(dt);if(!over&&!CAMP3&&M_.boss)bossAI(M_.boss,dt,CAMP2?M_.core:null)}}
-{const old=reset;reset=function(){old();if(mode=='camp'){document.body.classList.add('camp');CAMP4?setup4():CAMP3?setup3():CAMP2?setup2():setup()}}}
-{const old=begin;begin=function(l){old(l);if(mode=='camp')say(DF.name+' mission. '+(CAMP4?INTRO4:CAMP3?INTRO3:CAMP2?INTRO2:INTRO))}}
+/* ---------- mission 5: carry three sun relics home, then face the Sunken King ---------- */
+const INTRO5='Take a sun relic from each of the three tombs and carry it back to your altar.';
+let relics=[],altar=null;
+function relicArt([x,y]){const g=new THREE.Group();g.position.set(x,0,y);S.add(g);
+ const std=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.8,flatShading:true},o)),stone=std(0xbe915a),dark=std(0x8f6438),gold=std(0xe0ac34,{metalness:.75,roughness:.3,emissive:0x2a1800,emissiveIntensity:1});
+ const put=(p,geo,m,px,py,pz,ry=0,rz=0)=>{const q=new THREE.Mesh(geo,m);q.position.set(px,py,pz);q.rotation.set(0,ry,rz);q.userData.warm=true;p.add(q);return q};
+ put(g,new THREE.CylinderGeometry(40,48,10,8),dark,0,5,0);put(g,new THREE.CylinderGeometry(26,32,14,8),stone,0,16,0);
+ for(let i=0;i<4;i++){const a=i*1.5708+.785;put(g,new THREE.BoxGeometry(14,70,14),stone,Math.cos(a)*62,35,Math.sin(a)*62,-a);put(g,new THREE.ConeGeometry(11,18,4),gold,Math.cos(a)*62,78,Math.sin(a)*62,.785)}
+ const gem=new THREE.Group();S.add(gem);const core=new THREE.MeshBasicMaterial({color:0xfff0b0,toneMapped:false});
+ const a_=put(gem,new THREE.OctahedronGeometry(13,0),core,0,0,0),ring=put(gem,new THREE.TorusGeometry(19,2.4,6,24),gold,0,0,0),
+  beam=put(gem,new THREE.CylinderGeometry(5,9,240,8,1,true),new THREE.MeshBasicMaterial({color:0xffc040,transparent:true,opacity:.28,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),0,130,0);
+ SOL.add(x,y,0,0);return{x,y,hx:x,hy:y,gem,ring,beam,carrier:null,done:false,taken:false}}
+function altarArt(x,y){const g=new THREE.Group();g.position.set(x,0,y);S.add(g);
+ const m=new THREE.MeshBasicMaterial({color:0xffc040,transparent:true,opacity:.7,depthWrite:false,side:THREE.DoubleSide});
+ const put=(geo,mat_,py,rx=0)=>{const q=new THREE.Mesh(geo,mat_);q.position.y=py;q.rotation.x=rx;q.userData.warm=true;g.add(q);return q};
+ put(new THREE.RingGeometry(100,110,56),m,3,-Math.PI/2);put(new THREE.CylinderGeometry(30,38,16,10),new THREE.MeshStandardMaterial({color:0x8f6438,flatShading:true}),8);
+ put(new THREE.CylinderGeometry(20,22,6,10),new THREE.MeshStandardMaterial({color:0xe0ac34,metalness:.7,roughness:.35}),19);
+ return{x,y,r:40}}
+function setup5(){GATES=[];eruptIn=130;money=DF.money;aether=60;E=E.filter(e=>e.type=='bug'||e.own==0);sel=[];
+ resolid();const [sx,sy]=BASES[0];
+ unit('p',0,sx-40,sy-100);unit('c',0,sx+190,sy-10);unit('q',0,sx+160,sy+50);['t','t','t','t','t','t'].forEach((t,i)=>unit(t,0,sx+200+(i%3)*32,sy-90+(i/3|0)*44));unit('s',0,sx+300,sy-40);unit('s',0,sx+300,sy+40);unit('x',0,sx+150,sy-60);
+ relics=TOMBS.map(relicArt);const a=free_(sx+250,sy-170,40);altar=altarArt(a.x,a.y);
+ M_={m:5,got:0,boss:null,calls:0,raid:DF.first+15,raids:0,hunt:8};
+ relics.forEach((r,i)=>{const n=many(5+i*2);for(let k=0;k<n;k++){const q=k*6.283/n;foe_(k%4==3?'s':'t',r.x+Math.cos(q)*(115+(k%2)*40),r.y+Math.sin(q)*(115+(k%2)*40),'guard')}if(i)foe_('x',r.x+150,r.y-70,'guard')});
+ sel=[];cam={x:sx+160,y:sy-40};zoom=innerWidth>innerHeight?1:1.25;updateFog();menu();say(DF.name+' mission. '+INTRO5)}
+const carried=()=>relics.filter(r=>r.carrier);
+function chase(r,n){const a=Math.random()*6.283;for(let k=0;k<n;k++){const e=foe_(k%4==3?'s':'t',r.x+Math.cos(a)*300+(k%3)*28,r.y+Math.sin(a)*300+(k/3|0)*28,'wave');e.atk=true}}
+function think5(dt){const S_=squad();
+ if((M_.raid-=dt)<=0){M_.raid=DF.every*1.2;M_.raids++;const n=many(Math.min(7,1+M_.raids)),[sx,sy]=BASES[0];
+  for(let i=0;i<n;i++){const e=foe_(i%4==3?'s':'t',sx+560+(i%3)*28,sy-420+(i/3|0)*28,'raid');e.atk=true}say('A raiding party is heading for your camp!')}
+ for(const e of E)if(e.camp&&e.camp!='raid'&&e.camp!='lord'&&e.hp>0&&!(e.tg&&e.tg.hp>0)){let best=null,bd=e.camp=='wave'?1e9:360;for(const u of S_){const d=dist(e,u);if(d<bd){bd=d;best=u}}e.tg=best}
+ for(const r of relics){if(r.done)continue;
+  if(r.carrier){const u=r.carrier;if(u.hp<=0||!E.includes(u)){r.carrier=null;say('The relic was dropped. Pick it up!');sfx('horn',.7,1);continue}
+   r.x=u.x;r.y=u.y;u.slow=Math.max(u.slow||0,clock+.2);
+   if(Math.hypot(u.x-altar.x,u.y-altar.y)<115){r.done=true;r.carrier=null;r.x=altar.x+Math.cos(M_.got*2.1)*46;r.y=altar.y+Math.sin(M_.got*2.1)*46;M_.got++;money+=600;aether+=60;sfx('bigboom',.7,0);reinforce([altar.x,altar.y+90]);
+     if(M_.got<3)banner(M_.got+' of 3 relics','Back into the dunes','#ffc040');else rise()}}
+  else{const u=S_.find(u=>!flies(u)&&Math.hypot(u.x-r.x,u.y-r.y)<52&&!carried().some(q=>q.carrier===u));
+   if(u&&!E.some(e=>e.own==1&&e.sp&&e.hp>0&&Math.hypot(e.x-r.x,e.y-r.y)<120)){r.carrier=u;if(!r.taken){r.taken=true;chase(r,many(5+M_.got*2));banner('Relic taken','The tomb guard is after you','#ff9a4a')}say('Relic taken. Carry it to your altar.')}}}
+ if(carried().length&&(M_.hunt-=dt)<=0){M_.hunt=16;if(left_('wave')<many(14))chase(carried()[0],many(3+M_.got))}
+ const b=M_.boss;if(b){if(b.hp<=0){over='Victory';return}
+  if(M_.calls<2&&b.hp<b.max*(M_.calls?.33:.66)){M_.calls++;for(let i=0;i<many(4);i++)foe_('t',b.x+Math.cos(i*1.57)*100,b.y+Math.sin(i*1.57)*100,'wave').atk=true;weather='storm';weatherT=30;say('The King calls the sands!')}}}
+function rise(){const d=Math.hypot(altar.x-VOLCANO.x,altar.y-VOLCANO.y)||1,b=bossSpawn('Bk',VOLCANO.x+(altar.x-VOLCANO.x)/d*330,VOLCANO.y+(altar.y-VOLCANO.y)/d*330);b.hp=b.max=Math.round(DF.boss*1.3);b.march=true;
+ foe_('s',b.x-130,b.y+40,'wave').atk=true;foe_('s',b.x+130,b.y+40,'wave').atk=true;unit('x',0,altar.x-40,altar.y+110);unit('x',0,altar.x+40,altar.y+110);
+ weather='storm';weatherT=35;banner('The Sunken King','The sun temple opens','#ffc040');say('The King wants his relics back!')}
+function goal5(){const b=M_.boss;if(b&&b.hp>0)return[b.x,b.y];if(carried().length)return[altar.x,altar.y];const at=squad()[0]||altar,left=relics.filter(r=>!r.done);if(!left.length)return[altar.x,altar.y];const r=left.reduce((a,c)=>dist(c,at)<dist(a,at)?c:a);return[r.x,r.y]}
+function info5(){const b=M_.boss;if(b)return[['Bring down the Sunken King',b.hp>0?Math.ceil(b.hp)+' health':'Down'],Math.max(0,b.hp/b.max),false];
+ return[['Sun relics: '+M_.got+' of 3',carried().length?'Carry it to your altar':relics.some(r=>!r.done&&r.taken)?'Pick up the dropped relic':'Clear a tomb and take its relic'],M_.got/3,false]}
+if(CAMP5){const od=draw;draw=function(){const t=performance.now()/1000;relics.forEach((r,i)=>{const y=r.done?34:r.carrier?58:52+Math.sin(t*2+i)*5;r.gem.position.set(r.x,y,r.y);r.gem.rotation.y=t*1.5+i;r.ring.rotation.x=t+i;r.beam.visible=!r.done});od()};
+ const om=miniExtras;miniExtras=function(mx,sc){om(mx,sc);const dot=(p,c,r)=>{x.fillStyle=c;x.beginPath();x.arc(mx+p.x*sc,6+p.y*sc,r,0,7);x.fill();x.strokeStyle='#000';x.lineWidth=1;x.stroke()};if(altar)dot(altar,'#5ad8ff',3.5);for(const r of relics)if(!r.done)dot(r,'#ffd040',3.5)}}
+{const old=step;step=function(dt){if(mode!='camp'||!M_)return old(dt);if(CAMP)eruptIn=1e9;old(dt);if(!over)CAMP5?think5(dt):CAMP4?think4(dt):CAMP3?think3(dt):CAMP2?think2(dt):think_(dt);if(!over&&!CAMP3&&M_.boss){bossAI(M_.boss,dt,CAMP2?M_.core:CAMP5?altar:null);if(CAMP5&&M_.boss.tg===altar)M_.boss.tg=null}}}
+{const old=reset;reset=function(){old();if(mode=='camp'){document.body.classList.add('camp');CAMP5?setup5():CAMP4?setup4():CAMP3?setup3():CAMP2?setup2():setup()}}}
+{const old=begin;begin=function(l){old(l);if(mode=='camp')say(DF.name+' mission. '+(CAMP5?INTRO5:CAMP4?INTRO4:CAMP3?INTRO3:CAMP2?INTRO2:INTRO))}}
 /* objective banner and a pointer to the next goal */
 function paint(){if(!M_||!running){hud.hidden=true;return}
- let h,bar=null,blue=M_.stage==1;if(CAMP4){[h,bar,blue]=info4()}else if(CAMP3){[h,bar,blue]=info3()}else if(CAMP2){[h,bar,blue]=info2()}else if(M_.stage==0){const n=left_('clear');h=['1 of 3 · Clear the nest',nestAlive()?'Destroy the nest'+(n?' and '+n+' guards':''):n+' guards left']}
+ let h,bar=null,blue=M_.stage==1;if(CAMP5){[h,bar,blue]=info5()}else if(CAMP4){[h,bar,blue]=info4()}else if(CAMP3){[h,bar,blue]=info3()}else if(CAMP2){[h,bar,blue]=info2()}else if(M_.stage==0){const n=left_('clear');h=['1 of 3 · Clear the nest',nestAlive()?'Destroy the nest'+(n?' and '+n+' guards':''):n+' guards left']}
  else if(M_.stage==1){h=['2 of 3 · Hold the beacon',!M_.go?'Move into the blue ring':(M_.on?'Holding: ':'Get back in the ring! ')+Math.ceil(M_.t)+'s'];bar=1-M_.t/DF.hold}
  else{const b=M_.boss;h=['3 of 3 · Kill the Matriarch',b&&b.hp>0?Math.ceil(b.hp)+' health':'Down'];bar=b?Math.max(0,b.hp/b.max):0}
  const key=h.join()+(bar===null?'':bar.toFixed(2));if(hud.k!==key){hud.k=key;hud.innerHTML='';const t=document.createElement('b'),d=document.createElement('span');t.textContent=h[0];d.textContent=h[1];hud.appendChild(t);hud.appendChild(d);if(bar!==null){const i=document.createElement('i'),u=document.createElement('u');u.style.width=bar*100+'%';if(blue)u.style.background='#4ab8ff';i.appendChild(u);hud.appendChild(i)}}
@@ -5975,12 +6113,12 @@ function paint(){if(!M_||!running){hud.hidden=true;return}
  /* same row as the level badge, filling the space to its right */
  const l=$('lvl').getBoundingClientRect(),hd=$('hd').getBoundingClientRect(),left=Math.round(l.right)+5,end=hd.width&&Math.abs(hd.top-l.top)<14&&hd.left>left?hd.left-6:innerWidth-5;
  st.transform='none';st.left=left+'px';st.top=Math.round(l.top)+'px';st.width=Math.round(Math.min(230,end-left))+'px';st.minHeight=Math.round(l.height)+'px';if(notes)notes.style.marginTop='0px'}
-function arrow(){if(!M_||!running||over||pov)return;const [gx,gy]=CAMP4?goal4():CAMP3?goal3():CAMP2?[M_.core.x,M_.core.y]:goal(),v=view(),p=proj(gx,30,gy),inside=p.x>30&&p.x<v.w-30&&p.y>90&&p.y<v.h-90;if(inside)return;
+function arrow(){if(!M_||!running||over||pov)return;const [gx,gy]=CAMP5?goal5():CAMP4?goal4():CAMP3?goal3():CAMP2?[M_.core.x,M_.core.y]:goal(),v=view(),p=proj(gx,30,gy),inside=p.x>30&&p.x<v.w-30&&p.y>90&&p.y<v.h-90;if(inside)return;
  const cx=v.w/2,cy=v.h/2,a=Math.atan2(gy-cam.y,gx-cam.x),rx=v.w*.32,ry=v.h*.24,px=cx+Math.cos(a)*rx,py=cy+Math.sin(a)*ry;
  x.save();x.translate(px,py);x.rotate(a);x.fillStyle='#ffc24a';x.shadowColor='#000';x.shadowBlur=6;x.beginPath();x.moveTo(16,0);x.lineTo(-10,-12);x.lineTo(-4,0);x.lineTo(-10,12);x.closePath();x.fill();x.restore()}
 {const old=draw;draw=function(){
  /* leaving for the menu reloads the ordinary map */
- if(started&&document.body.classList.contains('inmenu')){started=false;let m=CAMP4?'frost':CAMP3?'station':CAMP2?'ashen':'jungle';try{m=localStorage.getItem('sf_map')||m;history.replaceState(null,'','#'+m)}catch(e){try{location.hash=m}catch(f){}}location.reload();return}
+ if(started&&document.body.classList.contains('inmenu')){started=false;let m=CAMP5?'dune':CAMP4?'frost':CAMP3?'station':CAMP2?'ashen':'jungle';try{m=localStorage.getItem('sf_map')||m;history.replaceState(null,'','#'+m)}catch(e){try{location.hash=m}catch(f){}}location.reload();return}
  old();try{paint();arrow()}catch(e){console.error(e)}}}
 /* the page was loaded for the mission: skip the menus and start */
 let f=null;try{const part=String(window.name).split(':'),own=part[0]=='sfcamp';f=own?+part[1]:+localStorage.getItem('sf_faction')||0;DF=LEVELS[own&&part[2]||localStorage.getItem('sf_cdiff')]||LEVELS.medium}catch(e){f=f||0}window.name='';
@@ -5994,7 +6132,7 @@ if(CAMP3){const ob=build;build=function(e){return e.type=='T'?(()=>{const g=tita
  const od=draw;draw=function(){poseTitan();od();try{beams()}catch(e){console.error(e)}};
  const om=miniExtras;miniExtras=function(mx,sc){om(mx,sc);if(!M_)return;const dot=(e,c,r)=>{x.fillStyle=c;x.fillRect(mx+e.x*sc-r,6+e.y*sc-r,r*2,r*2);x.strokeStyle='#000';x.lineWidth=1;x.strokeRect(mx+e.x*sc-r,6+e.y*sc-r,r*2,r*2)};
   for(const p of pylons())dot(p,'#ff5ad8',3.5);if(M_.boss&&M_.boss.hp>0)dot(M_.boss,'#ff4a3a',4)}}
-window.SF_CAMP={info:()=>({n:CAMP4?4:CAMP3?3:CAMP2?2:1,diff:DF.name}),state:()=>M_,squad,goal:CAMP4?()=>goal4():goal,road:ROAD,core:coreData};
+window.SF_CAMP={info:()=>({n:CAMP5?5:CAMP4?4:CAMP3?3:CAMP2?2:1,diff:DF.name}),state:()=>M_,squad,goal:CAMP5?()=>goal5():CAMP4?()=>goal4():goal,relics:()=>relics,altar:()=>altar,road:ROAD,core:coreData};
 })();
 /* ---------- body cam: every fighter in every faction has its own weapon, reticle, motion and attack ---------- */
 const REACH=[26,34,9],STOCK=[10,20,19];
@@ -6555,7 +6693,7 @@ window.SF_POWERS={PW,cast:pwCast,use:pwPlayer,enemy:pwEnemy,x:PWX};
 /* ---------- Crownfall: hold the hill, one point a second, sixty points and it moves ---------- */
 function crownPick(){try{return localStorage.getItem('sf_crown')=='1'}catch(e){return false}}
 {const WIN=180,POOL=60,R_=150,FIRST=60,GAP=8,CORE_R=26;
-const NAME={ashen:['Obsidian Crown','bursts from the ashen ground','#ff8a30'],station:['Sky Relay','drops from orbit','#5ac8ff'],jungle:['Elder Bloom','rises from the jungle floor','#8cff6a'],frost:['Ice Crown','breaks up through the snow','#8ad8ff']}[MAP];
+const NAME={ashen:['Obsidian Crown','bursts from the ashen ground','#ff8a30'],station:['Sky Relay','drops from orbit','#5ac8ff'],jungle:['Elder Bloom','rises from the jungle floor','#8cff6a'],frost:['Ice Crown','breaks up through the snow','#8ad8ff'],dune:['Sun Throne','rises out of the sand','#ffc040']}[MAP];
 const C={score:{},hill:null,next:FIRST,last:null,acc:0,ai:0,warned:false,holder:-1,contested:false};
 const on=()=>window.SF_CROWN&&mode!='tut'&&mode!='surv'&&mode!='camp'&&!(window.SF_MENU&&SF_MENU.demo());
 const sideName=s=>s==side(0)?(TEAM.filter(t=>t==s).length>1?'Your team':'You'):'The '+foeName(TEAM.indexOf(s));
@@ -6808,7 +6946,6 @@ const bg_old=draw;draw=function(){bg_old.apply(this,arguments);
 window.SF_SHELGLOW=()=>({shown:bg_a?bg_a.count:0,all:bk_all().length})}
 window.SF_BUNK={list:bk_all,tap:bk_tap,units:bk_units,order:bk_order,leave:bk_leave}}
 /* ---------- veterancy, army size, field medics, passive levels and unit card abilities ---------- */
-const POP={h:2,p:2,t:2,H:2,s:4,m:5,w:4,x:3,f:3,j:3,r:4,i:7,v:5,z:8,q:5,c:8,k:15,l:15,n:15};
 const popMax=s=>100+(tech&&tech[s]&&tech[s].b?50:0);
 const popUsed=s=>E.reduce((n,e)=>n+(e.own==s?(e.hp>0&&e.sp?POP[e.type]||0:0)+(e.q?e.q.reduce((m,k)=>m+(POP[k]||0)*(brood(s)&&k=='t'?2:1),0):0):0),0);
 {
@@ -7103,7 +7240,7 @@ function arkPose(){for(const g of ARKS){const a=g.ark;if(!g.parent){ARKS.delete(
 /* ---------- Shardloop: random areas one after another, a walking base, relics, death ends the run ---------- */
 {const LW=1500,LH=1450,KEY='sf_loop';
 const get=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const THEMES=['ashen','station','jungle','frost'],TN={ashen:'Ashen Wilds',station:'Station Ruins',jungle:'Alien Jungle',frost:'Frozen Coast'};
+const THEMES=['ashen','station','jungle','frost','dune'],TN={ashen:'Ashen Wilds',station:'Station Ruins',jungle:'Alien Jungle',frost:'Frozen Coast',dune:'Bone Sands'};
 const RISK={calm:['Calm gate','Normal enemies.'],blood:['Blood gate','Half again as many enemies. Choose two relics.'],hoard:['Hoard gate','More enemies. +800 bloodstone.'],boss:['Warden gate','A boss waits. Choose two relics.']};
 const OBJ={purge:['Purge','Kill every enemy camp.'],raze:['Raze','Destroy the three spires.'],hold:['Hold','Hold the marked ground for 40 seconds.'],boss:['Boss','Slay the warden.']};
 const REL={fangs:['Sharpened fangs','Your units deal +15% damage'],plate:['Bone plating','Your side takes 12% less damage'],forge:['Forge heart','The Ark trains 35% faster'],tithe:['Blood tithe','+4 bloodstone every second'],
@@ -7125,21 +7262,48 @@ const pack_=(n,p,tag)=>{for(let i=0;i<n;i++){const t=L.run.area>2&&i%5==4?'s':L.
 let walls=[];
 function fence(){for(const w of walls)S.remove(w);walls=[];const m=new THREE.MeshBasicMaterial({color:0xa66cff,transparent:true,opacity:.32,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
  for(const [x,z,w,d] of[[L.x0+LW/2,L.y0,LW,6],[L.x0+LW/2,L.y0+LH,LW,6],[L.x0,L.y0+LH/2,6,LH],[L.x0+LW,L.y0+LH/2,6,LH]]){const q=new THREE.Mesh(new THREE.BoxGeometry(w,46,d),m);q.position.set(x,23,z);S.add(q);walls.push(q)}}
+/* ----- each theme brings its own warden, the campaign boss of that map ----- */
+const WARD={ashen:'Bm',station:'T',jungle:'Bj',frost:'Bf',dune:'Bk'};
+const WB={Bj:{name:'Thorn Matriarch',r:75,spd:24,every:8,fx:'spore',col:'#b8ff4a',n:4,ring:70,dmg:45},Bm:{name:'Cinder Wyrm',r:70,spd:30,every:10,fx:'magma',col:'#ff8a2a',n:3,ring:60,dmg:45},
+ T:{name:'The Titan',r:75,spd:26,every:9,fx:'spore',col:'#ff5a3a',n:3,ring:65,dmg:50},Bf:{name:'Rime Warden',r:80,spd:22,every:9,fx:'ice',col:'#8ae8ff',n:4,ring:55,dmg:52},Bk:{name:'Sunken King',r:72,spd:26,every:8,fx:'sand',col:'#ffd040',n:4,ring:65,dmg:48}};
+const views=[];
+function warden(a){const t=WARD[MAP]||'Bm',B=WB[t];if(!D[t])D[t]={hp:4000,r:B.r,sp:.001,dmg:36,rng:B.r+55,cd:1.4};if(typeof HT=='object'&&!HT[t])HT[t]=t=='Bk'?300:t=='Bf'?190:260;
+ const p=spot_(700,B.r),b=foe(t,p.x,p.y,'obj');b.hp=b.max=Math.round(2600*L.hp*(1+.15*(a/3-1)));b.dmg=36*L.dm;b.r=B.r;b.rng=B.r+55;b.sp=.001;b.boss=true;b.warden=t;b.atk_=B.every;b.a=Math.PI/2;return b}
+function wardens(dt,u){for(const b of E){if(!b.warden||b.hp<=0)continue;const B=WB[b.warden],mine=E.filter(e=>e.own==0&&e.sp&&e.hp>0);let prey=null,pd=1e9;for(const q of mine){const d=dist(b,q);if(d<pd){pd=d;prey=q}}
+  b.tg=null;b.dest=null;if(!prey)continue;const reach=b.rng*.7+prey.r;if(pd<b.rng+prey.r)b.tg=prey;
+  if(pd>reach&&pd<800){const m=Math.min(B.spd*dt,pd-reach);b.x=Math.max(L.x0+90,Math.min(L.x0+LW-90,b.x+(prey.x-b.x)/pd*m));b.y=Math.max(L.y0+90,Math.min(L.y0+LH-90,b.y+(prey.y-b.y)/pd*m))}
+  if(pd<800)b.a=Math.atan2(prey.y-b.y,prey.x-b.x);
+  if((b.atk_-=dt)<=0){b.atk_=B.every*(b.hp<b.max*.4?.7:1);const near=mine.filter(q=>dist(q,b)<600);if(near.length){for(let i=0;i<B.n;i++){const q=near[Math.random()*near.length|0];marks.push({x:q.x+(Math.random()-.5)*110,y:q.y+(Math.random()-.5)*110,t:1.8,r:B.ring,fx:B.fx,col:B.col,dmg:B.dmg*L.dm})}b.cast=clock;say(B.name+' strikes. Get out of the rings!');sfx('horn',.6,1)}}}}
+function wardenMesh(e){const M=window.SF_BM,t=e.warden,g=new THREE.Group(),b=new THREE.Group(),turn=new THREE.Group(),v={e,turn,x:e.x,y:e.y,step:0,amp:0};g.add(b);b.add(turn);g.body=b;g.legs=[];g.noTint=true;
+ if(t=='T'){const d=M.titanData(),m=M.mats_();turn.scale.setScalar(1.4);M.group_(d.body,m,turn);v.legs=d.legs.map(l=>{const q=new THREE.Group();q.position.set(...l.at);M.group_(l.data,m,q);turn.add(q);return q})}
+ else{turn.scale.setScalar(t=='Bf'?1.05:t=='Bk'?1:1.1);v.parts=M.assemble(M.bossParts(t),M.bossMats(t),turn)}
+ views.push(v);return g}
+function poseWardens(){for(const v of views){const e=v.e,m=Math.min(20,Math.hypot(e.x-v.x,e.y-v.y));v.x=e.x;v.y=e.y;v.step+=m*.085;v.amp+=((m>.02?1:0)-v.amp)*.08;v.turn.rotation.y=-(e.a||0);
+  const t=performance.now()/1000,mad=e.cast!==undefined&&clock-e.cast<1.4?1-(clock-e.cast)/1.4:0,hit=e.tg?Math.max(0,Math.sin(t*4.5)):0;
+  if(v.parts)window.SF_BM.bossPose(v.parts,e.warden,t,v.amp,v.step,mad,hit,!e.tg);else v.legs.forEach((q,i)=>q.rotation.z=Math.sin(v.step+i*Math.PI)*.22*v.amp)}}
+/* ----- the map's own wildlife and nests stay in the area ----- */
+function natives(){const keep=E.filter(e=>e.own==9&&e.type!='S'&&!e.post&&inA(e,60)&&dist(e,L.start)>480);for(const n of keep)if(n.type=='y')n.kids=n.kids.filter(c=>keep.includes(c));E=keep}
+function nests(){const kinds=['a','b','d','E','F','G'];for(let k=E.filter(e=>e.type=='y').length;k<2;k++){const kind=kinds[Math.random()*(L.run.area>2?6:2)|0],p=spot_(560,50),n=add('y',9,p.x,p.y);n.kind=kind;n.hp=n.max={a:500,b:900,d:1600,E:450,F:800,G:1500}[kind];n.r={a:29,b:39,d:50,E:29,F:36,G:48}[kind];n.kids=[];n.hatch=0;hatch(n);hatch(n)}}
+const SHIP={ashen:['Alien drop ship','Molten creatures are landing'],station:['Boarding carrier','Security units are deploying'],jungle:['Spore carrier','Bramble beasts are dropping'],frost:['Alien drop ship','Frost creatures are landing'],dune:['Alien drop ship','Tomb beasts are landing']};
 function setup(){const r=run();if(!r)return;const top=Math.random()<.5,a=r.area,risk=r.risk||'calm',k={calm:1,blood:1.5,hoard:1.25,boss:1}[risk];
- L={run:r,x0:120+Math.random()*(W-LW-240),y0:top?90+Math.random()*(H/2-100-LH-90):H/2+100+Math.random()*(H/2-100-LH-90),hp:1+.09*(a-1),dm:1+.05*(a-1),num:(1+.2*(a-1))*k,obj:r.obj||'purge',t:0,wave:75,hold:0,done:false,zap:0,start:null};
+ const mid=(r.obj=='boss')||Math.random()<.34;
+ L={run:r,mid,ship:55,x0:mid?(W-LW)/2:120+Math.random()*(W-LW-240),y0:mid?(H-LH)/2:top?90+Math.random()*(H/2-100-LH-90):H/2+100+Math.random()*(H/2-100-LH-90),hp:1+.09*(a-1),dm:1+.05*(a-1),num:(1+.2*(a-1))*k,obj:r.obj||'purge',t:0,wave:75,hold:0,done:false,zap:0,start:null};
  L.start=free(L.x0+200+Math.random()*(LW-400),L.y0+LH-220,40)||{x:L.x0+LW/2,y:L.y0+LH/2};
- E=[];shots=[];money=r.money;aether=r.aether;if(r.tech)tech[0]=Object.assign(newTech(),r.tech);
+ natives();shots=[];money=r.money;aether=r.aether;if(r.tech)tech[0]=Object.assign(newTech(),r.tech);
  fence();resolid();
  const u=add('ark',0,L.start.x,L.start.y);u.ark=true;u.q=[];u.qt=0;u.max=Math.round(D.ark.hp*(rel('tread')?1.25:1)*(rel('glut')?.85:1));u.hp=Math.round(u.max*Math.min(1,(r.arkHp===undefined?1:r.arkHp)+.4));u.sp=D.ark.sp*(1+.25*rel('tread'));
  let i=0;for(const t of r.squad){if(!D[t])continue;const q=put_(t,0,L.start.x+(i%4)*32-48,L.start.y-70-(i/4|0)*30);if(t=='c'){buffLead(q,true);q.lead=true}i++}
  const n=v=>Math.max(1,Math.round(v*L.num));
- if(L.obj=='boss'){const p=spot_(800,50),b=foe('n',p.x,p.y,'obj');b.hp=b.max=Math.round(2600*L.hp*(1+.15*(a/3-1)));b.r=46;b.boss=true;pack_(n(3),{x:p.x+80,y:p.y+60},'camp')}
+ nests();
+ if(L.obj=='boss'){const b=warden(a);pack_(n(3),{x:b.x+110,y:b.y+90},'camp')}
  else{if(L.obj=='raze')for(let j=0;j<3;j++){const p=spot_(650,30),s=foe('spire',p.x,p.y,'obj');pack_(n(3),{x:p.x+60,y:p.y+60},'camp')}
   if(L.obj=='hold'){L.mark=spot_(700,40);pack_(n(5),L.mark,'camp')}
   for(let j=0,c=Math.min(6,2+(a>>1))+(L.obj=='purge'?1:0)-(L.obj=='raze'?2:0);j<c;j++)pack_(n(3),spot_(520,30),L.obj=='purge'?'obj':'camp')}
  cam.x=L.start.x;cam.y=L.start.y-80;clamp();updateFog();menu()}
 const left_=()=>E.filter(e=>e.loopc=='obj'&&e.hp>0).length;
-function tick(dt){const u=arkE();L.t+=dt;eruptIn=Math.max(eruptIn,600);erupting=0;
+function tick(dt){const u=arkE();L.t+=dt;if(!L.mid){eruptIn=Math.max(eruptIn,600);erupting=0}
+ wardens(dt,u);
+ if(u&&(L.ship-=dt)<=0){L.ship=120;const p=spot_(520,60),N=SHIP[MAP]||SHIP.ashen;SF_DROP.loop(p.x,p.y,Math.min(6,2+(L.run.area>>1)));say(N[0]+' inbound! Watch the red ring');banner(N[0]+' inbound',N[1],'#ff5a3a');sfx('horn',1,1)}
  if(!u||L.run.squad.includes('c')&&!E.some(e=>e.lead&&e.hp>0)){over='Defeat';const best=get('sf_loopbest',0);if(L.run.area>best)set('sf_loopbest',L.run.area);set(KEY,null);say(u?'Your leader has fallen. The loop resets.':'The Ark is lost. The loop resets.');return}
  money+=(2+4*rel('tithe'))*dt;
  /* the Ark defends itself with arc bolts */
@@ -7168,13 +7332,14 @@ function travel(g){const u=arkE(),r=L.run;
 function go_(map){window.name='sfloop';box.hidden=false;box.innerHTML=head('ENTERING THE GATE',TN[map]);try{history.replaceState(null,'','#'+map)}catch(e){try{location.hash=map}catch(f){}}location.reload()}
 box.onclick=ev=>{const b=ev.target.closest('button');if(!b||!L)return;const [t,v]=b.dataset.k.split(':');if(t=='r'){L.run.relics[v]=(L.run.relics[v]||0)+1;if(--picks>0)relics();else doors()}else travel(gates[+v])};
 /* ----- hooks ----- */
-{const old=reset;reset=function(){const had=!!L;L=null;box.hidden=true;for(const w of walls)S.remove(w);walls=[];old.apply(this,arguments);if(had&&mode!='loop')resolid();if(mode=='loop')setup()}}
+{const old=reset;reset=function(){const had=!!L;L=null;views.length=0;box.hidden=true;for(const w of walls)S.remove(w);walls=[];old.apply(this,arguments);if(had&&mode!='loop')resolid();if(mode=='loop')setup()}}
 {const old=begin;begin=function(l){old(l);if(mode=='loop'&&L){money=L.run.money;say(OBJ[L.obj][1]);banner('Area '+L.run.area+' · '+TN[MAP],OBJ[L.obj][0]+': '+OBJ[L.obj][1],'#c9a2ff')}}}
 {const old=step;step=function(dt){old.apply(this,arguments);if(mode=='loop'&&L&&running&&!over&&!L.done)tick(dt);
  if(mode=='loop'&&L&&over=='Defeat'&&run()){set('sf_loopbest',Math.max(L.run.area,get('sf_loopbest',0)));set(KEY,null);say('The loop resets.')}}}
 {const old=hurt;hurt=function(tg,dmg,e){if(mode=='loop'&&L&&tg){if(e&&e.own===0)dmg*=1+.15*rel('fangs')+.35*rel('pact');if(tg.own===0)dmg*=Math.pow(.88,rel('plate'))*(1+.2*rel('pact'))}return old.call(this,tg,dmg,e)}}
 {const old=produce;produce=function(e,dt){if(e.ark)dt*=(1+.35*rel('forge'))*(rel('glut')?2:1);return old.call(this,e,dt)}}
-{const old=build;build=function(e){if(e.type!='ark')return old(e);try{const g=arkMesh(e);S.add(g);ARKS.add(g);return g}catch(err){console.error(err);const g=SF_COREMESH(e.own);S.add(g);return g}}}
+{const old=draw;draw=function(){if(views.length)poseWardens();return old.apply(this,arguments)}}
+{const old=build;build=function(e){if(e.warden){const g=wardenMesh(e);S.add(g);return g}if(e.type!='ark')return old(e);try{const g=arkMesh(e);S.add(g);ARKS.add(g);return g}catch(err){console.error(err);const g=SF_COREMESH(e.own);S.add(g);return g}}}
 const lp=document.createElement('button');lp.id='loopPill';lp.hidden=true;
 lp.style.cssText='position:fixed;z-index:7;left:0;top:0;box-sizing:border-box;margin:0;min-height:0;width:max-content;padding:2px 8px;border-radius:3px 12px;border:2px solid #a66cff;background:#0d090af2;color:#f4e9d8;font:bold 10px/1.35 system-ui;text-align:center;white-space:pre;box-shadow:0 0 8px #a66cff66';
 document.body.appendChild(lp);
@@ -7833,5 +7998,153 @@ CYCLE.splice(0,CYCLE.length,['clear',60],['storm',40],['fog',35],['clear',55],['
    const front=(av.t-3.2)/1.7*LEN;for(const q of balls.children){const u=q.userData,d=Math.max(0,Math.min(LEN,front-u.d*120)),r=u.r*Math.min(1,.3+d/160);q.position.set(av.x+u.x*HALF,r*.7+Math.abs(Math.sin(d*.05+u.d*9))*12,av.q0+d-off(av.x+u.x*HALF));q.scale.setScalar(r);q.rotation.set(d*.06+u.d*6,u.x*3,0)}
    if(av.t>3.2&&seen[fi(av.x,z)])shake=Math.max(shake,2.5)}}})}}
 window.SF_FROSTY={get av(){return av},ice:ICE,avalanche:spawn};
+})();
+/* ---------- Bone Sands: dunes, a buried sun temple, quicksand, dust devils and sandstorms ---------- */
+(()=>{
+if(!SANDMAP)return;
+const safe=(n,f)=>{try{f()}catch(e){console.error('dune '+n,e)}};
+Object.assign(SKY.clear,{name:'☀ Scorching'});Object.assign(SKY.fog,{name:'≋ Heat haze: short sight'});Object.assign(SKY.storm,{name:'⛈ Sandstorm',near:230,far:760});
+const BG={clear:0xd9a868,fog:0xc8a578,storm:0x8a5c30};
+const paintSky=()=>{for(const k in SKY)if(BG[k])SKY[k].bg=BG[k]};paintSky();
+{const old=proj;proj=function(px,py,pz){return old(px,py+terrH(px,pz),pz)}}
+{const old=director;let up=0;director=function(dt){P.position.y-=up;old(dt);up=terrH(pov?pov.x:rigc.x===null?cam.x:rigc.x,pov?pov.y:rigc.x===null?cam.y:rigc.y);P.position.y+=up;P.updateMatrixWorld()}}
+/* wind-blown dust settles on whatever faces the sky */
+const dusted=new Map();
+const dustMat=m=>{if(!m||!m.isMeshStandardMaterial||m.transparent||m.userData.snow||(m.emissiveIntensity>.4&&m.emissive&&m.emissive.getHex()))return m;let q=dusted.get(m);if(q)return q;q=m.clone();q.userData={snow:1};
+ q.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{float sn=smoothstep(.55,.85,dot(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz)));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.54,.32),sn*.68);}')};
+ q.customProgramCacheKey=()=>'dust';dusted.set(m,q);return q};
+const keep=new Set();
+const settle=()=>{const skip=new Set();for(const map of[meshes,gems,gems2,fauna,fx])for(const g of map.values())if(g&&g.traverse)g.traverse(q=>skip.add(q));
+ S.traverse(q=>{if(skip.has(q)||keep.has(q)||q.userData.warm||q===ground||q===detail||q===sky)return;const m=q.material;if(!m||Array.isArray(m))return;if(q.isMesh&&!q.isInstancedMesh)q.material=dustMat(m)})};
+/* creatures, drop ships and their robots are sun-bleached */
+const pale=new Map();
+const sandSkin=g=>{if(!g||!g.traverse)return g;g.traverse(q=>{const one=m=>{if(!m||!m.color||m.userData.pale)return m;let n=pale.get(m);if(!n){n=m.clone();n.userData=Object.assign({},m.userData,{pale:1});if(!(n.emissive&&n.emissive.getHex())){n.color.r=n.color.r*.5+.38;n.color.g=n.color.g*.5+.27;n.color.b=n.color.b*.45+.13}pale.set(m,n)}return n};
+  if(q.material)q.material=Array.isArray(q.material)?q.material.map(one):one(q.material)});return g};
+safe('skins',()=>{{const old=build;build=function(e){const g=old(e);if(e.own==9||e.wv)safe('skin',()=>sandSkin(g));return g}}window.SF_FROST=sandSkin});
+/* the ground: rippled sand, shaded dunes, cracked flats, dark water holes and quicksand */
+const sandGround=cv=>{const g=cv&&cv.getContext('2d');if(!g||!g.createImageData)return;
+ const nw=380,nh=360,t=document.createElement('canvas');t.width=nw;t.height=nh;const tg=t.getContext('2d'),d=tg.createImageData(nw,nh),p=d.data;
+ for(let j=0;j<nh;j++)for(let i=0;i<nw;i++){const x=i*10+5,z=j*10+5,h=terrH(x,z),sx=(terrH(x+14,z)-h)/14,sz=(terrH(x,z+14)-h)/14,n=Math.sin(x*.006+Math.sin(z*.004)*3)*Math.sin(z*.007+Math.sin(x*.003)*2),
+   rip=Math.sin((x*.35+z)*.16+Math.sin(x*.02)*2.4),fine=((i*7919+j*104729)%97)/97,flat=smooth_(12,2,h);
+  let r=186+n*18+rip*7+fine*10,gg=138+n*15+rip*6+fine*8,b=82+n*11+rip*4+fine*6;r+=(150-r)*flat*.5;gg+=(112-gg)*flat*.5;b+=(78-b)*flat*.5;
+  const lit=1+Math.max(-.3,Math.min(.3,(sz*1.1+sx*.5)));r*=lit;gg*=lit;b*=lit;const k=(j*nw+i)*4;p[k]=r;p[k+1]=gg;p[k+2]=b;p[k+3]=255}
+ tg.putImageData(d,0,0);g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.imageSmoothingEnabled=true;g.drawImage(t,0,0,cv.width,cv.height);g.setTransform(cv.width/W,0,0,cv.height/H,0,0);
+ let s=9133;const rn=()=>(s=s*16807%2147483647)/2147483647;const dot=(x,y,r,c,a)=>{g.globalAlpha=a;g.fillStyle=c;g.beginPath();g.ellipse(x,y,r*1.8,r*.7,.4,0,7);g.fill();g.globalAlpha=1};
+ for(let i=0;i<6500;i++)dot(rn()*W,rn()*H,1.2+rn()*rn()*5,['#e8c48a','#8a6038','#f4ddb0','#5a3c24'][i%4],.45);
+ /* half-buried bones */
+ g.strokeStyle='#eadcbc';g.lineCap='round';for(let i=0;i<170;i++){const x=rn()*W,y=rn()*H,a=rn()*6.3,l=10+rn()*22;g.globalAlpha=.8;g.lineWidth=2.5+rn()*3;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+Math.cos(a+.7)*l*.7,y+Math.sin(a+.7)*l*.7,x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}g.globalAlpha=1;
+ for(const [a,b,r] of[...LAKES,...PITS]){g.fillStyle='#4a2e1c';g.beginPath();g.arc(a,b,r*1.14,0,7);g.fill();g.fillStyle='#1e5a58';g.beginPath();g.arc(a,b,r,0,7);g.fill()}
+ g.lineCap='round';g.lineJoin='round';for(const pts of FLOWS){g.strokeStyle='#6a4628';g.lineWidth=40;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();g.strokeStyle='#8a6440';g.lineWidth=20;g.stroke()}
+ for(const {x,y,r} of SINK){const q=g.createRadialGradient(x,y,0,x,y,r*1.15);q.addColorStop(0,'rgba(52,30,16,.95)');q.addColorStop(.7,'rgba(110,72,40,.85)');q.addColorStop(1,'rgba(160,116,70,0)');g.fillStyle=q;g.beginPath();g.arc(x,y,r*1.15,0,7);g.fill()}
+ g.restore()};
+safe('ground',()=>{for(const cv of window.SF_SOILS||[])sandGround(cv);if(!window.SF_SOILS)sandGround(soil.image);soil.needsUpdate=true;if(detail&&detail.material){detail.material.opacity=0;detail.visible=false}});
+const add_=(m,cull)=>{if(cull===false)m.frustumCulled=false;keep.add(m);S.add(m);return m};
+const std=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85,metalness:.05,flatShading:true},o));
+const put=(g,geo,m,x,y,z,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0)=>{const q=new THREE.Mesh(geo,m);q.position.set(x,y,z);q.scale.set(sx,sy,sz);q.rotation.set(rx,ry,rz);q.castShadow=q.receiveShadow=true;g.add(q);return q};
+safe('backdrop',()=>{if(sky&&sky.material){sky.material.defines=Object.assign({},sky.material.defines,{NO_TERR:''});sky.material.needsUpdate=true}for(const r of wld.ridges){r.material.defines=Object.assign({},r.material.defines,{NO_TERR:''});r.material.needsUpdate=true}});
+const many=(geo,m,list)=>{if(!list.length)return;const q=new THREE.InstancedMesh(geo,m,list.length),o=new THREE.Object3D();list.forEach((a,i)=>{o.position.set(a[0],a[1],a[2]);o.rotation.set(a[6]||0,a[5]||0,a[7]||0);o.scale.set(a[3],a[4],a[8]||a[3]);o.updateMatrix();q.setMatrixAt(i,o.matrix)});q.castShadow=q.receiveShadow=true;return add_(q,false)};
+/* sandstone mesas, rib cages, broken pillars and dead thorn */
+safe('geology',()=>{let s=1337;const rn=()=>(s=s*16807%2147483647)/2147483647;
+ const red=[],tan=[],knobs=[],ribs=[],bones=[],pillars=[],caps=[],thorns=[];
+ const mesa=(x,z,r,hh)=>{let y=0;for(let i=0;i<5;i++){const h=hh*(.16+rn()*.08),w=r*(1-i*.13)*(.9+rn()*.2);(i%2?tan:red).push([x+(rn()-.5)*r*.14,y+h/2,z+(rn()-.5)*r*.14,w,h,rn()*6]);y+=h}};
+ for(let z=200;z<3300;z+=300){mesa(-150-rn()*90,z+rn()*110,70+rn()*50,110+rn()*170);mesa(W+150+rn()*90,z+rn()*110,70+rn()*50,110+rn()*170)}
+ for(let x=150;x<W;x+=330){mesa(x+rn()*120,-170-rn()*90,80+rn()*55,130+rn()*190);mesa(x+rn()*120,H+190+rn()*120,60+rn()*50,70+rn()*110)}
+ for(const [x,z,r] of CLIFFS)for(let i=0;i<6;i++){const a=rn()*6.3,d=r*(.45+rn()*.4);knobs.push([x+Math.cos(a)*d,10+rn()*14,z+Math.sin(a)*d,10+rn()*14,16+rn()*34,rn()*6,(rn()-.5)*.4,(rn()-.5)*.4])}
+ const free=(x,z,r)=>!taken(x,z,r)&&!BASES.some(([a,b])=>Math.hypot(x-a,z-b)<330)&&Math.hypot(x-VOLCANO.x,z-VOLCANO.y)>280;
+ /* rib cages of long-dead giants */
+ for(let i=0,n=0;i<300&&n<9;i++){const x=160+rn()*(W-320),z=160+rn()*(H-320);if(!free(x,z,70))continue;n++;const a=rn()*6.3,ca=Math.cos(a),sa=Math.sin(a),k=.8+rn()*.6;SOL.add(x,z,22*k,0);
+  for(let j=0;j<6;j++){const px=x+ca*(j-2.5)*24*k,pz=z+sa*(j-2.5)*24*k,sc=k*(1-Math.abs(j-2.5)*.1);ribs.push([px,0,pz,34*sc,46*sc,-a+Math.PI/2,0,0,34*sc]);bones.push([px,7,pz,6*sc,9*sc,-a,0,1.57])}}
+ for(let i=0,n=0;i<400&&n<46;i++){const x=rn()*W,z=rn()*H;if(!free(x,z,26))continue;n++;SOL.add(x,z,9,0);const h=22+rn()*66,lean=n%5==0;pillars.push([x,lean?8:h/2,z,9,h,rn()*6,lean?1.45:0,0]);if(!lean)caps.push([x,h+3,z,13,7,rn()*6])}
+ for(let i=0;i<900&&thorns.length<420;i++){const x=rn()*W,z=rn()*H;if(taken(x,z,16))continue;for(let t=0;t<3;t++)thorns.push([x+(t-1)*4,7,z+(rn()-.5)*6,1.5,14+rn()*14,rn()*6,(rn()-.5)*1.1,(rn()-.5)*1.1])}
+ many(new THREE.CylinderGeometry(.86,1,1,8),std(0x9a4e2c),red);many(new THREE.CylinderGeometry(.9,1.04,1,8),std(0xc88a52),tan);
+ many(new THREE.DodecahedronGeometry(1,0),std(0xa8663a),knobs);
+ many(new THREE.TorusGeometry(1,.07,6,18,Math.PI),std(0xe8dcc0),ribs);many(new THREE.DodecahedronGeometry(1,0),std(0xddd0b2),bones);
+ many(new THREE.CylinderGeometry(.82,1,1,8),std(0xc9a572),pillars);many(new THREE.CylinderGeometry(1,.8,1,8),std(0xb8904e,{metalness:.35,roughness:.5}),caps);
+ many(new THREE.ConeGeometry(1,1,4),std(0x4a3220),thorns)});
+const stone=std(0xbe915a),stone2=std(0x8f6438),gold=std(0xe0ac34,{metalness:.75,roughness:.3,emissive:0x2a1800,emissiveIntensity:1}),
+ eye=new THREE.MeshStandardMaterial({color:0xfff0b0,emissive:0xffaa18,emissiveIntensity:1.2,roughness:.2,flatShading:true});
+let core=null,glow=null,beat=0;const ring=[];
+/* the buried sun temple in the middle, where the volcano stands on the Ashen Wilds */
+safe('temple',()=>{const g=new THREE.Group();g.position.set(VOLCANO.x,0,VOLCANO.y);S.add(g);
+ const box=new THREE.BoxGeometry(1,1,1),cone=new THREE.ConeGeometry(1,1,4),oct=new THREE.OctahedronGeometry(1,0),rock=new THREE.DodecahedronGeometry(1,0),
+  drum=new THREE.CylinderGeometry(1,1,1,12),taper=new THREE.CylinderGeometry(.78,1,1,8),orb=new THREE.SphereGeometry(1,10,8),hoop=new THREE.TorusGeometry(1,.06,6,40);
+ const lapis=std(0x24539c,{metalness:.35,roughness:.4}),pale=std(0xdcc08a),shade=std(0x4a3018),
+  fire=new THREE.MeshBasicMaterial({color:0xffb432,toneMapped:false}),rune=new THREE.MeshBasicMaterial({color:0x5affd8,toneMapped:false});
+ /* a paved court with an inlaid ring */
+ put(g,drum,stone2,0,1.5,0,168,3,168);put(g,drum,pale,0,3.2,0,154,1,154);put(g,drum,stone,0,3.9,0,142,1,142);
+ for(let i=0;i<32;i++){const a=i*.19635,c=Math.cos(a),s=Math.sin(a);put(g,box,i%2?gold:lapis,c*149,4.2,s*149,16,1,6,0,-a,0)}
+ /* the stepped temple: five tiers with cornices, inlay and carved niches */
+ for(let i=0;i<5;i++){const w=212-i*36,y=9+i*18;put(g,box,i%2?stone2:stone,0,y,0,w,18,w);put(g,box,pale,0,y+8,0,w+5,3,w+5);put(g,box,gold,0,y+10,0,w+6,1.4,w+6);put(g,box,lapis,0,y+5,0,w+1,2,w+1);
+  for(let k=0;k<4;k++){const a=k*1.5708,c=Math.cos(a),s=Math.sin(a),half=w/2;
+   for(const t of[-1,1])for(let j=0;j<3;j++){const o=t*(28+j*(half-36)/2.4);if(Math.abs(o)>half-5)continue;
+    const x=c*(half+.6)-s*o,z=s*(half+.6)+c*o;put(g,box,shade,x,y-2,z,2.2,10,7,0,-a,0);put(g,box,rune,c*(half+1.9)-s*o,y-2,s*(half+1.9)+c*o,.8,(j+i)%2?6:3,1.6,0,-a,0);
+    put(g,box,pale,c*(half+1.4)-s*(o+6),y-2,s*(half+1.4)+c*(o+6),3,13,3,0,-a,0)}}
+  for(let k=0;k<4;k++){const a=k*1.5708+.785,x=Math.cos(a)*w*.707,z=Math.sin(a)*w*.707;put(g,box,pale,x,y+3,z,9,20,9,0,.785,0);put(g,cone,gold,x,y+18,z,6,10,6,0,.785,0)}}
+ for(let i=0;i<4;i++){const a=i*1.5708,c=Math.cos(a),s=Math.sin(a),at=(d,o)=>[c*d-s*o,s*d+c*o],P=(geo,m,d,o,y,sx,sy,sz,ry=0,rx=0,rz=0)=>{const [x,z]=at(d,o);return put(g,geo,m,x,y,z,sx,sy,sz,rx,-a+ry,rz)};
+  /* grand stair with side walls */
+  for(let j=0;j<12;j++){const d=136-j*8.2;P(box,j%2?pale:stone,d,0,3+j*7,9,7,30);for(const e of[-1,1])P(box,stone2,d,e*19,6+j*7,9,12,7)}
+  for(const e of[-1,1]){P(box,gold,141,e*19,13,8,3,9);P(orb,gold,141,e*19,18,4,4,4)}
+  /* the doorway at the top, lit from inside */
+  P(box,shade,40,0,101,4,24,18);P(box,fire,42,0,98,1.5,16,9);for(const e of[-1,1])P(taper,pale,43,e*12,102,4,28,4);P(box,gold,43,0,118,8,5,34);P(orb,gold,48,0,118,2,5,5);
+  /* jackal guardians either side of the stair */
+  for(const e of[-1,1]){const o=e*40;P(box,stone2,134,o,8,40,10,22);P(box,gold,134,o,13.6,42,1.4,23);
+   P(box,shade,130,o,24,26,14,13);P(box,shade,141,o,30,10,24,11);P(box,shade,145,o,46,12,11,10);P(box,shade,154,o,44,10,6,6);
+   for(const k of[-1,1]){P(cone,shade,143,o+k*3.4,58,2.6,15,2.6);P(box,shade,154,o+k*4,17,16,5,4);P(orb,fire,151.4,o+k*3,48,1.2,1.2,1.2)}
+   P(box,gold,143,o,39,13,3,13);P(box,lapis,147,o,33,3,9,9)}
+  /* corner obelisks with banded carving, and burning braziers */
+  const b=.785,ox=Math.cos(a+b)*150,oz=Math.sin(a+b)*150;
+  put(g,box,stone2,ox,7,oz,38,8,38,0,-a-b,0);put(g,box,stone,ox,14,oz,28,8,28,0,-a-b,0);put(g,box,pale,ox,68,oz,15,102,15,0,-a-b,0);put(g,cone,gold,ox,130,oz,11,24,11,0,-a-b+.785,0);
+  for(let j=0;j<5;j++){put(g,box,j%2?lapis:gold,ox,30+j*20,oz,16.4,3,16.4,0,-a-b,0);put(g,box,rune,ox,40+j*20,oz,15.8,6,2.4,0,-a-b,0);put(g,box,rune,ox,40+j*20,oz,2.4,6,15.8,0,-a-b,0)}
+  for(const e of[-1,1]){const q=a+e*.42,x=Math.cos(q)*158,z=Math.sin(q)*158;put(g,taper,stone2,x,11,z,6,18,6);put(g,taper,gold,x,23,z,10,7,10,Math.PI,0,0);put(g,cone,fire,x,34,z,6,18,6);put(g,cone,fire,x+3,30,z-2,3,11,3)}}
+ /* capstone altar under the floating sun */
+ put(g,box,stone2,0,99,0,52,6,52);put(g,box,gold,0,103,0,44,3,44);put(g,drum,pale,0,108,0,13,8,13);put(g,taper,gold,0,115,0,16,7,16,Math.PI,0,0);
+ for(let i=0;i<4;i++){const a=i*1.5708+.785,x=Math.cos(a)*28,z=Math.sin(a)*28;put(g,taper,pale,x,114,z,4.5,26,4.5);put(g,orb,rune,x,131,z,3.4,3.4,3.4)}
+ for(let i=0;i<20;i++){const a=i*2.4,d=170+(i%4)*5;put(g,rock,i%3?stone:stone2,Math.cos(a)*d,4,Math.sin(a)*d,6+i%4*3,4+i%3*3,7,i,i*2,0)}
+ core=put(g,orb,eye,0,152,0,19,19,19);core.userData.noBatch=true;
+ for(let i=0;i<12;i++){const a=i*.5236,q=put(g,oct,gold,Math.cos(a)*48,132,Math.sin(a)*48,4,i%2?9:15,4);q.userData.noBatch=true;ring.push({q,a})}
+ for(const [r,y,m] of[[30,152,gold],[38,152,fire]]){const q=put(g,hoop,m,0,y,0,r,r,r,r>32?1.25:.35,0,0);q.userData.noBatch=true}
+ const beam=put(g,drum,new THREE.MeshBasicMaterial({color:0xffc040,transparent:true,opacity:.16,depthWrite:false,blending:THREE.AdditiveBlending}),0,300,0,8,270,8);beam.userData.noBatch=true;
+ glow=new THREE.PointLight(0xffb030,1.4,440);glow.position.set(0,165,0);g.add(glow)});
+safe('mesas',()=>{const drum=new THREE.CylinderGeometry(.84,1,1,8),rock=new THREE.DodecahedronGeometry(1,0);let s=611;const rn=()=>(s=s*16807%2147483647)/2147483647;
+ for(const [x,z,r] of CONES){const g=new THREE.Group();g.position.set(x,0,z);S.add(g);let y=0;
+  for(let i=0;i<5;i++){const h=r*(.26+rn()*.12),w=r*(.82-i*.11);put(g,drum,i%2?stone:stone2,(rn()-.5)*r*.12,y+h/2,(rn()-.5)*r*.12,w,h,w*(.85+rn()*.3),0,rn()*3,0);y+=h}
+  for(let i=0;i<6;i++){const a=i*1.047+rn(),d=r*(.6+rn()*.3);put(g,rock,stone2,Math.cos(a)*d,r*.1,Math.sin(a)*d,r*.22,r*.18,r*.22,rn()*3,rn()*3)}}});
+/* ----- dust devils that wander the map ----- */
+const devils=[];
+safe('devils',()=>{const m=new THREE.MeshBasicMaterial({color:0xe8c48a,transparent:true,opacity:.3,depthWrite:false,side:THREE.DoubleSide});
+ for(let i=0;i<3;i++){const g=new THREE.Group(),rings=[];for(let j=0;j<6;j++){const q=new THREE.Mesh(new THREE.CylinderGeometry(14+j*8,8+j*7,24,11,1,true),m);q.position.y=14+j*22;g.add(q);rings.push(q)}S.add(g);
+  devils.push({g,rings,x:500+i*1300,y:700+i*900,tx:W/2,ty:H/2,t:0})}});
+const groundU=e=>e.sp&&e.hp>0&&!flies(e);
+let last=0,tick=0,was='',warned=0;
+const hazards=dt=>{
+ if(clock<last){was='';warned=0}last=clock;
+ const storm=weather=='storm';
+ if(storm&&was!='storm'){banner('Sandstorm','Troops in the open are slowed','#ffd890');sfx('horn',.7,1)}was=weather;
+ if(storm&&(tick-=dt)<=0){tick=.5;const homes=E.filter(b=>!b.sp&&b.hp>0&&b.own>=0&&b.own!=9);
+  for(const e of E){if(!groundU(e)||e.own==9||e.wv)continue;const safe_=window.SF_WARM&&SF_WARM(e)||homes.some(b=>b.own==e.own&&Math.hypot(b.x-e.x,b.y-e.y)<230)||CLIFFS.concat(CONES).some(([a,b,r])=>Math.hypot(a-e.x,b-e.y)<r+55);if(!safe_)e.slow=clock+.6}}
+ /* quicksand drags and drains whatever walks into it */
+ for(const p of SINK)for(const e of E){if(!groundU(e))continue;const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy);if(d>p.r*.9)continue;e.slow=clock+.3;e.hp-=5*dt;
+  if(d>6){const x_=e.x+dx/d*9*dt,y_=e.y+dy/d*9*dt;if(!blocked(x_,y_,e.r||8)){e.x=x_;e.y=y_}}
+  if(e.own==0&&clock>warned){warned=clock+12;say('Quicksand! Walk your units out')}}
+ for(const v of devils){if((v.t-=dt)<=0||Math.hypot(v.tx-v.x,v.ty-v.y)<40){v.t=14+Math.random()*10;const A=mode=='loop'&&window.SF_LOOP&&SF_LOOP.state();v.tx=A?A.x0+100+Math.random()*1300:200+Math.random()*(W-400);v.ty=A?A.y0+100+Math.random()*1250:200+Math.random()*(H-400);if(A&&!A.devils){v.x=v.tx;v.y=v.ty}}{const A=mode=='loop'&&window.SF_LOOP&&SF_LOOP.state();if(A&&!A.devils){for(const q of devils){q.x=A.x0+150+Math.random()*1200;q.y=A.y0+150+Math.random()*700;q.t=0}A.devils=1}}
+  const d=Math.hypot(v.tx-v.x,v.ty-v.y)||1,sp=storm?62:40;v.x+=(v.tx-v.x)/d*sp*dt;v.y+=(v.ty-v.y)/d*sp*dt;
+  for(const e of E){if(!e.sp||e.hp<=0||e.type[0]=='B')continue;const ex=e.x-v.x,ey=e.y-v.y,q=Math.hypot(ex,ey);if(q>58||BASES.some(([a,b])=>Math.hypot(a-e.x,b-e.y)<300))continue;e.hp-=11*dt;const x_=e.x-ey/(q||1)*46*dt,y_=e.y+ex/(q||1)*46*dt;if(!blocked(x_,y_,e.r||8)){e.x=x_;e.y=y_}}}};
+{const old=step;step=function(dt){boltT=1e9;rainT=1e9;old(dt);if(running&&!over&&mode!='tut'&&!(window.SF_MENU&&SF_MENU.demo()))safe('hazards',()=>hazards(dt))}}
+{const old=bed;bed=function(n,v){if(n=='rain')v=0;else if(n=='wind'&&running&&weather=='storm')v=.5;old(n,v)}}
+CYCLE.splice(0,CYCLE.length,['clear',60],['storm',30],['fog',30],['clear',60],['storm',35]);
+safe('scrub',()=>{for(const q of wld.veg){const m=q.material;if(m&&m.color){const n=m.clone();n.color.setRGB(1,.74,.4);if(m.onBeforeCompile)n.onBeforeCompile=m.onBeforeCompile;q.material=n}}});
+let motes=null,fp=null,done=0,age=0;
+safe('sand',()=>{const N=800,a=new Float32Array(N*3);fp=[];for(let i=0;i<N;i++)fp.push([Math.random()*900-450,Math.random()*150,Math.random()*900-450,.6+Math.random()*.8]);
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(a,3));motes=new THREE.Points(geo,new THREE.PointsMaterial({color:0xffdca0,size:2.6,transparent:true,opacity:.75,depthWrite:false}));add_(motes,false)});
+{const old=gfxFrame;gfxFrame=function(dt){old(dt);safe('frame',()=>{paintSky();age+=dt;beat+=dt;
+ if(done<1||done<2&&age>2||done<3&&age>8){done++;settle()}
+ const hot=erupting>0?1:eruptIn<12?.65:0;
+ if(core){core.position.y=152+Math.sin(beat*1.4)*6+hot*10;core.rotation.y+=dt*(.4+hot*2);eye.emissiveIntensity=1+hot*.9+Math.sin(beat*3)*.15;glow.intensity=1.2+hot*2}
+ for(const {q,a} of ring){const b=a+beat*(.25+hot),d=48+hot*22;q.position.set(Math.cos(b)*d,132+Math.sin(beat*1.6+a*2)*8,Math.sin(b)*d);q.rotation.y=-b}
+ for(const v of devils){v.g.position.set(v.x,terrH(v.x,v.y),v.y);v.g.visible=!!seen[fi(Math.max(0,Math.min(W-1,v.x)),Math.max(0,Math.min(H-1,v.y)))];v.rings.forEach((q,j)=>{q.rotation.y=beat*(9-j)+j;q.position.x=Math.sin(beat*3+j*.8)*j*2.4;q.position.z=Math.cos(beat*2.6+j*.7)*j*2.4})}
+ if(!motes)return;const storm=weather=='storm',n=storm?800:weather=='fog'?260:130,wind=storm?330:60,a=motes.geometry.attributes.position.array,cx=pov?pov.x:cam.x,cz=pov?pov.y:cam.y;
+ for(let i=0;i<n;i++){const f=fp[i];f[0]+=dt*wind*f[3];f[1]+=Math.sin(age*3+i)*dt*12;if(f[0]>450)f[0]-=900;if(f[1]<4)f[1]=150;a[i*3]=cx+f[0];a[i*3+1]=f[1];a[i*3+2]=cz+f[2]}
+ motes.geometry.setDrawRange(0,n);motes.geometry.attributes.position.needsUpdate=true})}}
+window.SF_DUNE={sink:SINK,devils};
 })();
 </script></body></html>
