@@ -8689,4 +8689,8 @@ document.addEventListener('pointerdown',e=>{if(!pov||paused||!running||over||id!
 document.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;if(!pov||paused)return end();let dx=e.clientX-ox,dy=e.clientY-oy;const d=Math.hypot(dx,dy),q=d>40?40/d:1;dx*=q;dy*=q;pad.R.x=dx/40;pad.R.y=dy/40;const k=knob();if(k)k.style.transform=`translate(${dx}px,${dy}px)`});
 for(const n of['pointerup','pointercancel'])document.addEventListener(n,e=>{if(e.pointerId===id)end()});
 {const old=povOff;povOff=function(){end();return old.apply(this,arguments)}}}}
+/* ---------- version shown on the menu screens: raise SF_VERSION with every update ---------- */
+{const SF_VERSION=170,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
+css.textContent='#sfVer{position:fixed;z-index:60;right:calc(env(safe-area-inset-right,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 8px);display:none;pointer-events:none;padding:3px 9px;border:1px solid #ffc24a88;border-radius:9px;background:#0d090ad9;color:#ffd98a;font:bold 12px Cinzel,serif}body.inmenu #sfVer{display:block}';
+if(document.head){document.head.appendChild(css);document.body.appendChild(el)}}
 </script></body></html>
