@@ -7963,7 +7963,9 @@ const ground=e=>e.sp&&e.hp>0&&!flies(e);
 const hurt=(e,n)=>{e.hp-=n};
 const spawn=()=>{const near=E.filter(e=>ground(e)&&e.own!=9&&FACES.some(f=>Math.abs(terrZ(e.x,e.y)-f-40)<180));let x,face;
  if(near.length&&Math.random()<.75){const u=near[Math.random()*near.length|0];x=u.x;face=FACES.reduce((a,b)=>Math.abs(terrZ(u.x,u.y)-a)<Math.abs(terrZ(u.x,u.y)-b)?a:b)}
- else{x=260+Math.random()*(W-520);face=FACES[Math.random()*2|0]}
+ else{const A=mode=='loop'&&window.SF_LOOP&&SF_LOOP.state();
+  if(A){/* a Shardloop area only shows part of the map: fall where the player is */x=A.x0+150+Math.random()*1200;const here=FACES.filter(f=>f-off(x)>A.y0+60&&f-off(x)<A.y0+1350);if(!here.length)return;face=here[Math.random()*here.length|0]}
+  else{x=260+Math.random()*(W-520);face=FACES[Math.random()*2|0]}}
  const q0=face-140;av={x,q0,t:0,hit:new Set()};say('Avalanche! Clear the white lane');sfx('rumble',1,.5);sfx('horn',.6,1)};
 const hazards=dt=>{
  if(clock<last){av=null;avT=35;warnedSnow=false;was='';for(const p of ICE)p.s=p.broke=0}last=clock;
@@ -7971,7 +7973,7 @@ const hazards=dt=>{
  const storm=weather=='storm';
  if(!storm&&weatherT<10&&CYCLE[(cycle+1)%CYCLE.length][0]=='storm'&&!warnedSnow){warnedSnow=true;say('Blizzard in 10s: get near your buildings or rocks');sfx('horn',.7,1)}
  if(storm&&was!='storm'){banner('Blizzard','Units in the open lose health','#c8e8ff');warnedSnow=false}was=weather;
- if(storm&&(chill-=dt)<=0){chill=.5;const homes=E.filter(b=>!b.sp&&b.hp>0&&b.own>=0&&b.own!=9);
+ if(storm&&(chill-=dt)<=0){chill=.5;const homes=E.filter(b=>(!b.sp||b.ark)&&b.hp>0&&b.own>=0&&b.own!=9);
   for(const e of E){if(!e.sp||e.own==9||e.wv||e.hp<=0||!e.max)continue;const warm=window.SF_WARM&&SF_WARM(e)||homes.some(b=>b.own==e.own&&Math.hypot(b.x-e.x,b.y-e.y)<230)||CLIFFS.concat(CONES).some(([a,b,r])=>Math.hypot(a-e.x,b-e.y)<r+55);
    if(!warm&&e.hp>e.max*.35){e.hp=Math.max(e.max*.35,e.hp-1.5);if(Math.random()<.18&&visAt(e))burst(e.x,14,e.y,3,0xd8f0ff,45)}}}
  /* thin ice: a crowd, or anything standing on it for long, goes through */
@@ -8120,7 +8122,7 @@ const hazards=dt=>{
  if(clock<last){was='';warned=0}last=clock;
  const storm=weather=='storm';
  if(storm&&was!='storm'){banner('Sandstorm','Troops in the open are slowed','#ffd890');sfx('horn',.7,1)}was=weather;
- if(storm&&(tick-=dt)<=0){tick=.5;const homes=E.filter(b=>!b.sp&&b.hp>0&&b.own>=0&&b.own!=9);
+ if(storm&&(tick-=dt)<=0){tick=.5;const homes=E.filter(b=>(!b.sp||b.ark)&&b.hp>0&&b.own>=0&&b.own!=9);
   for(const e of E){if(!groundU(e)||e.own==9||e.wv)continue;const safe_=window.SF_WARM&&SF_WARM(e)||homes.some(b=>b.own==e.own&&Math.hypot(b.x-e.x,b.y-e.y)<230)||CLIFFS.concat(CONES).some(([a,b,r])=>Math.hypot(a-e.x,b-e.y)<r+55);if(!safe_)e.slow=clock+.6}}
  /* quicksand drags and drains whatever walks into it */
  for(const p of SINK)for(const e of E){if(!groundU(e))continue;const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy);if(d>p.r*.9)continue;e.slow=clock+.3;e.hp-=5*dt;
