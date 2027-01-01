@@ -4894,7 +4894,7 @@ const BOSSES_=[boss('Bj','Thorn Matriarch','1 · The Green Descent',1,36,130,24,
 const row_=(n,v)=>`<div class="st"><span>${n}</span><span>${v}</span><em></em></div>`;
 function bossCard(it){$('viewCard').innerHTML=`<h3>${it.n}</h3><p>${it.d}</p>`+bar('Health',it.hp[1],9000)+bar('Damage',it.dmg,220)+bar('Range',it.rng,320)+bar('Speed',it.sp,130)+row_('Mission',it.mission)+row_('Attack',it.atk)+row_('Health',['Easy','Medium','Hard','Brutal'].map((n,i)=>n+' '+it.hp[i]).join(' · '))+'<p>Bars show Medium.</p>';$('viewCard').scrollTop=0}
 /* things that only appear in certain modes and missions */
-FIELD_.push({id:'x_ark',n:'Rift Ark',d:'Your walking base in Shardloop. It trains units and lets you build beside it.',t:'ark',own:0},
+FIELD_.push({id:'x_ark',n:'Rift Ark',d:'Your walking base in Shardloop: the Warhost citadel, the Brood hive-beast or the Graft war-frame. It trains units and lets you build beside it.',t:'ark',own:0},
  {id:'x_core',n:'Siege Core',d:'Mission 2 and Convoy War. It rolls while its escort is beside it.',core:true,own:0},
  {id:'x_pylon',n:'Shield pylon',d:'Mission 3. Three of them power the Titan\'s shield.',bm:'V',t:'V',own:9});
 const HAZ={ashen:['Volcano eruption: stay out of the red circles.','Lava burns anything that walks on it.'],station:['Power plant discharge: stay out of the blue rings.'],jungle:['Elder Bloom spore burst: dodge the green rings, then take its fruit.'],frost:['Frost nova: dodge the falling ice.','Blizzards chill troops far from your buildings or rocks. Lit signal fires keep them warm.','Thin ice cracks under troops.','Avalanches sweep marked lanes.'],marsh:['Tide pulse: stay out of the green rings.','Mire drags and poisons troops.','Gas geysers hiss before they blow.','Miasma hurts troops far from your buildings.'],dune:['Solar flare: stay out of the gold rings.','Quicksand slows, drags and drains troops.','Dust devils wander the map and wound whatever they touch.','Sandstorms slow troops away from your buildings or rocks.']}[MAP]||[];
@@ -7454,79 +7454,172 @@ function cv_place(){const st=$('stat'),hd=$('hd');if(!st||!st.offsetWidth)return
 window.SF_CV={pick:cv_pick,role:cv_role,modes:CV_MODES,state:()=>V};
 /* the crawler's model, outside the campaign that first used it */
 if(!CAMP2){const ob=build;build=function(e){if(e.type!='U'||!(e.crawl||e.lane!==undefined)||!window.SF_COREMESH)return ob(e);const g=SF_COREMESH(e.own);S.add(g);return g}}}
-/* ---------- the Rift Ark: a six-legged walking fortress around a caged rift ---------- */
+/* ---------- the walking base: each faction builds its own ---------- */
 /* plain triangle lists, one per material; x forward, y up, z across */
-function arkData(){
- const mesh=()=>({hull:[],plate:[],trim:[],dark:[],glow:[],bone:[],team:[]});
+function arkData(f){
+ const mesh=()=>({hull:[],plate:[],trim:[],dark:[],glow:[],bone:[],team:[],flesh:[]});
  const kit=out=>{
   const rod=(m,a,b,r0,r1,n=8)=>{let dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];const L=Math.hypot(dx,dy,dz)||1;dx/=L;dy/=L;dz/=L;let ux,uy,uz;if(Math.abs(dy)<.9){ux=-dz;uy=0;uz=dx}else{ux=0;uy=dz;uz=-dy}const U=Math.hypot(ux,uy,uz);ux/=U;uy/=U;uz/=U;
    const vx=dy*uz-dz*uy,vy=dz*ux-dx*uz,vz=dx*uy-dy*ux,P=(c,r,i)=>{const t=(i+.5)/n*6.2832,p=Math.cos(t)*r,q=Math.sin(t)*r;return[c[0]+ux*p+vx*q,c[1]+uy*p+vy*q,c[2]+uz*p+vz*q]},o=out[m],tri=(p,q,r)=>o.push(...p,...q,...r);
    for(let i=0;i<n;i++){const p=P(a,r0,i),q=P(a,r0,i+1),u=P(b,r1,i),w=P(b,r1,i+1);tri(p,q,w);if(r1>0){tri(p,w,u);tri(b,u,w)}tri(a,q,p)}};
   const slab=(m,x0,x1,y0,y1,w,bev,zc=0)=>{const o=out[m],ring=x=>[[x,y0,zc-w],[x,y1-bev,zc-w],[x,y1,zc-w+bev],[x,y1,zc+w-bev],[x,y1-bev,zc+w],[x,y0,zc+w]],A=ring(x0),B=ring(x1),tri=(p,q,r)=>o.push(...p,...q,...r);
    for(let i=0;i<6;i++){const j=(i+1)%6;tri(A[i],B[i],B[j]);tri(A[i],B[j],A[j])}for(let i=1;i<5;i++){tri(A[0],A[i],A[i+1]);tri(B[0],B[i+1],B[i])}};
-  return{rod,slab}};
- const body=mesh(),{rod,slab}=kit(body);
- /* belly, keel and deck */
- rod('dark',[0,28,0],[0,36,0],24,34,12);slab('plate',-40,38,34,42,27,4);slab('hull',-44,36,42,52,31,6);slab('plate',-38,30,52,56,26,3);
- for(const d of[-1,1]){
-  /* armour skirts with vents and rivets */
-  for(let i=0;i<5;i++){const x=-40+i*15;slab('hull',x,x+13,36,54,2.6,3,d*33);slab('trim',x+1,x+12,52,54.5,3,1,d*33);rod('glow',[x+3,43,d*36],[x+10,43,d*36],1,1,6);for(const y of[39,49])for(const k of[2.5,10.5])rod('trim',[x+k,y,d*35],[x+k,y,d*36.8],1.1,.5,6)}
-  /* walkway rail */
-  for(let x=-34;x<=26;x+=10){rod('trim',[x,56,d*29],[x,63,d*29],.9,.9,6)}rod('trim',[-34,63,d*29],[26,63,d*29],.9,.9,6);
-  /* spikes along the gunwale */
-  for(let i=0;i<6;i++){const x=-38+i*13;rod('bone',[x,50,d*34],[x-4,56,d*43],2.2,0,6)}
-  /* exhaust stacks with burning throats */
-  rod('plate',[-38,52,d*17],[-45,78,d*20],5,3.8,10);rod('trim',[-43,70,d*18.9],[-44,74,d*19.3],5.4,5.4,10);rod('glow',[-45,78,d*20],[-45.6,81,d*20.3],3,.6,8);
-  /* forward gun turrets */
-  rod('hull',[24,56,d*21],[24,63,d*21],9,7.5,12);rod('plate',[24,63,d*21],[24,66,d*21],6,4,12);
-  for(const e of[-2.2,2.2]){rod('plate',[28,61,d*21+e],[48,61,d*21+e],1.8,1.6,8);rod('trim',[45,61,d*21+e],[49,61,d*21+e],2.4,2.4,8);rod('glow',[49,61,d*21+e],[49.8,61,d*21+e],1.2,.8,6)}}
- /* prow: a heavy brow, tusks and glowing ports around the figurehead */
- slab('plate',36,48,32,52,22,8);slab('hull',44,54,38,54,14,6);
- for(const d of[-1,1]){rod('bone',[46,36,d*13],[62,30,d*17],3.6,2.4,8);rod('bone',[62,30,d*17],[72,40,d*13],2.4,0,8);
-  rod('bone',[50,52,d*10],[54,66,d*19],3,1.8,8);rod('bone',[54,66,d*19],[63,72,d*21],1.8,0,8);rod('glow',[47,46,d*18],[49,46,d*18],2.6,2.2,10);rod('trim',[46,46,d*18],[48,46,d*18],3.8,3.8,10)}
- /* stern bay: where new units walk out */
- slab('dark',-50,-42,26,50,15,3);for(const d of[-1,1]){slab('trim',-51,-43,26,52,2,1,d*17);rod('glow',[-50.5,30,d*13],[-50.5,46,d*13],.9,.9,6)}slab('trim',-51,-43,50,54,19,2);
- for(let i=0;i<5;i++)rod('plate',[-52-i*3,26-i*5,-13],[-52-i*3,26-i*5,13],1.6,1.6,6);
- /* the rift cage: plinth, two claw pylons and conduits */
- rod('trim',[-2,56,0],[-2,60,0],21,19,16);rod('dark',[-2,60,0],[-2,62,0],17,15,16);rod('glow',[-2,62,0],[-2,62.8,0],11,11,16);
- for(const d of[-1,1]){const p=[[-2,58,d*20],[-2,80,d*27],[-2,102,d*22],[-2,116,d*9]];rod('hull',p[0],p[1],5.5,4,8);rod('hull',p[1],p[2],4,3,8);rod('hull',p[2],p[3],3,.4,8);
-  for(let i=1;i<3;i++){rod('trim',[p[i][0],p[i][1]-2,p[i][2]],[p[i][0],p[i][1]+2,p[i][2]],5,5,8);rod('bone',p[i],[p[i][0],p[i][1]+7,p[i][2]+d*9],2,0,6)}
-  rod('glow',[-2,64,d*19],[-2,80,d*23.5],1.1,1.1,6);rod('glow',[-2,80,d*23.5],[-2,100,d*19],1.1,1.1,6)}
- /* command tower at the stern */
- rod('hull',[-28,56,0],[-28,84,0],11,9,8);rod('trim',[-28,68,0],[-28,71,0],11.4,11,8);rod('plate',[-28,84,0],[-28,89,0],13,13,8);
- for(let i=0;i<8;i++){const a=i*.785+.39,c=Math.cos(a),s=Math.sin(a);rod('glow',[-28+c*9.4,74,s*9.4],[-28+c*9,80,s*9],1.3,1.3,5);rod('trim',[-28+c*12,89,s*12],[-28+c*12,93,s*12],1.6,.8,5)}
- rod('team',[-28,89,0],[-28,114,0],10,0,8);rod('trim',[-28,108,0],[-28,128,0],1,.3,6);
- /* war banners */
- for(const d of[-1,1]){rod('trim',[-34,56,d*24],[-36,100,d*27],1.2,1,6);rod('trim',[-36,96,d*27],[-36,96,d*15],.9,.9,6);slab('team',-36.8,-35.8,72,95,5.5,0,d*21);for(const e of[-1,1])rod('team',[-36.3,73,d*21+e*2.7],[-36.3,64,d*21+e*2.7],2.6,0,4);rod('trim',[-35.7,80,d*21],[-35.5,80,d*21],3,3,10)}
- /* six legs, each its own piece so it can stride */
- const legs=[];for(const d of[-1,1])for(const [i,x] of[30,0,-30].entries()){const out=mesh(),{rod}=kit(out),fx=(1-i)*13,k=[fx*.5,14,d*27],f=[fx,-36,d*37];
-  rod('plate',[0,0,d*-4],[0,0,d*6],9,8,10);rod('trim',[0,0,d*6],[0,0,d*8],4.5,3,10);
-  rod('hull',[0,0,d*3],k,6.5,5,8);rod('trim',[0,7,d*6],[k[0],k[1]+6,k[2]],1.6,1.6,6);rod('plate',k,[k[0],k[1],k[2]+d*7],6,4,10);rod('glow',[k[0],k[1],k[2]+d*7],[k[0],k[1],k[2]+d*8],2.4,1.6,8);
-  rod('bone',[k[0],k[1]+4,k[2]],[k[0]+fx*.2,k[1]+19,k[2]+d*8],3,0,6);
-  rod('hull',k,f,5.5,3.2,8);rod('trim',[k[0]*.4+f[0]*.6,-16,k[2]*.4+f[2]*.6],[k[0]*.3+f[0]*.7,-21,k[2]*.3+f[2]*.7],5.6,5.2,8);
-  rod('dark',f,[f[0],f[1]-5,f[2]],6,9,10);for(let c=0;c<3;c++){const a=c*2.094+(i==2?3.14159:0);rod('bone',[f[0]+Math.cos(a)*5,f[1]-2,f[2]+Math.sin(a)*5],[f[0]+Math.cos(a)*15,f[1]-6,f[2]+Math.sin(a)*15],2.6,0,6)}
-  legs.push({at:[x,42,d*28],data:out,phase:(i+(d>0?1:0))%2})}
+  /* ellipsoid; lo..hi picks a band of latitude (-1 bottom, 1 top) for shells and plates */
+  const ball=(m,c,rx,ry,rz,nu=12,nv=8,lo=-1,hi=1)=>{const o=out[m],P=(i,j)=>{const a=i/nu*6.2832,b=(lo+(hi-lo)*j/nv)*1.5708;return[c[0]+Math.cos(b)*Math.cos(a)*rx,c[1]+Math.sin(b)*ry,c[2]+Math.cos(b)*Math.sin(a)*rz]};
+   for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=P(i,j),b=P(i+1,j),d=P(i+1,j+1),e=P(i,j+1);o.push(...a,...b,...d,...a,...d,...e)}};
+  /* a tapering curve through a control point: horns, tendons, cables, limbs */
+  const bez=(m,p0,c,p1,r0,r1,s=7,n=7)=>{let q=p0;for(let i=1;i<=s;i++){const k=i/s,u=1-k,p=[0,1,2].map(j=>u*u*p0[j]+2*u*k*c[j]+k*k*p1[j]);rod(m,q,p,r0+(r1-r0)*(i-1)/s,r0+(r1-r0)*k,n);q=p}};
+  /* a ring of short rods in the plane across the given axis */
+  const ring=(m,c,R,t,axis,s=18)=>{const P=i=>{const a=i/s*6.2832,p=Math.cos(a)*R,q=Math.sin(a)*R;return axis=='x'?[c[0],c[1]+p,c[2]+q]:axis=='y'?[c[0]+p,c[1],c[2]+q]:[c[0]+p,c[1]+q,c[2]]};for(let i=0;i<s;i++)rod(m,P(i),P(i+1),t,t,6)};
+  return{rod,slab,ball,bez,ring}};
+ const body=mesh(),K=kit(body),{rod,slab,ball,bez,ring}=K,legs=[];
+ const leg=(x,y,z,phase,make)=>{const out=mesh();make(kit(out));legs.push({at:[x,y,z],data:out,phase})};
+
+ if(f==1){ /* ---- the Brood: a living hive on eight legs ---- */
+  ball('flesh',[-2,40,0],44,15,25,16,10);ball('dark',[-4,33,0],36,11,20);
+  /* overlapping armour segments, each with a lip and a crest of spines */
+  [[26,50,17,15,27],[10,55,18,19,31],[-8,57,19,21,32],[-26,53,17,19,29],[-40,46,13,14,22]].forEach(([x,y,rx,ry,rz],i)=>{
+   ball('hull',[x,y-2,0],rx*.8,ry,rz,16,7,.02,1);ball('plate',[x-rx*.55,y-3,0],rx*.28,ry*1.04,rz*1.04,14,5,.05,1);
+   for(const k of[-1,0,1])bez('bone',[x,y+ry-4-Math.abs(k)*5,k*rz*.5],[x-4,y+ry+13-Math.abs(k)*5,k*rz*.65],[x-15,y+ry+12-Math.abs(k)*6,k*rz*.72],3.4-Math.abs(k),0);
+   for(const d of[-1,1]){ball('glow',[x+2,y-3,d*rz*.97],2.3,3.4,1.4,8,6);bez('bone',[x,y-6,d*rz],[x-2,y-10,d*(rz+11)],[x-7,y-22,d*(rz+9)],2.4,0)}});
+  /* head: crowned skull plate, six eyes, scything mandibles and a toothed gullet */
+  ball('hull',[43,46,0],17,15,19,14,9);ball('plate',[46,53,0],15,10,16,12,6,0,1);ball('dark',[55,40,0],7,9,11);
+  for(const d of[-1,1]){for(const[ex,ey,ez,r]of[[57,50,6,3.2],[54,55,11,2.4],[50,58,14,1.7]])ball('glow',[ex,ey,d*ez],r,r,r,8,6);
+   bez('plate',[50,40,d*13],[82,36,d*30],[84,30,d*5],5.5,0,10);bez('bone',[66,37,d*21],[70,34,d*13],[74,32,d*11],2,0,4);
+   bez('bone',[52,62,d*9],[66,84,d*22],[46,102,d*30],4.5,0,9);bez('flesh',[54,36,d*6],[66,24,d*8],[70,16,d*14],2.6,.5);
+   for(let i=0;i<4;i++){rod('bone',[60+i*.6,46,d*(1.5+i*2.4)],[62+i*.6,40,d*(1.5+i*2.4)],1.2,0,5);rod('bone',[59+i*.5,33,d*(1.5+i*2.4)],[61+i*.5,39,d*(1.5+i*2.4)],1.1,0,5)}}
+  /* the heart, caged by ribs, with arteries running into it */
+  ball('flesh',[-6,80,0],13,9,13);
+  for(const d of[-1,1])for(const x of[-20,-6,8]){bez('bone',[x,66,d*25],[x,108,d*30],[x+(-6-x)*.5,112,d*4],3,.5,10);bez('flesh',[x,68,d*17],[x,76,d*22],[-6,86,d*8],2.4,1.4)}
+  /* egg sacs swelling along the back and flanks, webbed in sinew */
+  for(const[x,y,z,r]of[[-30,70,13,9],[-33,68,-9,10],[-42,61,5,7],[-22,70,-19,6.5],[20,70,17,6.5],[23,68,-15,7.5],[30,63,3,5]]){ball('glow',[x,y,z],r*.72,r*.86,r*.72,10,8);ball('team',[x,y-r*.45,z],r,r*.7,r,10,5,-1,.1);
+   for(let k=0;k<4;k++){const a=k*1.571+.4;bez('flesh',[x+Math.cos(a)*r,y-r*.5,z+Math.sin(a)*r],[x+Math.cos(a)*r*1.05,y+r*.6,z+Math.sin(a)*r*1.05],[x,y+r*.95,z],1.2,.5,6,5)}}
+  /* spore chimneys */
+  for(const d of[-1,1]){bez('hull',[-36,52,d*18],[-52,68,d*26],[-48,90,d*27],6,3.4);ring('bone',[-48,90,d*27],4,1.4,'y',10);ball('glow',[-48,90,d*27],2.6,3.6,2.6,8,6)}
+  /* birthing maw at the tail where new creatures crawl out */
+  ball('flesh',[-46,34,0],11,15,16);ball('dark',[-55,33,0],5,11,12);ball('glow',[-55,32,0],3.5,6,7,8,6);ring('flesh',[-56,33,0],13,3,'x',14);
+  for(let i=0;i<10;i++){const a=i*.628,c=Math.cos(a),s=Math.sin(a);bez('bone',[-57,33+c*13,s*13],[-65,33+c*12,s*12],[-64,33+c*6,s*6],2,0,5,5)}
+  for(const z of[-14,-5,5,14])bez('flesh',[-40,30,z],[-62,22,z*1.4],[-72,4,z*1.8],3,.4,8);
+  for(let i=0;i<9;i++){const x=-32+i*8;bez('flesh',[x,28,(i%3-1)*9],[x+3,16,(i%3-1)*11],[x-2,10+i%2*5,(i%3-1)*10],1.4,.2,5,5)}
+  /* eight legs arching high over the joint and stabbing down */
+  for(const d of[-1,1])[27,9,-9,-27].forEach((x,i)=>leg(x,40,d*22,(i+(d>0?1:0))%2,({rod,ball,bez})=>{const o=(1.5-i)*9,k=[o*.5,30,d*25],a=[o,2,d*40],tip=[o*1.35,-40,d*37];
+   ball('flesh',[0,0,0],7,7,7,8,6);rod('hull',[0,0,0],k,5.6,3.8,8);ball('plate',[k[0]*.5,k[1]*.55,k[2]*.5],5.5,7,5.5,8,6);ball('flesh',k,5,5,5,8,6);
+   bez('bone',[k[0],k[1]+2,k[2]],[k[0],k[1]+12,k[2]+d*5],[k[0]-6,k[1]+17,k[2]+d*7],2.6,0,5);
+   rod('plate',k,a,4.4,3.4,8);ball('flesh',a,4,4,4,8,6);for(const t of[.3,.62]){const p=[0,1,2].map(j=>k[j]+(a[j]-k[j])*t);bez('bone',p,[p[0],p[1]+3,p[2]+d*8],[p[0]-3,p[1]+2,p[2]+d*11],1.7,0,4,5)}
+   bez('hull',a,[o*1.1,-16,d*45],tip,3.6,0,7,8);bez('bone',[o*1.2,-28,d*40],[o*1.35,-36,d*42],[o*1.6,-41,d*44],1.8,0,4,5)}));}
+
+ else if(f==2){ /* ---- the Graft: flesh bolted into a ceramic war-frame ---- */
+  slab('dark',-40,36,30,40,19,5);
+  /* muscle bundles strung along the flanks */
+  for(const d of[-1,1]){for(let i=0;i<4;i++)bez('flesh',[-42,38+i*4.5,d*(22+i%2*2)],[-2,28+i*6,d*(34-i)],[38,40+i*4,d*(20+i%2*2)],3.6,2.6,10,7);
+   /* ceramic flank shells with dark seams and status lights */
+   for(const x of[-27,-1,25]){ball('hull',[x,51,d*24],12.5,12,9,12,8);ball('dark',[x,51,d*30.6],7,7,3,10,6);ball('glow',[x,51,d*33],3,3,1.4,8,6);ring('trim',[x,51,d*31.5],6,1.1,'z',12);
+    for(const e of[-1,1])rod('plate',[x+e*9,58,d*30],[x+e*9,44,d*30],1.2,1.2,6)}
+   /* chrome feed pipes */
+   bez('plate',[-40,50,d*15],[-46,82,d*30],[-6,66,d*31],2.6,2.6,12);bez('plate',[-6,66,d*31],[30,56,d*32],[42,66,d*12],2.6,2,10);
+   for(const p of[[-6,66,d*31],[-36,68,d*23],[28,61,d*26]])ring('trim',p,3.4,1,'x',8)}
+  slab('hull',-40,34,52,60,20,6);slab('dark',-30,26,60,62,13,1);
+  /* exposed spine along the rear deck */
+  for(let i=0;i<7;i++){const x=-16-i*5.4,y=70-i*i*.35;ball('bone',[x,y,0],3.8,3.6,5.2,8,6);bez('bone',[x,y+2,0],[x-2,y+12,0],[x-7,y+13,0],2,0,5,5);for(const d of[-1,1])bez('bone',[x,y,d*4],[x,y+3,d*13],[x-1,61,d*15],1.6,.8,6,5)}
+  /* head: a hooded ceramic skull with one great eye and jaw blades */
+  ball('flesh',[38,52,0],9,11,12);ball('hull',[50,58,0],16,14,15,16,10);ball('plate',[46,66,0],17,8,17,14,6,0,1);
+  ball('dark',[63,57,0],5,9,10);ball('glow',[66,57,0],3.4,5.5,5.5,12,8);ring('trim',[65,57,0],8,1.8,'x',16);
+  for(const d of[-1,1]){ball('glow',[62,66,d*8],1.6,1.6,1.6,8,6);ball('glow',[59,68,d*11],1.2,1.2,1.2,8,6);
+   bez('bone',[52,48,d*10],[74,40,d*16],[78,30,d*3],4,0,9);bez('plate',[48,66,d*12],[40,86,d*20],[20,92,d*20],3.2,0,8);bez('flesh',[38,58,d*9],[50,38,d*14],[62,48,d*7],1.8,1.2)}
+  /* the reactor: a cradled brain in a caged vat, under ceramic ribs */
+  rod('plate',[4,60,0],[4,66,0],19,16,16);ring('glow',[4,66.5,0],14,.9,'y');rod('dark',[4,66,0],[4,68,0],13,12,14);
+  ball('flesh',[4,88,0],9,7.5,8,12,8);for(let i=0;i<14;i++){const a=i*.9,b=(i%5-2)*.5;ball('flesh',[4+Math.cos(a)*Math.cos(b)*7.5,89+Math.sin(b)*6,Math.sin(a)*Math.cos(b)*6.5],2.8,2.5,2.8,6,5)}
+  for(let i=0;i<6;i++){const a=i*1.047+.5,c=Math.cos(a),s=Math.sin(a);bez('trim',[4+c*15,66,s*15],[4+c*22,90,s*22],[4+c*6,112,s*6],1.8,1.2,10,6)}
+  rod('plate',[4,110,0],[4,116,0],9,6,12);rod('trim',[4,116,0],[4,132,0],1.4,.4,6);ball('glow',[4,132,0],2.2,2.2,2.2,8,6);bez('flesh',[4,110,0],[4,104,2],[4,95,0],2.4,1.6);bez('flesh',[4,68,0],[7,74,0],[4,82,0],2.6,1.8);
+  for(const d of[-1,1]){bez('hull',[-12,60,d*22],[-16,102,d*30],[-2,114,d*8],4.6,1,12);bez('hull',[22,60,d*22],[26,98,d*28],[10,112,d*8],4,1,12)}
+  /* crimson standards */
+  for(const d of[-1,1]){rod('trim',[-34,58,d*17],[-42,104,d*22],1.2,1,6);slab('team',-42.4,-41.2,78,100,5,0,d*22);ball('glow',[-42,106,d*22],2,2,2,8,6)}
+  /* growth vats at the stern */
+  slab('plate',-48,-40,28,52,16,4);ball('glow',[-49,40,0],3,10,8,10,8);ring('trim',[-49.5,40,0],12,1.8,'x',14);
+  for(const d of[-1,1]){rod('dark',[-46,30,d*22],[-46,34,d*22],6,6,10);rod('glow',[-46,34,d*22],[-46,46,d*22],4.4,4.4,10);rod('dark',[-46,46,d*22],[-46,50,d*22],6,5,10);ball('flesh',[-46,40,d*22],2.4,4,2.4,6,5);
+   for(let k=0;k<4;k++){const a=k*1.571;rod('plate',[-46+Math.cos(a)*5.4,33,d*22+Math.sin(a)*5.4],[-46+Math.cos(a)*5.4,47,d*22+Math.sin(a)*5.4],.7,.7,5)}}
+  for(let i=0;i<4;i++)bez('trim',[-20+i*13,30,(i%2*2-1)*12],[-16+i*13,14,0],[-12+i*13,30,(1-i%2*2)*12],1.3,1.3,8,5);
+  /* four heavy grafted legs: muscle, piston, ceramic greave and a bladed hoof */
+  for(const d of[-1,1])[27,-29].forEach((x,i)=>leg(x,44,d*25,(i+(d>0?1:0))%2,({rod,slab,ball,bez,ring})=>{const fx=i?-7:7,k=[-fx,-4,d*15],a=[fx*.6,-32,d*18];
+   ball('hull',[0,1,d*5],12,12,8,12,8);ball('dark',[0,1,d*12],5,5,3,8,6);ball('glow',[0,1,d*14],2.2,2.2,1.4,8,6);ring('trim',[0,1,d*12.6],6,1.2,'z',12);
+   rod('dark',[0,0,d*3],k,6.5,5,10);bez('flesh',[3,3,d*5],[k[0]*.2+10,k[1]*.5,k[2]+d*2],[k[0]+2,k[1]+2,k[2]],5,2.6,8);bez('flesh',[-5,2,d*5],[k[0]-8,k[1]*.5,k[2]],[k[0]-2,k[1],k[2]],4,2.4,8);
+   rod('plate',[5,4,d*13],[k[0]+5,k[1]-1,k[2]+d*3],1.6,1.6,7);ball('trim',k,6,6,6,10,8);rod('plate',[k[0],k[1],k[2]-d*7],[k[0],k[1],k[2]+d*8],3,3,10);
+   rod('dark',k,a,5,4.4,10);rod('hull',[k[0]*.8+a[0]*.2+3,-10,d*16.5],[a[0]+3,a[1]+3,a[2]],7.6,5.4,8);rod('team',[k[0]*.6+a[0]*.4+3,-15,d*16.8],[k[0]*.48+a[0]*.52+3,-18,d*17],7.5,7.1,8);
+   bez('plate',[k[0]-5,k[1],k[2]],[k[0]-10,-22,d*18],[a[0]-4,a[1],a[2]],1.5,1.5,8,6);
+   ball('plate',a,5,5,5,10,8);rod('hull',[a[0],a[1]-1,a[2]],[a[0]+1,-43,a[2]],6,10,8);ring('glow',[a[0]+.5,-37,a[2]],7.8,.8,'y',12);
+   for(let c=0;c<4;c++){const t=c*1.571+.785,cx=Math.cos(t),cz=Math.sin(t);bez('bone',[a[0]+cx*7,-36,a[2]+cz*7],[a[0]+cx*15,-37,a[2]+cz*15],[a[0]+cx*15,-43,a[2]+cz*15],2.4,0,5,6)}}));}
+
+ else{ /* ---- the Warhost: a walking siege citadel ---- */
+  rod('dark',[0,28,0],[0,36,0],24,34,12);slab('plate',-40,38,34,42,27,4);slab('hull',-44,36,42,52,31,6);slab('plate',-38,30,52,56,26,3);
+  for(const d of[-1,1]){
+   /* armour skirts with arched vents, buttresses, shields and rivets */
+   for(let i=0;i<5;i++){const x=-40+i*15;slab('hull',x,x+13,36,54,2.6,3,d*33);slab('trim',x+1,x+12,52,54.5,3,1,d*33);slab('trim',x+1,x+12,36,38,3,.6,d*33);
+    rod('plate',[x-1,34,d*35],[x-1,56,d*35],2.4,1.8,6);rod('trim',[x-1,56,d*35],[x-1,61,d*35],2.6,0,6);
+    if(i%2){rod('team',[x+6.5,45,d*35],[x+6.5,45,d*37],5.8,5.2,6);ring('trim',[x+6.5,45,d*37],5.6,.9,'z',6);ball('trim',[x+6.5,45,d*37.4],2,2,1.6,8,6)}
+    else{rod('glow',[x+6.5,41,d*36],[x+6.5,48,d*36],1.5,1.5,6);ring('trim',[x+6.5,45,d*36],4.2,.9,'z',10);rod('dark',[x+6.5,41,d*36.3],[x+6.5,49,d*36.3],.4,.4,4)}
+    for(const y of[40,50])for(const k of[2,11])rod('trim',[x+k,y,d*35],[x+k,y,d*36.8],1.1,.5,6)}
+   for(let x=-34;x<=26;x+=10){rod('trim',[x,56,d*29],[x,63,d*29],.9,.9,6);ball('trim',[x,63.6,d*29],1.4,1.4,1.4,6,4)}rod('trim',[-34,63,d*29],[26,63,d*29],.9,.9,6);
+   for(let i=0;i<6;i++){const x=-38+i*13;rod('bone',[x,50,d*34],[x-4,56,d*43],2.2,0,6)}
+   /* great smokestacks */
+   rod('plate',[-38,52,d*17],[-45,84,d*20],5.4,4,12);for(const t of[.3,.65])ring('trim',[-38-7*t,52+32*t,d*(17+3*t)],5.4-t,1.1,'y',12);ring('trim',[-45,84,d*20],4.6,1.4,'y',12);rod('glow',[-45,84,d*20],[-45.8,90,d*20.5],3,.4,8);
+   /* twin-barrelled turrets with mantlets */
+   rod('hull',[23,56,d*21],[23,64,d*21],9.5,8,12);ball('plate',[23,64,d*21],8,5,8,12,5,0,1);slab('trim',29,32,59,65,4.6,1,d*21);
+   for(const e of[-2.4,2.4]){rod('plate',[28,62,d*21+e],[52,62,d*21+e],2,1.7,8);for(const x of[38,48])ring('trim',[x,62,d*21+e],2.3,.7,'x',8);rod('glow',[52,62,d*21+e],[52.8,62,d*21+e],1.2,.8,6)}
+   /* braziers at the prow */
+   rod('trim',[36,52,d*26],[36,62,d*26],1.6,1.2,6);rod('plate',[36,62,d*26],[36,66,d*26],2.4,4.4,8);rod('glow',[36,65,d*26],[36,74,d*26],3.2,0,7)}
+  /* the gatehouse prow: brow, portcullis, ram tusks */
+  slab('plate',36,48,32,52,22,8);slab('hull',44,54,38,54,14,6);slab('trim',44,55,53,57,16,1.5);
+  for(let z=-9;z<=9;z+=4.5)rod('trim',[55,32,z],[55,44,z],.9,.9,5);rod('trim',[55,38,-11],[55,38,11],.9,.9,5);rod('dark',[53,38,0],[54.6,38,0],10,10,8);
+  for(const d of[-1,1]){bez('bone',[46,36,d*13],[70,22,d*22],[76,44,d*12],4,0,10);bez('bone',[50,52,d*10],[52,72,d*24],[68,76,d*22],3.2,0,8);
+   rod('hull',[46,40,d*19],[46,66,d*19],5,4.4,8);rod('plate',[46,66,d*19],[46,69,d*19],6,6,8);rod('team',[46,69,d*19],[46,82,d*19],5.4,0,8);rod('glow',[50.4,56,d*19],[51,56,d*19],1.4,1.4,6)}
+  /* stern bay: where new units march out */
+  slab('dark',-50,-42,26,50,15,3);for(const d of[-1,1]){slab('trim',-51,-43,26,52,2,1,d*17);rod('glow',[-50.5,30,d*13],[-50.5,46,d*13],.9,.9,6);rod('plate',[-50,52,d*15],[-64,30,d*15],.7,.7,5)}slab('trim',-51,-43,50,54,19,2);
+  for(let i=0;i<5;i++)rod('plate',[-52-i*3,26-i*5,-13],[-52-i*3,26-i*5,13],1.6,1.6,6);
+  /* the rift cage: stepped plinth and two claw pylons */
+  rod('trim',[-2,56,0],[-2,60,0],21,19,16);rod('dark',[-2,60,0],[-2,62,0],17,15,16);rod('glow',[-2,62,0],[-2,62.8,0],11,11,16);ring('bone',[-2,60,0],20,1.2,'y');
+  for(const d of[-1,1]){const p=[[-2,58,d*20],[-2,80,d*27],[-2,102,d*22],[-2,116,d*9]];rod('hull',p[0],p[1],5.5,4,8);rod('hull',p[1],p[2],4,3,8);rod('hull',p[2],p[3],3,.4,8);
+   for(let i=1;i<3;i++){rod('trim',[p[i][0],p[i][1]-2,p[i][2]],[p[i][0],p[i][1]+2,p[i][2]],5,5,8);rod('bone',p[i],[p[i][0],p[i][1]+7,p[i][2]+d*9],2,0,6)}
+   rod('glow',[-2,64,d*19],[-2,80,d*23.5],1.1,1.1,6);rod('glow',[-2,80,d*23.5],[-2,100,d*19],1.1,1.1,6)}
+  /* the keep: corner turrets, lit windows, crenels and a spired roof */
+  rod('hull',[-28,56,0],[-28,86,0],11,9.5,8);rod('trim',[-28,68,0],[-28,71,0],11.6,11.2,8);rod('plate',[-28,86,0],[-28,91,0],13,13,8);
+  for(const dx of[-9,9])for(const dz of[-9,9]){rod('hull',[-28+dx,64,dz],[-28+dx,98,dz],3.6,3.2,8);rod('trim',[-28+dx,97,dz],[-28+dx,99,dz],4.4,4.4,8);rod('team',[-28+dx,99,dz],[-28+dx,111,dz],4,0,8);rod('glow',[-28+dx*1.35,86,dz*1.35],[-28+dx*1.4,92,dz*1.4],1,1,5)}
+  for(let i=0;i<8;i++){const a=i*.785+.39,c=Math.cos(a),s=Math.sin(a);rod('glow',[-28+c*9.6,74,s*9.6],[-28+c*9.2,81,s*9.2],1.3,1.3,5);rod('trim',[-28+c*12,91,s*12],[-28+c*12,95,s*12],1.8,1.4,4)}
+  rod('team',[-28,91,0],[-28,120,0],10,0,8);rod('trim',[-28,114,0],[-28,136,0],1,.3,6);slab('team',-40,-29,128,135,.5,0);
+  for(const d of[-1,1]){rod('trim',[-34,56,d*24],[-36,102,d*27],1.2,1,6);rod('trim',[-36,98,d*27],[-36,98,d*15],.9,.9,6);slab('team',-36.8,-35.8,74,97,5.5,0,d*21);for(const e of[-1,1])rod('team',[-36.3,75,d*21+e*2.7],[-36.3,66,d*21+e*2.7],2.6,0,4);ring('trim',[-35.6,86,d*21],3.4,.8,'x',10)}
+  /* six armoured legs */
+  for(const d of[-1,1])[30,0,-30].forEach((x,i)=>leg(x,42,d*28,(i+(d>0?1:0))%2,({rod,ball,bez,ring})=>{const fx=(1-i)*13,k=[fx*.5,14,d*27],ft=[fx,-36,d*37];
+   rod('plate',[0,0,d*-4],[0,0,d*6],9,8,10);rod('trim',[0,0,d*6],[0,0,d*8],4.5,3,10);
+   rod('hull',[0,0,d*3],k,6.5,5,8);rod('trim',[0,7,d*6],[k[0],k[1]+6,k[2]],1.6,1.6,6);rod('plate',[0,-5,d*5],[k[0],k[1]-6,k[2]],1.2,1.2,6);
+   rod('plate',k,[k[0],k[1],k[2]+d*7],6,4,10);ring('trim',[k[0],k[1],k[2]+d*7],5,1.1,'z',12);rod('glow',[k[0],k[1],k[2]+d*7],[k[0],k[1],k[2]+d*8],2.4,1.6,8);
+   ball('team',[k[0],k[1]+3,k[2]],8,8,8,10,5,0,1);bez('bone',[k[0],k[1]+9,k[2]],[k[0]+fx*.2,k[1]+18,k[2]+d*5],[k[0]+fx*.3,k[1]+24,k[2]+d*12],3,0,6);
+   rod('hull',k,ft,5.5,3.2,8);const g0=[0,1,2].map(j=>k[j]+(ft[j]-k[j])*.25),g1=[0,1,2].map(j=>k[j]+(ft[j]-k[j])*.62);rod('plate',g0,g1,7.4,5.4,6);ring('trim',g0,6.8,1,'y',6);rod('trim',[k[0]*.3+ft[0]*.7,-21,k[2]*.3+ft[2]*.7],[k[0]*.18+ft[0]*.82,-27,k[2]*.18+ft[2]*.82],5.2,4.8,8);
+   rod('dark',ft,[ft[0],ft[1]-5,ft[2]],6,9,10);ring('trim',[ft[0],ft[1]-3,ft[2]],7.6,1,'y',10);for(let c=0;c<3;c++){const a=c*2.094+(i==2?3.14159:0);rod('bone',[ft[0]+Math.cos(a)*5,ft[1]-2,ft[2]+Math.sin(a)*5],[ft[0]+Math.cos(a)*15,ft[1]-6,ft[2]+Math.sin(a)*15],2.6,0,6)}}));}
  return{body,legs}}
-const ARKS=new Set();let arkGeo=null;
-const ARK_COL=[{hull:0x52678a,plate:0x2c2c38,trim:0xd0a850,glow:0xffa23a,bone:0xd8c9a4,team:0x2f55a8},{hull:0x80382a,plate:0x42281c,trim:0xd8c496,glow:0x96ff4a,bone:0xe0cfa8,team:0x8a1f2a},{hull:0xd2c9b0,plate:0x40424c,trim:0xa03c40,glow:0x3affd8,bone:0xeee6d0,team:0x1f7a72}];
+const ARKS=new Set(),arkGeo=[];
+const ARK_COL=[{hull:0x52678a,plate:0x2c2c38,trim:0xd0a850,glow:0xffa23a,bone:0xd8c9a4,team:0x2f55a8,flesh:0x6a3a34,dark:0x141216},
+ {hull:0x5e2430,plate:0x26161c,trim:0xd8c496,glow:0xa6ff3a,bone:0xe6d3a8,team:0x7a2a52,flesh:0xa84a52,dark:0x1a0a0e},
+ {hull:0xd8d0bc,plate:0x8a929e,trim:0x4a4650,glow:0x3affd8,bone:0xeee6d0,team:0x1f7a72,flesh:0x9a2c34,dark:0x1c1a20}];
+/* where each one carries its spinning rift or beating heart */
+const ARK_CORE=[{at:[-2,86,0],r:[17,12],s:[6,10,6]},{at:[-6,93,0],r:null,s:[10,12,10]},{at:[4,88,0],r:[18,14],s:null}];
 function arkMesh(e){const f=Math.max(0,facOf(e.own)),P_=ARK_COL[f];
  const g=new THREE.Group(),body=new THREE.Group(),hull=new THREE.Group();g.add(body);body.add(hull);g.body=body;g.legs=[];
- const std=(color,o)=>new THREE.MeshStandardMaterial(Object.assign({color,flatShading:true,side:THREE.DoubleSide},o));
- const mats={hull:std(P_.hull,{roughness:.45,metalness:.5,emissive:0x0e0c14}),plate:std(P_.plate,{roughness:.6,metalness:.6}),trim:std(P_.trim,{roughness:.3,metalness:.7,emissive:0x181008}),dark:std(0x141216,{roughness:.9}),bone:std(P_.bone,{roughness:.6,emissive:0x100c08}),team:std(P_.team,{roughness:.5,emissive:0x080810}),glow:new THREE.MeshBasicMaterial({color:P_.glow,toneMapped:false})};
- const d=arkGeo||(arkGeo=arkData()),put=(into,data)=>{for(const k in data){if(!data[k].length)continue;const geo_=new THREE.BufferGeometry();geo_.setAttribute('position',new THREE.BufferAttribute(new Float32Array(data[k]),3));geo_.computeVertexNormals();const q=new THREE.Mesh(geo_,mats[k]);if(k!='glow'){q.castShadow=true;q.receiveShadow=true}into.add(q)}};
+ const std=(color,o)=>new THREE.MeshStandardMaterial(Object.assign({color,flatShading:f==0,side:THREE.DoubleSide},o));
+ const mats={hull:std(P_.hull,{roughness:f==2?.3:.45,metalness:f==0?.5:f==2?.25:.1,emissive:0x0e0c14}),plate:std(P_.plate,{roughness:f==1?.35:.5,metalness:f==1?.2:.65}),trim:std(P_.trim,{roughness:.3,metalness:.7,emissive:0x181008}),dark:std(P_.dark,{roughness:.9}),bone:std(P_.bone,{roughness:.55,emissive:0x100c08}),team:std(P_.team,{roughness:.5,emissive:0x080810}),flesh:std(P_.flesh,{roughness:.4,metalness:.05,emissive:0x1a0608}),glow:new THREE.MeshBasicMaterial({color:P_.glow,toneMapped:false})};
+ const d=arkGeo[f]||(arkGeo[f]=arkData(f)),put=(into,data)=>{for(const k in data){if(!data[k].length)continue;const geo_=new THREE.BufferGeometry();geo_.setAttribute('position',new THREE.BufferAttribute(new Float32Array(data[k]),3));geo_.computeVertexNormals();const q=new THREE.Mesh(geo_,mats[k]);if(k!='glow'){q.castShadow=true;q.receiveShadow=true}into.add(q)}};
  put(hull,d.body);
  const legs=d.legs.map(l=>{const q=new THREE.Group();q.position.set(...l.at);put(q,l.data);body.add(q);return{q,at:l.at,phase:l.phase}});
- /* the figurehead and a ring of trophies */
- SKULL(hull,mats.bone,mats.dark,58,47,0,11,0,2);
- for(const s of[-1,1]){SKULL(hull,mats.bone,mats.dark,8,45,s*38.5,4.6,s*Math.PI/2,1);SKULL(hull,mats.bone,mats.dark,-22,45,s*38.5,4.6,s*Math.PI/2,1)}
- /* the rift itself: two rings and a burning core */
- const spin=(r,t)=>{const q=new THREE.Mesh(new THREE.TorusGeometry(r,t,8,36),mats.glow);q.position.set(-2,86,0);body.add(q);return q};
- const r1=spin(17,1.6),r2=spin(12,1),core=new THREE.Mesh(new THREE.OctahedronGeometry(1),mats.glow);core.position.set(-2,86,0);core.scale.set(6,10,6);body.add(core);
- g.ark={legs,r1,r2,core,x:e.x,y:e.y,step:0,amp:0};return g}
+ /* trophies on the citadel; the living and grafted walkers grow their own faces */
+ if(f==0){SKULL(hull,mats.bone,mats.dark,57,51,0,9,0,2);for(const s of[-1,1]){SKULL(hull,mats.bone,mats.dark,8,58,s*37,3.4,s*Math.PI/2,1);SKULL(hull,mats.bone,mats.dark,-22,58,s*37,3.4,s*Math.PI/2,1)}}
+ const C=ARK_CORE[f],rings=[];let core=null;
+ if(C.r)C.r.forEach((r,i)=>{const q=new THREE.Mesh(new THREE.TorusGeometry(r,i?.9:1.5,8,36),mats.glow);q.position.set(...C.at);body.add(q);rings.push(q)});
+ if(C.s){core=new THREE.Mesh(f==1?new THREE.SphereGeometry(1,16,12):new THREE.OctahedronGeometry(1),mats.glow);core.position.set(...C.at);core.scale.set(...C.s);body.add(core)}
+ g.ark={f,legs,rings,core,x:e.x,y:e.y,step:0,amp:0};return g}
 function arkPose(){for(const g of ARKS){const a=g.ark;if(!g.parent){ARKS.delete(g);continue}
- const m=Math.min(6,Math.hypot(g.position.x-a.x,g.position.z-a.y));a.x=g.position.x;a.y=g.position.z;a.step+=m*.12;a.amp+=((m>.02?1:0)-a.amp)*.12;
- for(const l of a.legs){const w=a.step+l.phase*Math.PI;l.q.rotation.z=Math.sin(w)*.24*a.amp;l.q.position.y=l.at[1]+Math.max(0,Math.cos(w))*7*a.amp}
- a.r1.rotation.y=clock*1.3;a.r2.rotation.x=clock*2.1;a.r2.rotation.y=-clock*.7;a.core.rotation.y=clock*2;const k=1+Math.sin(clock*4)*.12;a.core.scale.set(6*k,10*k,6*k)}}
+ const m=Math.min(6,Math.hypot(g.position.x-a.x,g.position.z-a.y));a.x=g.position.x;a.y=g.position.z;a.step+=m*(a.f==1?.17:a.f==2?.09:.12);a.amp+=((m>.02?1:0)-a.amp)*.12;
+ const swing=a.f==1?.3:a.f==2?.2:.24,lift=a.f==2?9:7;
+ for(const l of a.legs){const w=a.step+l.phase*Math.PI;l.q.rotation.z=Math.sin(w)*swing*a.amp;l.q.position.y=l.at[1]+Math.max(0,Math.cos(w))*lift*a.amp}
+ if(a.rings[0]){a.rings[0].rotation.y=clock*1.3;a.rings[1].rotation.x=clock*2.1;a.rings[1].rotation.y=-clock*.7}
+ if(a.core){if(a.f==1){const t=clock*1.3%1,k=1+(t<.15?t*1.5:t<.3?(.3-t)*1.5:0);a.core.scale.set(10*k,12*k,10*k)}else{a.core.rotation.y=clock*2;const k=1+Math.sin(clock*4)*.12;a.core.scale.set(6*k,10*k,6*k)}}}}
 {const old=draw;draw=function(){try{arkPose()}catch(e){console.error(e)}old()}}
 /* ---------- Shardloop: random areas one after another, a walking base, relics, death ends the run ---------- */
 {const LW=1500,LH=1450,KEY='sf_loop';
@@ -9292,7 +9385,7 @@ window.SF_MAPSHIP=()=>{const g=new THREE.Group(),h=new THREE.Group();g.add(h);pu
  for(const k in B){const d=D[k];if(!d)continue;const[hp,dmg,cd]=B[k];d.hp=hp;if(dmg!==undefined){d.dmg=dmg;d.cd=cd}}
  if(D.H)D.H.heal=30}
 /* ---------- version shown on the menu screens: raise SF_VERSION with every update ---------- */
-{const SF_VERSION=178,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
+{const SF_VERSION=179,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
 css.textContent='#sfVer{position:fixed;z-index:60;right:calc(env(safe-area-inset-right,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 8px);display:none;pointer-events:none;padding:3px 9px;border:1px solid #ffc24a88;border-radius:9px;background:#0d090ad9;color:#ffd98a;font:bold 12px Cinzel,serif}body.inmenu #sfVer{display:block}';
 if(document.head){document.head.appendChild(css);document.body.appendChild(el)}}
 </script></body></html>
