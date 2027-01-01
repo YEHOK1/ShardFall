@@ -254,7 +254,7 @@ return{v,ball,box,drum,gem,hoop,cone,line,skin,legs,mix}})();
 function justicar(g,b,own){const{v,ball,box,drum,gem,hoop,cone,line,skin,mix}=UP,col=HEX[own]||0x5a1f4a;
  const armor=mat(0x6d727e,.75,.34),dark=mat(0x2a2c34,.7,.42),steel=mat(0xaab0bc,.85,.24),brass=mat(0xc39a48,.8,.28),team=mat(col,.45,.36),bone=mat(0xd6c8a6,.05,.6),lit=mat(0xffa424,0,.3,1),red=mat(0x7a1a1e,.1,.75);
  const P=a=>v(...a),spike=(p,a,c,r,m=steel)=>cone(p,P(a),P(c),r,m);
- const skull=(p,x,y,z,k)=>{ball(p,bone,x,y,z,k,k*1.05,k*.95);box(p,bone,x+k*.45,y-k*.85,z,k*1.0,k*.6,k*1.15);for(const d of[-1,1])ball(p,dark,x+k*.86,y+k*.05,z+d*k*.38,k*.26)};
+ const skull=(p,x,y,z,k)=>SKULL(p,bone,dark,x,y,z,k);
  const studs=(p,n,x0,y0,z0,x1,y1,z1,r=.8,m=brass)=>{for(let i=0;i<n;i++){const t=n<2?0:i/(n-1);gem(p,m,x0+(x1-x0)*t,y0+(y1-y0)*t,z0+(z1-z0)*t,r)}};
  /* legs: greaves, knee cops, cuisses and broad sabatons */
  for(const d of[-1,1]){const l=new THREE.Group();l.position.set(0,38,d*11);b.add(l);g.legs.push(l);const o=v(0,0,0),knee=v(5,-17,d*1.5),ank=v(0,-32,d*2.5);l.userData.knee=knee;
@@ -743,6 +743,76 @@ const geo={ball:new THREE.SphereGeometry(1,PHONE?12:18,PHONE?9:12),cyl:new THREE
 {const p=geo.rock.attributes.position,v=new V();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);v.multiplyScalar(1+.18*Math.sin(v.x*5+v.y*3)+.12*Math.sin(v.z*9+v.y*7));p.setXYZ(i,v.x,v.y,v.z)}geo.rock.computeVertexNormals()}
 function M(parent,g,m,px,py,pz,sx,sy=sx,sz=sx){const q=new THREE.Mesh(geo[g],m);q.position.set(px,py,pz);q.scale.set(sx,sy,sz);q.castShadow=q.receiveShadow=true;q.userData.b=1;parent.add(q);return q}
 function rod(parent,a,b,r,m){const d=new V().subVectors(b,a),q=M(parent,'cyl',m,0,0,0,r,d.length(),r);q.position.copy(a).addScaledVector(d,.5);q.quaternion.setFromUnitVectors(new V(0,1,0),d.normalize())}
+/* ---------- premium skull: sculpted cranium with brow, sockets, nose, cheek arches, teeth and a jaw ---------- */
+/* plain triangle data in unit size, facing +x; every skull in the game is drawn from this */
+function skullData(lod){
+ const mesh=()=>({pos:[],nor:[],uv:[]}),bone=mesh(),dark=mesh();
+ const put=(o,p,n)=>{o.pos.push(p[0],p[1],p[2]);o.nor.push(n[0],n[1],n[2]);o.uv.push((p[0]+1.3)/2.6,(p[1]+1.3)/2.6)};
+ const unit=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return[v[0]/l,v[1]/l,v[2]/l]};
+ const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ /* a smooth surface from a grid of points, normals averaged so the shading flows */
+ const grid=(o,nu,nv,at)=>{const P=[],N=[];for(let i=0;i<=nu;i++){P.push([]);N.push([]);for(let j=0;j<=nv;j++){P[i].push(at(i/nu,j/nv));N[i].push([0,0,0])}}
+  const add=(i,j,n)=>{const q=N[i%nu][j];q[0]+=n[0];q[1]+=n[1];q[2]+=n[2]};
+  for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=P[i][j],b=P[i+1][j],c=P[i+1][j+1],d=P[i][j+1];
+   const n1=cross(sub(c,a),sub(b,a)),n2=cross(sub(d,a),sub(c,a));for(const [x,y] of[[i,j],[i+1,j],[i+1,j+1]])add(x,y,n1);for(const [x,y] of[[i,j],[i+1,j+1],[i,j+1]])add(x,y,n2)}
+  const nrm=(i,j)=>{if(j==0||j==nv){const s=[0,0,0];for(let k=0;k<nu;k++){s[0]+=N[k][j][0];s[1]+=N[k][j][1];s[2]+=N[k][j][2]}return unit(s)}return unit(N[i%nu][j])};
+  for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const q=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]];for(const k of[0,2,1,0,3,2]){const [x,y]=q[k];put(o,P[x][y],nrm(x,y))}}};
+ const ball=(o,c,rx,ry,rz,nu=8,nv=6)=>grid(o,nu,nv,(u,v)=>{const a=u*6.28318,b=(v-.5)*3.14159;return[c[0]+Math.cos(b)*Math.cos(a)*rx,c[1]+Math.sin(b)*ry,c[2]+Math.cos(b)*Math.sin(a)*rz]});
+ const rod=(o,a,b,r0,r1,n)=>{const d=unit(sub(b,a)),s=unit(cross(d,Math.abs(d[1])<.9?[0,1,0]:[1,0,0])),t=cross(d,s),
+  ring=(c,r,i)=>{const w=i/n*6.28318;return[c[0]+(s[0]*Math.cos(w)+t[0]*Math.sin(w))*r,c[1]+(s[1]*Math.cos(w)+t[1]*Math.sin(w))*r,c[2]+(s[2]*Math.cos(w)+t[2]*Math.sin(w))*r]},
+  nr=i=>{const w=i/n*6.28318;return[s[0]*Math.cos(w)+t[0]*Math.sin(w),s[1]*Math.cos(w)+t[1]*Math.sin(w),s[2]*Math.cos(w)+t[2]*Math.sin(w)]};
+  for(let i=0;i<n;i++){const p=ring(a,r0,i),q=ring(a,r0,i+1),u=ring(b,r1,i),w=ring(b,r1,i+1),n0=nr(i),n1=nr(i+1);
+   put(o,p,n0);put(o,q,n1);put(o,w,n1);if(r1>0){put(o,p,n0);put(o,w,n1);put(o,u,n0)}}};
+ const chain=(o,pts,r,n)=>{for(let i=0;i+1<pts.length;i++){rod(o,pts[i],pts[i+1],r[i],r[i+1],n);if(i&&lod)ball(o,pts[i],r[i],r[i],r[i],6,4)}};
+
+ /* ---- cranium and face, one continuous surface ---- */
+ const near=(d,c,rad)=>{const k=unit(c),a=Math.acos(Math.max(-1,Math.min(1,d[0]*k[0]+d[1]*k[1]+d[2]*k[2])));if(a>=rad)return 0;const t=1-a/rad;return t*t*(3-2*t)};
+ const head=d=>{let x=d[0]*.96,y=d[1]*.9,z=d[2]*.84;
+  if(x<0){x*=1.1;y+=.05*-x}                                   /* full back of the head */
+  const fr=Math.max(0,Math.min(1,(d[0]-.1)/.6)),low=Math.max(0,-d[1]);
+  z*=1-low*(.18+.16*fr);                                      /* cheeks draw in to the mouth */
+  y-=.16*fr*Math.min(1,low*1.6);                              /* the face hangs below the brain case */
+  x+=.06*fr*Math.min(1,low*1.4);
+  const floor=-.5-.27*fr;if(y<floor)y=floor+(y-floor)*.28;
+  const side=Math.abs(d[2]);if(side>.55&&d[0]>-.1&&d[0]<.6&&d[1]>-.45&&d[1]<.3)z*=.86;   /* temple hollow */
+  let k=1;for(const s of[-1,1]){k-=.5*Math.min(1,near(d,[.84,-.08,s*.43],.5)*1.9);k+=.13*near(d,[.8,.32,s*.38],.36);k+=.08*near(d,[.62,-.42,s*.66],.36);k-=.1*near(d,[.8,-.48,s*.36],.28)}
+  k+=.05*near(d,[.95,.24,0],.3)-.2*near(d,[.95,-.36,0],.24);
+  return[x*k,y*k,z*k]};
+ const NU=[16,26,36][lod],NV=[12,20,28][lod];
+ /* the grid's pole faces forward, so the most rings fall across the face */
+ grid(bone,NU,NV,(u,v)=>{const a=u*6.28318,b=(v-.5)*3.14159;return head([Math.sin(b),Math.cos(b)*Math.cos(a),-Math.cos(b)*Math.sin(a)])});
+ /* a rounded band swept along a path: used for the jaw and cheek arches */
+ const sweep=(o,pts,wide,tall,n)=>grid(o,n,pts.length-1,(u,v)=>{const i=Math.round(v*(pts.length-1)),p=pts[i],a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],d=unit(sub(b,a)),s=unit(cross(d,[0,1,0])),t=cross(s,d),w=u*6.28318,e=i==0||i==pts.length-1?.5:1;
+  return[p[0]+(s[0]*Math.cos(w)*wide[i]+t[0]*Math.sin(w)*tall[i])*e,p[1]+(s[1]*Math.cos(w)*wide[i]+t[1]*Math.sin(w)*tall[i])*e,p[2]+(s[2]*Math.cos(w)*wide[i]+t[2]*Math.sin(w)*tall[i])*e]});
+ /* ---- sockets and nose ---- */
+ for(const s of[-1,1]){const c=unit([.84,-.08,s*.43]);ball(dark,[c[0]*.47,c[1]*.47,c[2]*.47],.2,.25,.25,lod?12:6,lod?8:4)}
+ for(const s of[-1,1])ball(dark,[.755,-.37,s*.065],.07,.15,.065,6,4);
+ /* ---- cheek arches ---- */
+ for(const s of[-1,1])sweep(bone,[[.6,-.34,s*.52],[.46,-.38,s*.7],[.24,-.35,s*.79],[-.06,-.24,s*.77]],[.1,.075,.06,.07],[.13,.08,.07,.1],lod?6:4);
+ /* ---- upper gum and teeth ---- */
+ const arc=(r,x,y,z,n,span)=>Array.from({length:n+1},(_,i)=>{const a=-span+i/n*span*2;return[x+r*Math.cos(a),y,z*Math.sin(a)]});
+ sweep(bone,arc(.4,.38,-.7,.4,lod?10:5,1.75),Array(11).fill(.075),Array(11).fill(.09),lod?6:4);
+ ball(dark,[.4,-.86,0],.32,.14,.33,8,4);
+ const teeth=lod?4:2,stp=lod?.24:.46;
+ for(let i=-teeth;i<=teeth;i++){const a=i*stp,fang=Math.abs(i)==(lod?2:1),p=[.38+.41*Math.cos(a),-.75,.41*Math.sin(a)];
+  rod(bone,p,[p[0]+.01,fang?-1.06:-.93,p[2]],fang?.07:.056,fang?0:.036,lod>1?6:4)}
+ /* ---- lower jaw: a solid horseshoe with a square chin, rising to the hinges ---- */
+ const jaw=[[-.1,-.38,-.72],[-.04,-.72,-.7],[.06,-1.02,-.63],[.34,-1.12,-.5],[.62,-1.14,-.36],[.8,-1.16,-.2],[.85,-1.17,0],[.8,-1.16,.2],[.62,-1.14,.36],[.34,-1.12,.5],[.06,-1.02,.63],[-.04,-.72,.7],[-.1,-.38,.72]];
+ sweep(bone,jaw,[.07,.08,.09,.085,.09,.11,.11,.11,.09,.085,.09,.08,.07],[.1,.13,.17,.13,.13,.17,.18,.17,.13,.13,.17,.13,.1],lod?8:4);
+ if(lod)for(let i=-3;i<=3;i++){const a=i*.27,p=[.36+.4*Math.cos(a),-1.08,.4*Math.sin(a)];rod(bone,p,[p[0],-.92,p[2]],.054,.034,4)}
+ /* ---- a suture across the crown and an old battle crack ---- */
+ if(lod){const line=(pts,r)=>{let q=null;pts.forEach(d=>{const h=head(unit(d)),p=[h[0]*1.006,h[1]*1.006,h[2]*1.006];if(q)rod(dark,q,p,r,r,3);q=p})};
+  const N=lod>1?14:8,zig=i=>(i%2?.03:-.03);
+  line(Array.from({length:N+1},(_,i)=>{const t=1+i/N*1.5;return[Math.cos(t),Math.sin(t),zig(i)]}),.008);
+  if(lod>1)line([[.62,.78,.14],[.76,.62,.2],[.76,.6,.3],[.86,.46,.3]],.012)}
+ return{bone,dark}}
+const skullTri={};
+function SKULL(parent,bone,dark,x,y,z,k,turn=0,lod){
+ if(lod===undefined)lod=k>=4.5?2:1;
+ const id='skull'+lod;
+ if(!geo[id+'b']){const d=skullTri[lod]||(skullTri[lod]=skullData(lod));for(const [n,o] of[['b',d.bone],['d',d.dark]]){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(o.pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(o.nor,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(o.uv,2));geo[id+n]=g}}
+ /* turn is measured from +x towards +z */
+ for(const [n,m] of[['b',bone],['d',dark]]){const q=M(parent,id+n,m,x,y,z,k,k,k);q.rotation.y=-turn}}
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshStandardMaterial({map:soil,roughness:.95,bumpMap:noise,bumpScale:3}));ground.rotation.x=-Math.PI/2;ground.position.set(W/2,0,H/2);ground.receiveShadow=true;S.add(ground);
 const ripple=noise.clone();ripple.needsUpdate=true;ripple.repeat.set(20,2);
 const water=new THREE.MeshStandardMaterial({color:0x1f2b28,metalness:.6,roughness:.12,bumpMap:ripple,bumpScale:4,transparent:true,opacity:.9});
@@ -1518,7 +1588,7 @@ const wing=(p,m,pts,th,x0,y0,z0)=>{const q=new THREE.Mesh(plateGeo(pts,th),m);q.
 const v=(x0,y0,z0)=>new V(x0,y0,z0);
 const group=(x0,y0,z0)=>{const q=new THREE.Group();q.position.set(x0,y0,z0);b.add(q);return q};
 
-const skull=(p,x0,y0,z0,k2)=>{orb(p,bone,x0,y0,z0,k2,k2*.95,k2*.9);box(p,bone,x0+k2*.35,y0-k2*.9,z0,k2*1.1,k2*.6,k2*1.1);for(const d of[-1,1])orb(p,socket,x0+k2*.82,y0-k2*.05,z0+d*k2*.36,k2*.26);spike(p,v(x0+k2*.98,y0-k2*.3,z0),v(x0+k2*1.02,y0-k2*.62,z0),k2*.13,socket)};
+const skull=(p,x0,y0,z0,k2)=>SKULL(p,bone,socket,x0,y0,z0,k2);
 const splat=(p,x0,y0,z0,k2)=>{orb(p,blood,x0,y0,z0,k2*.35,k2,k2*.8);orb(p,blood,x0,y0-k2*1.1,z0+k2*.4,k2*.3,k2*.7,k2*.3);orb(p,blood,x0,y0+k2*.6,z0-k2*.8,k2*.25,k2*.35,k2*.35)};
 const chain=(p,a,c,sag,m)=>{let q=a;for(let i=1;i<=4;i++){const f=i/4,n=v(a.x+(c.x-a.x)*f,a.y+(c.y-a.y)*f-Math.sin(f*3.1416)*sag,a.z+(c.z-a.z)*f);limb(p,q,n,sag*.13+.2,m);orb(p,m,n.x,n.y,n.z,sag*.16+.25);q=n}};
 
@@ -1742,7 +1812,7 @@ old(dt);goreStep(dt)}}
 // battlefield remains: skulls on pikes, bone heaps, giant ribcages
 try{let n=29;const rnd=()=>(n=n*16807%2147483647)/2147483647,bone=mat(0xc4b28a,.05,.7),old_=mat(0x8d7c5e,.05,.8),iron=mat(0x2c2422,.6,.6),hole=mat(0x140a0a,0,.9),meat=mat(0x70140f,.3,.35);
 const at=r=>{let a,c,k=0;do{a=rnd()*W;c=rnd()*H}while((taken(a,c,r)||BASES.some(([x0,y0])=>Math.hypot(x0-a,y0-c)<170))&&++k<60);return k<60?[a,c]:null};
-const skull=(a,y,c,k,turn)=>{const fx_=Math.cos(turn),fz=Math.sin(turn);M(S,'ball',bone,a,y,c,k);M(S,'box',bone,a+fx_*k*.4,y-k*.85,c+fz*k*.4,k*1.05,k*.55,k*1.05).rotation.y=-turn;for(const d of[-.4,.4])M(S,'ball',hole,a+fx_*k*.82-fz*k*d,y,c+fz*k*.82+fx_*k*d,k*.27)};
+const skull=(a,y,c,k,turn)=>SKULL(S,bone,hole,a,y,c,k,turn,k>5?1:0);
 const pool=(a,c,r)=>{const q=new THREE.Mesh(disc,stainMat(0x3a0304));q.rotation.x=-Math.PI/2;q.position.set(a,1.45,c);q.scale.set(r,r,1);q.rotation.z=rnd()*6.3;S.add(q)};
 for(let i=0;i<46;i++){const p=at(24);if(!p)continue;const [a,c]=p,h=26+rnd()*20,t=rnd()*6.3;SOL.add(a,c,4,0);rod(S,new V(a,0,c),new V(a+rnd()*8-4,h,c+rnd()*8-4),1.4,iron);skull(a,h+2,c,4.2,t);M(S,'ball',meat,a,h-3,c,2,4,2);pool(a,c,10+rnd()*12);for(let j=0;j<3;j++)skull(a+rnd()*24-12,2.6,c+rnd()*24-12,2.8,rnd()*6.3)}
 for(let i=0;i<60;i++){const p=at(18);if(!p)continue;const [a,c]=p;for(let j=0;j<5;j++){const u=a+rnd()*30-15,v_=c+rnd()*30-15,t=rnd()*6.3,len=5+rnd()*9;rod(S,new V(u,1.6,v_),new V(u+Math.cos(t)*len,2.2,v_+Math.sin(t)*len),1,old_)}skull(a,3,c,3.2,rnd()*6.3);if(i%3==0)pool(a,c,16+rnd()*16)}
@@ -1911,7 +1981,7 @@ g.body.rotation.order='YXZ';if(flies(e)){g.body.rotation.x+=u.bank*.55+Math.sin(
 
 // 7. buildings and capture sites: stonework, struts, pipes, lit slits, masts and remains
 function fortify(t,r,own,b,small){const stone_=mat(0x6a5e56,.1,.9),stone2=mat(0x4e4440,.1,.95),iron=mat(0x4a3e3a,.7,.45),brass=mat(0x8a6a44,.8,.38),lit=mat(own>=0?LIT[own]:0xff7a30,0,.3,1),bone_=mat(0xd4c39c,.05,.6);
-const P_=(gm,m,x0,y0,z0,sx,sy,sz)=>M(b,gm,m,x0,y0,z0,sx,sy,sz),skull=(a,y0,c,k,t_)=>{P_('orb',bone_,a,y0,c,k,k,k);P_('rbox',bone_,a+Math.cos(t_)*k*.4,y0-k*.85,c+Math.sin(t_)*k*.4,k,k*.55,k).rotation.y=-t_;for(const d of[-.4,.4])P_('orb',mat(0x140a0a,0,.9),a+Math.cos(t_)*k*.8-Math.sin(t_)*k*d,y0,c+Math.sin(t_)*k*.8+Math.cos(t_)*k*d,k*.26,k*.26,k*.26)};
+const P_=(gm,m,x0,y0,z0,sx,sy,sz)=>M(b,gm,m,x0,y0,z0,sx,sy,sz),skull=(a,y0,c,k,t_)=>SKULL(b,bone_,mat(0x140a0a,0,.9),a,y0,c,k,t_);
 const n=Math.max(10,r*.75|0);for(let i=0;i<n;i++){const a=i/n*6.283,c=Math.cos(a),s=Math.sin(a);P_('rbox',i%2?stone_:stone2,c*r*1.32,3+i%3,s*r*1.32,r*.3,6+i%3*2,r*.22).rotation.y=-a;P_('rock',stone2,c*r*1.55+s*4,1.5,s*r*1.55-c*4,2+i%4,2+i%3,2.5+i%2*2).rotation.y=i}
 const m=small?3:6;for(let i=0;i<m;i++){const a=i/m*6.283+.4,c=Math.cos(a),s=Math.sin(a);rod(b,new V(c*r*1.2,2,s*r*1.2),new V(c*r*.62,r*.95,s*r*.62),r*.075,iron);rod(b,new V(c*r*1.08,2,s*r*1.08),new V(c*r*.7,r*.62,s*r*.7),r*.035,brass);P_('rbox',iron,c*r*1.2,4,s*r*1.2,r*.24,8,r*.24).rotation.y=-a;P_('orb',brass,c*r*.62,r*.95,s*r*.62,r*.09,r*.09,r*.09);
  P_('rbox',stone_,c*r*.86,r*.38,s*r*.86,r*.14,r*.5,r*.34).rotation.y=-a;P_('rbox',lit,c*r*.935,r*.42,s*r*.935,1.4,r*.24,r*.07).rotation.y=-a}
@@ -2357,8 +2427,7 @@ const aim=(q,a,b)=>{const d=new V().subVectors(b,a),len=d.length();q.position.co
 const tube=(g,m,a,b,r,gm='tube')=>{const q=M(g,gm,m,0,0,0,r,1,r),len=aim(q,a,b);q.scale.set(r,len,r);return q};
 const spike=(g,a,b,r,m=P.bone)=>tube(g,m,a,b,r,'cone');
 const block=(g,m,x,y,z,sx,sy,sz,ry=0)=>{const q=M(g,'rbox',m,x,y,z,sx,sy,sz);q.rotation.y=ry;return q};
-const skull=(g,x,y,z,k,a=0)=>{const c=Math.cos(a),s=-Math.sin(a),at=(f,h,w)=>v(x+c*f-s*w,y+h,z+s*f+c*w),put=(gm,m,p,sx,sy=sx,sz=sx)=>{const q=M(g,gm,m,p.x,p.y,p.z,sx,sy,sz);q.rotation.y=a;return q};
- put('orb',P.bone,at(0,0,0),k,k*.95,k*.9);put('rbox',P.bone,at(k*.35,-k*.85,0),k*1.1,k*.6,k*1.1);for(const d of[-1,1])put('orb',P.iron,at(k*.8,0,d*k*.36),k*.28)};
+const skull=(g,x,y,z,k,a=0)=>SKULL(g,P.bone,P.iron,x,y,z,k,-a);
 function fortress(r,team){const g=new THREE.Group(),R=r*1.55,H=r*.62,N=20;
  M(g,'drum',P.dirt,0,1.2,0,R*.94,2.4,R*.94);M(g,'drum',P.blood,r*.2,2.6,-r*.15,r*.34,1,r*.3);M(g,'drum',P.iron,0,2.8,0,r*.36,1,r*.34);
  for(let i=0;i<8;i++){const a=i*.8+.3;tube(g,P.iron,v(Math.cos(a)*r*.3,3,Math.sin(a)*r*.3),v(Math.cos(a+.2)*R*.82,2.8,Math.sin(a+.2)*R*.82),1)}
@@ -2544,7 +2613,7 @@ for(let i=0;i<4;i++)for(const y of[-.28,.95])tube(brass,-1.5,y,-4.4+i*1.2,.15,.1
 for(let i=0;i<6;i++)slab(dark,0,1.9,-5.4+i*.55,.8,.3,.24);
 // iron sights and a skull charm
 for(const d of[-.32,.32])slab(steel,d,2.3,-1.4,.16,.7,.35);slab(steel,0,2.45,-9.3,.14,.9,.25);
-tube(bone,-1.75,-.75,-5.2,.34,.42,.55,8,1.1);slab(dark,-2.0,-.7,-5.45,.1,.16,.14);slab(bone,-1.75,-1.2,-5.25,.34,.24,.36);
+{const d=skullData(1);for(const [o,col] of[[d.bone,bone],[d.dark,dark]]){const c=hex(col);for(let i=0;i<o.pos.length;i+=9){const p=[0,3,6].map(j=>[-1.75-o.pos[i+j]*.46,-.8+o.pos[i+j+1]*.46,-5.2-o.pos[i+j+2]*.46]);tri(p[0],p[1],p[2],c,[-o.nor[i],o.nor[i+1],-o.nor[i+2]])}}}
 // drum magazine, grip and trigger guard
 tube(steel,0,-2.5,-4.3,1.35,1.35,2,12,1,0,1.5708);tube(brass,-1.08,-2.5,-4.3,.55,.4,.2,8,1,0,1.5708);
 slab(leather,0,-2.6,-.3,1.1,2.6,1.3,-.34);slab(brass,0,-2.2,-1.7,.3,.2,1.5);
@@ -3845,7 +3914,7 @@ const q=s=>box_.querySelectorAll?box_.querySelectorAll(s):[],btns=[...q('button'
 btns.forEach((b,i)=>b.onclick=ev=>{ev.stopPropagation();const k=kit()[i];if(!running||over)return;
  if(st.lvl<2*i+2)return say(k.n+' unlocks at level '+(2*i+2)+': '+ABOUT[side()][i]);
  if(st.cd[i]>0)return say(k.n+' ready in '+Math.ceil(st.cd[i])+'s');
- armed=armed==i?-1:i;place=null;if(armed>=0)say(k.n+': tap the target');paintUI()});
+ armed=armed==i?-1:i;place=null;if(armed>=0)say(k.n+': aim it, then tap Fire');paintUI()});
 function paintUI(){const show=running&&!over&&!pov&&(mode!='tut'||window.SF_TUTXP);box_.hidden=!show;if(!show){armed=-1;return}
  const m=$('msg'),tall=!(typeof matchMedia=='function'&&matchMedia('(orientation:landscape)').matches);
  if(box_.style)box_.style.top=tall&&m&&m.getBoundingClientRect&&wrap.getBoundingClientRect?Math.round(m.getBoundingClientRect().top-wrap.getBoundingClientRect().top+40)+'px':'';
@@ -3912,14 +3981,11 @@ function run(f,dt){f.t+=dt;const t=f.t;
     for(let j=0;j<11;j++){const a=j*.571+Math.sin(t+j)*.12,bx=f.x+Math.cos(a)*f.r*.6,by=f.y+Math.sin(a)*f.r*.6,H_=190*up*(.7+j%3*.2),lean=.75*(1-up*.5);let prev=proj(bx,0,by);
      for(let s=1;s<=6;s++){const k=s/6,cur=proj(bx-(bx-f.x)*k*k*lean+Math.sin(t*5+j+s)*7*k,H_*Math.sin(k*2.2),by-(by-f.y)*k*k*lean);line(prev,cur,'#1c0612',14*(1-k)+3,1);line(prev,cur,s>4?'#eadfc8':'#8a2a5a',8*(1-k)+1.5,1);prev=cur}}}}}
  x.restore()}}
-// tap the ground to place an armed strike
-{const old=o.onpointerup;o.onpointerup=ev=>{if(armed>=0&&down&&!down.drag&&!pinch&&!box&&!over){const p=ground_(at(ev));if(p){clearTimeout(hold);pts.delete(ev.pointerId);down=null;
-   if(!seen[fi(p.x,p.y)])return say('Scout that area first');if(call(armed,p.x,p.y)){armed=-1;paintUI()}return}}old(ev)}}
 const clear_=()=>{st.pts=0;st.lvl=1;st.cd=[0,0,0,0];armed=-1;live=[]};
 {const old=reset;reset=function(){clear_();old();box_.hidden=true}}
 {const old=pack;pack=function(){const d=JSON.parse(old());d.xp={pts:st.pts,lvl:st.lvl,cd:st.cd};return JSON.stringify(d)}}
 {const old=resume;resume=function(){let d=null;try{d=JSON.parse(store.get())}catch(e){}old();if(running&&d&&d.xp){st.pts=d.xp.pts;st.lvl=d.xp.lvl;st.cd=d.xp.cd.slice()}}}
-window.SF_XP={state:st,passives:()=>PAS_AT.map((at,i)=>({at,n:PAS[side()][i],d:PAS_ABOUT[i],on:st.lvl>=at})),gain,call,live:()=>live,arm:i=>armed=i};
+window.SF_XP={state:st,passives:()=>PAS_AT.map((at,i)=>({at,n:PAS[side()][i],d:PAS_ABOUT[i],on:st.lvl>=at})),gain,call,live:()=>live,arm:i=>armed=i,armed:()=>armed,kit:i=>kit()[i]};
 }
 
 showFaction();
@@ -4404,8 +4470,14 @@ camp:svg(112,sky('hbA','#12060d','#7a1c1c')+`<rect width="320" height="112" fill
 /* two hunters' blades crossed over a horned alien skull */
 multi:svg(84,sky('hbB','#04121a','#0d3a44')+`<rect width="320" height="84" fill="url(#hbB)"/><path d="M0 66 30 58 44 70 82 62 110 74 210 74 238 62 276 70 290 58 320 66V84H0Z" fill="#06171e"/>
 <path d="M92 10C110 14 126 34 150 46M228 10C210 14 194 34 170 46" stroke="#d6f6ff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M92 10 104 24 100 12ZM228 10 216 24 220 12Z" fill="#d6f6ff"/>
-<path d="M160 18C182 18 190 34 184 46 180 54 174 54 172 66L166 74 160 68 154 74 148 66C146 54 140 54 136 46 130 34 138 18 160 18Z" fill="#c9d8cf"/><path d="M140 30C122 26 116 14 118 4 124 16 136 18 148 22ZM180 30C198 26 204 14 202 4 196 16 184 18 172 22Z" fill="#8fa59c"/>
-<path d="M144 38 156 42 150 50ZM176 38 164 42 170 50Z" fill="#3fffd0"/><path d="M160 50 156 60 164 60Z" fill="#06171e"/>
+<path d="M138 31C120 30 108 18 110 4 118 18 132 17 146 22ZM182 31C200 30 212 18 210 4 202 18 188 17 174 22Z" fill="#8fa59c"/><path d="M116 12 126 20M204 12 194 20" stroke="#5c6f68" stroke-width="1.5" fill="none"/>
+<path d="M160 14C180 14 190 26 189 38 188 44 184 46 184 50 182 55 176 55 173 57L171 63H149L147 57C144 55 138 55 136 50 136 46 132 44 131 38 130 26 140 14 160 14Z" fill="#d3ddcf"/>
+<path d="M160 14C172 14 184 21 187 31 176 22 144 22 133 31 136 21 148 14 160 14Z" fill="#eef4e8"/><path d="M134 40C137 47 142 49 146 50L141 53C137 50 134 46 134 40ZM186 40C183 47 178 49 174 50L179 53C183 50 186 46 186 40Z" fill="#93a49a"/>
+<path d="M139 35C144 31 153 33 156 38 156 45 150 48 144 46 139 44 137 39 139 35ZM181 35C176 31 167 33 164 38 164 45 170 48 176 46 181 44 183 39 181 35Z" fill="#05141a"/><path d="M137 34C144 29 154 31 158 37M183 34C176 29 166 31 162 37" stroke="#7d8f86" stroke-width="2" fill="none"/>
+<circle cx="148" cy="40" r="2.6" fill="#3fffd0"/><circle cx="172" cy="40" r="2.6" fill="#3fffd0"/><path d="M160 45 154 55 158 56 160 52 162 56 166 55Z" fill="#05141a"/>
+<path d="M149 62H171V67H149Z" fill="#05141a"/><path d="M150 62 152 69 154 62 156 66 158 62 160 66 162 62 164 66 166 62 168 69 170 62Z" fill="#eef4e8"/>
+<path d="M146 60C146 68 150 74 160 76 170 74 174 68 174 60L170 62C170 68 166 70 160 70 154 70 150 68 150 62Z" fill="#b9c7bb"/><path d="M152 70 154 66 156 70 158 66 160 70 162 66 164 70 166 66 168 70Z" fill="#eef4e8"/>
+<path d="M158 15 161 20 158 24 162 29M170 18 167 24 172 27" stroke="#43544e" stroke-width="1" fill="none"/>
 <g stroke="#4fd8ff" stroke-width="1" opacity=".55"><path d="M8 40H100M220 40H312M24 48H92M228 48H296"/></g>`),
 /* a rift of rings with a walking ark before it */
 loop:svg(84,sky('hbD','#0b0616','#2a1250')+`<rect width="320" height="84" fill="url(#hbD)"/><g fill="none" stroke="#a66cff"><ellipse cx="160" cy="40" rx="96" ry="34" opacity=".25"/><ellipse cx="160" cy="40" rx="64" ry="28" opacity=".45" stroke-width="2"/><ellipse cx="160" cy="40" rx="38" ry="22" opacity=".8" stroke-width="3"/><ellipse cx="160" cy="40" rx="16" ry="12" stroke="#e8d4ff" stroke-width="3"/></g>
@@ -4850,7 +4922,7 @@ function layout(){const on=running&&!over&&!(window.SF_MENU&&SF_MENU.demo()),W_=
  lvl.hidden=mode=='tut'||!old_;const cls='f'+FAC;if(lvl.className!==cls)lvl.className=cls;
  if(old_){const t=old_.querySelector('span')||{textContent:''},m=/Lv (\d+) · (.*)/.exec(t.textContent);if(m){const a=lvl.querySelector('b'),b=lvl.querySelector('small'),h='LV '+m[1];if(a.textContent!==h)a.textContent=h;if(b.textContent!==m[2])b.textContent=m[2]}}
  paintTimers();
- const open=!document.body.classList.contains('nomenu'),dock=rect($('dock')),rightEdge=!pov&&land&&open&&dock&&dock.width>0?dock.left-4:W_-4;
+ const open=!document.body.classList.contains('nomenu'),dock=rect($('dock')),rightEdge=W_-4;
  const tb=rect(top_),wrapR=$('wrap').getBoundingClientRect();
  let top=!pov&&tb?tb.bottom+4:Math.max(wrapR.top+nameY()+14,land?60:40+2*MR+8);
  /* notes keep clear of the menu column on the right */
@@ -4889,7 +4961,7 @@ function warhost(b,t,r,own){const col=HEX[own]||0x5a1f4a,stone=mat(0x6a625c,.2,.
  const spike=(x,y,z,h,w=1.4)=>{cone(b,v(x,y,z),v(x,y+h,z),w,iron);ball(b,brass,x,y,z,w*1.1)};
  const window_=(x,y,z,a,h=7,w=3)=>{box(b,iron,x,y,z,1.4,h+2,w+2,-a);box(b,lit,x+Math.cos(a)*.6,y,z+Math.sin(a)*.6,1,h,w,-a);cone(b,v(x+Math.cos(a)*.4,y+h/2,z+Math.sin(a)*.4),v(x+Math.cos(a)*.4,y+h/2+w,z+Math.sin(a)*.4),w*.55,iron)};
  const banner=(x,y,z,a,h,w)=>{const c=Math.cos(a),s=Math.sin(a);rod(b,v(x-s*w*.6,y,z+c*w*.6),v(x+s*w*.6,y,z-c*w*.6),.6,brass);box(b,team,x,y-h/2,z,1,h,w,-a);box(b,brass,x+c*.6,y-h*.4,z+s*.6,.6,h*.3,w*.3,-a);for(const d of[-1,1])cone(b,v(x+s*w*.25*d,y-h,z-c*w*.25*d),v(x+s*w*.25*d,y-h-w*.5,z-c*w*.25*d),w*.25,team)};
- const skull=(x,y,z,a,k)=>{ball(b,bone,x,y,z,k);box(b,bone,x+Math.cos(a)*k*.5,y-k*.8,z+Math.sin(a)*k*.5,k,k*.6,k,-a);for(const d of[-.4,.4])ball(b,iron,x+Math.cos(a+d)*k*.92,y+k*.1,z+Math.sin(a+d)*k*.92,k*.24)};
+ const skull=(x,y,z,a,k)=>SKULL(b,bone,iron,x,y,z,k,a);
  const turret=(x,z,h,w)=>{drum(b,stone,x,h/2+6,z,w,h);hoop(b,iron,x,h*.35+6,z,w*1.04);hoop(b,iron,x,h+5,z,w*1.14);for(let i=0;i<6;i++){const a=i*1.047;box(b,stone2,x+Math.cos(a)*w,h+8,z+Math.sin(a)*w,w*.5,4,w*.42,-a)}cone(b,v(x,h+7,z),v(x,h+7+w*2.6,z),w*1.02,team);spike(x,h+6+w*2.5,z,w*1.1,.8);for(let i=0;i<3;i++){const a=i*2.094+.5;window_(x+Math.cos(a)*w*.96,h*.62+6,z+Math.sin(a)*w*.96,a,w*1.1,w*.4)}};
  if(t=='wall'){box(b,stone2,0,3,0,r*1.7,6,r*2);for(let row=0;row<4;row++)for(let k=0;k<4;k++){const z=-r*.75+k*r*.5+(row%2)*r*.14;box(b,(row+k)%2?stone:stone2,0,8+row*5,z,r*1.3-row,4.6,r*.47)}
   box(b,iron,0,28.6,0,r*1.5,2,r*1.9);for(const z of[-r*.68,0,r*.68]){box(b,stone,0,33,z,r*1.4,7,r*.42);spike(0,36,z,7)}
@@ -5073,7 +5145,7 @@ function list(){const L=[],add_=(ref,x,y,r,h,c,info,lift,quiet)=>L.push({ref,x,y
   add_(e,e.x,e.y,e.r,0,e.own?CSS[e.own]:'#ffc24a',()=>{const k=e.type=='gate'?'g':e.type=='spire'?'u':e.type,f=Math.max(0,facOf(e.own)),B=BUILD_[k];
    const st=(e.own?(foe?'Enemy':'Ally'):'Yours')+' · '+Math.ceil(e.hp)+' / '+Math.round(e.max)+' health'+(e.bt>0?' · building':'')+(e.q&&e.q.length?' · training '+e.q.length:'');
    let act=null;if(!e.own&&(e.type!='hive'||e.pad)&&e.type!='U'){const full=e.pad?SF_PAD.COST:costOf(e.type),n=Math.round(e.bt>0?full:full/2);act={label:(e.bt>0?'Cancel build  +◆':'Sell  +◆')+n,fn:()=>sell(e)}}
-   if(e.type=='V')return['Shield pylon','It feeds the Titan\'s shield. Destroy all three.',st,null];if(e.ark)return['Rift Ark','Your walking base. It trains units, takes upgrades and lets you build beside it. Select it and tap to move.',st,null];if(e.type=='U'&&e.cv)return['Siege crawler',(foe?'Destroy it before it reaches your side.':'It rolls only while your fighters are beside it, and halts when enemies are close.'),st,null];if(e.type=='U')return['Siege Core','Escort it to the volcano. It rolls only while your fighters are beside it.',st,null];const ally=e.own&&!foe,title=(e.own?(foe?'Enemy ':'Ally '):'')+(B?B[f]:'Structure'),about=!e.own?ABOUT_[k]||'':ally?'Belongs to your ally. You cannot command, sell or train from it.':k=='hive'?(e.pad?'An extra enemy base. Destroy it to weaken them.':'Enemy base. Destroy it to knock them out.'):'An enemy structure. Destroy it to weaken them.';return[title,about,st,act]},30,true)}
+   if(e.type=='V')return['Shield pylon','It feeds the Titan\'s shield. Destroy all three.',st,null];if(e.ark)return['Rift Ark','Your walking base. It trains units, takes upgrades and lets you build beside it. Select it and tap to move.',st,null];if(e.type=='U'&&e.crawl)return['Siege crawler',(foe?'Destroy it before it reaches your side.':'It rolls only while your fighters are beside it, and halts when enemies are close.'),st,null];if(e.type=='U')return['Siege Core','Escort it to the volcano. It rolls only while your fighters are beside it.',st,null];const ally=e.own&&!foe,title=(e.own?(foe?'Enemy ':'Ally '):'')+(B?B[f]:'Structure'),about=!e.own?ABOUT_[k]||'':ally?'Belongs to your ally. You cannot command, sell or train from it.':k=='hive'?(e.pad?'An extra enemy base. Destroy it to weaken them.':'Enemy base. Destroy it to knock them out.'):'An enemy structure. Destroy it to weaken them.';return[title,about,st,act]},30,true)}
  const worker=GFN&&graft(0)?GFN:brood(0)?BN:null,nm=(k,d)=>(worker&&worker[k])||d;
  for(const k of K)if(k.n>0&&known(k))add_(k,k.x,k.y,44,70,COL.ore,()=>['Bloodstone deposit',nm('h','Gatherers')+(worker?'s':'')+' mine this and haul it to your base to pay for units and buildings.',Math.ceil(k.n)+' bloodstone left']);
  for(const k of A)if(k.n>0&&known(k))add_(k,k.x,k.y,46,90,COL.moon,()=>['Moonlight well','Send a '+nm('p','Censer')+' to draw moonlight. Heroes and elite units cost it.',Math.ceil(k.n)+' moonlight left']);
@@ -5248,14 +5320,6 @@ body #hide,body #hide.f1,body #hide.f2{--f:#4ab8ff}
  body #dock #bar button{height:76px!important;max-height:76px;font-size:10px!important;line-height:1.1!important}
  body #dock #bar button.th[data-a],body #dock #bar.four button.th[data-a]{background-position:center 2px!important;background-size:40px 40px!important;padding:41px 1px 1px!important;font-size:10px!important}}`;
 document.head.appendChild(css);
-/* runs after the HUD has placed things */
-function corner(){const W_=innerWidth,H_=innerHeight;if(W_<=H_||pov||!running)return;const xp=$('strikeBtn')&&$('strikeBtn').parentNode,tab_=$('hide'),dock=$('dock');if(!xp||!tab_)return;
- const open=!document.body.classList.contains('nomenu'),d=open&&dock?dock.getBoundingClientRect():null,edge=d&&d.width?d.left-4:W_-3;
- const cap=$('cap'),c=cap&&!cap.hidden?cap.getBoundingClientRect():null;let bottom=H_-5;if(c&&c.width&&c.right>edge-72)bottom=c.top-6;
- xp.style.right=(W_-edge)+'px';xp.style.bottom=(H_-bottom)+'px';
- const sh=$('strikeBtn').offsetHeight||66,th=tab_.offsetHeight||126;
- tab_.style.right=(W_-(d&&d.width?d.left-1:W_))+'px';tab_.style.top=Math.round(Math.max(44,bottom-sh-6-th))+'px'}
-{const old=draw;draw=function(){old();try{corner()}catch(e){console.error(e)}}}
 })();
 
 /* ---------- army and base: round in landscape, and both visibly react when pressed ---------- */
@@ -5275,6 +5339,47 @@ document.addEventListener('pointerdown',e=>{const b=e.target&&e.target.closest&&
 const let_go=()=>{const b=held;if(!b)return;held=null;setTimeout(()=>{if(held!==b)b.classList.remove('press')},Math.max(0,140-(performance.now()-since)))};
 for(const t of['pointerup','pointercancel'])document.addEventListener(t,let_go,true);
 })();
+/* the crawler model: plain triangle lists, one per material; x forward, y up, z across */
+function coreData(){const out={hull:[],plate:[],trim:[],tread:[],glow:[]};
+ const rod=(m,a,b,r0,r1,n)=>{let dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];const L=Math.hypot(dx,dy,dz)||1;dx/=L;dy/=L;dz/=L;let ux,uy,uz;if(Math.abs(dy)<.9){ux=-dz;uy=0;uz=dx}else{ux=0;uy=dz;uz=-dy}const U=Math.hypot(ux,uy,uz);ux/=U;uy/=U;uz/=U;
+  const vx=dy*uz-dz*uy,vy=dz*ux-dx*uz,vz=dx*uy-dy*ux,P=(c,r,i)=>{const t=(i+.5)/n*6.2832,p=Math.cos(t)*r,q=Math.sin(t)*r;return[c[0]+ux*p+vx*q,c[1]+uy*p+vy*q,c[2]+uz*p+vz*q]},o=out[m],tri=(p,q,r)=>o.push(...p,...q,...r);
+  for(let i=0;i<n;i++){const p=P(a,r0,i),q=P(a,r0,i+1),u=P(b,r1,i),w=P(b,r1,i+1);tri(p,q,w);if(r1>0){tri(p,w,u);tri(b,u,w)}tri(a,q,p)}};
+ /* box with bevelled upper edges */
+ const slab=(m,x0,x1,y0,y1,w,bev,zc=0)=>{const o=out[m],ring=x=>[[x,y0,zc-w],[x,y1-bev,zc-w],[x,y1,zc-w+bev],[x,y1,zc+w-bev],[x,y1-bev,zc+w],[x,y0,zc+w]],A=ring(x0),B=ring(x1),tri=(p,q,r)=>o.push(...p,...q,...r);
+  for(let i=0;i<6;i++){const j=(i+1)%6;tri(A[i],B[i],B[j]);tri(A[i],B[j],A[j])}for(let i=1;i<5;i++){tri(A[0],A[i],A[i+1]);tri(B[0],B[i+1],B[i])}};
+ for(const d of[-1,1]){const z=d*29;
+  /* track: belt, road wheels, cleats and an armoured skirt */
+  for(let i=0;i<6;i++){const x=-38+i*15.2;rod('tread',[x,10,z-6],[x,10,z+6],9.5,9.5,12);rod('trim',[x,10,z+d*6],[x,10,z+d*8.5],4.5,3,10);for(let k=0;k<5;k++){const t=k*1.2566;rod('plate',[x+Math.cos(t)*6,10+Math.sin(t)*6,z+d*6],[x+Math.cos(t)*6,10+Math.sin(t)*6,z+d*7.4],1,1,6)}}
+  for(let x=-44;x<=44;x+=6){rod('plate',[x,20.5,z-7],[x,20.5,z+7],1.5,1.5,4);rod('plate',[x,.8,z-7],[x,.8,z+7],1.5,1.5,4)}
+  for(const e of[-1,1])for(let k=0;k<8;k++){const t=-1.5708+k*.449,x=e*(38+Math.cos(t)*10.8),y=10.5+Math.sin(t)*10.8;rod('plate',[x,y,z-7],[x,y,z+7],1.5,1.5,4)}
+  for(let i=0;i<5;i++){const x=-42+i*17;slab('hull',x,x+15.5,21,29,3,1.5,d*32);}
+  for(let i=0;i<5;i++){const x=-34.5+i*17;rod('trim',[x,26,d*33],[x,26,d*35],1.6,1,8);rod('glow',[x-5,23.5,d*32.6],[x+5,23.5,d*32.6],.9,.9,6)}
+  rod('plate',[-44,24,d*33],[44,24,d*33],2.6,2.6,8);
+  /* exhaust stacks */
+  rod('plate',[-36,30,d*14],[-41,56,d*16],4.6,3.8,10);rod('trim',[-40,50,d*15.6],[-40.6,53,d*15.8],5,5,10);rod('glow',[-41,56,d*16],[-41.6,59,d*16.2],2.8,.5,8)}
+ slab('plate',-42,40,8,24,22,3);slab('hull',-40,34,24,38,24,7);slab('plate',-34,20,38,43,17,4);
+ /* sloped prow and ram with teeth */
+ slab('hull',34,46,16,32,20,6);slab('plate',44,52,8,22,26,4);for(let z=-22;z<=22;z+=11){rod('trim',[50,14,z],[64,9,z*1.08],3.4,0,6);rod('trim',[50,20,z+5],[58,23,z+5],2,0,5)}
+ for(const d of[-1,1]){rod('glow',[46,26,d*12],[47.5,26,d*12],3,2.6,10);rod('trim',[45,26,d*12],[46.5,26,d*12],4.4,4.4,10)}
+ /* rivet lines and hatches */
+ for(let x=-36;x<=30;x+=7)for(const d of[-1,1]){rod('trim',[x,37,d*21],[x,39,d*22.4],1,.6,6);rod('trim',[x,43,d*11.5],[x,44.4,d*11.5],.9,.5,6)}
+ rod('trim',[24,38,0],[24,42,0],8,7,12);rod('plate',[24,42,0],[24,44,0],6,5,12);
+ /* forward gun */
+ rod('plate',[22,47,0],[36,47,0],6,5,10);for(const d of[-1,1]){rod('hull',[30,47,d*3],[60,47,d*3],2.4,2,10);rod('trim',[57,47,d*3],[62,47,d*3],3,3,10);rod('glow',[62,47,d*3],[63,47,d*3],1.6,1,8)}
+ /* the core: a cradle, four pylons and the burning heart */
+ rod('trim',[-10,42,0],[-10,47,0],17,15,16);rod('plate',[-10,47,0],[-10,50,0],13,11,16);
+ rod('glow',[-10,50,0],[-10,58,0],4,11,10);rod('glow',[-10,58,0],[-10,66,0],11,11,10);rod('glow',[-10,66,0],[-10,76,0],11,2,10);
+ for(let k=0;k<4;k++){const a=k*1.5708+.785,c=Math.cos(a),s=Math.sin(a),p=[-10+c*15,45,s*15],q=[-10+c*18,62,s*18],r=[-10+c*7,82,s*7];rod('hull',p,q,3.4,2.8,8);rod('hull',q,r,2.8,1.6,8);rod('trim',q,[q[0]+c*4,q[1]+2,q[2]+s*4],3,1,8);rod('glow',[p[0]+c*3,p[1]+4,p[2]+s*3],[q[0]+c*2.6,q[1]-3,q[2]+s*2.6],.8,.8,5)}
+ rod('trim',[-10,81,0],[-10,86,0],8,4,12);rod('glow',[-10,86,0],[-10,96,0],2,0,8);
+ return out}
+let coreView=null;
+function coreMesh(own=0){const f=Math.max(0,facOf(own)),P_=[{hull:0x44566f,plate:0x26262e,trim:0xc09a4a,glow:0xffa23a},{hull:0x74301f,plate:0x3a2418,trim:0xd8c496,glow:0x96ff4a},{hull:0xcfc6ae,plate:0x34363f,trim:0x9a3436,glow:0x3affd8}][f];
+ const g=new THREE.Group(),body=new THREE.Group(),b=new THREE.Group(),data=coreData();g.add(body);body.add(b);g.body=body;g.legs=[];
+ const std=(color,o)=>new THREE.MeshStandardMaterial(Object.assign({color,flatShading:true,side:THREE.DoubleSide},o)),mats={hull:std(P_.hull,{roughness:.5,metalness:.5,emissive:0x0c0a10}),plate:std(P_.plate,{roughness:.6,metalness:.6}),trim:std(P_.trim,{roughness:.35,metalness:.6,emissive:0x140e06}),tread:std(0x17161a,{roughness:.95}),glow:new THREE.MeshBasicMaterial({color:P_.glow,toneMapped:false,side:THREE.DoubleSide})};
+ for(const k in data){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(data[k]),3));geo.computeVertexNormals();const q=new THREE.Mesh(geo,mats[k]);if(k!='glow'){q.castShadow=true;q.receiveShadow=true}b.add(q)}
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(19,1.3,8,32),mats.glow);ring.position.set(-10,62,0);ring.rotation.x=Math.PI/2;ring.visible=false;b.add(ring);
+ coreView={g,b,ring};return g}
+window.SF_COREMESH=coreMesh;
 /* ---------- mission 1: clear the nest, hold the beacon, kill the Elder ---------- */
 (()=>{
 if(!(CAMP||CAMP2||CAMP3)||!document.body||!document.body.appendChild)return;
@@ -5559,46 +5664,7 @@ function poseTitan(){const v=titanView,e=M_&&M_.boss;if(!v||!e)return;const m=Ma
 /* the beams that feed the shield, drawn over the view */
 function beams(){if(!M_||M_.m!=3||!running||pov)return;const b=M_.boss;if(!b||b.hp<=0)return;const v=view();
  for(const p of pylons()){const a=proj(p.x,150,p.y),c=proj(b.x,100,b.y);if(a.x<-900||c.x<-900)continue;x.save();x.strokeStyle='#6ad8ff';x.shadowColor='#6ad8ff';x.shadowBlur=10;x.lineWidth=2.5;x.globalAlpha=.45+.25*Math.sin(clock*9+p.n);x.beginPath();x.moveTo(a.x,a.y);x.lineTo(c.x,c.y);x.stroke();x.restore()}}
-/* the crawler model: plain triangle lists, one per material; x forward, y up, z across */
-function coreData(){const out={hull:[],plate:[],trim:[],tread:[],glow:[]};
- const rod=(m,a,b,r0,r1,n)=>{let dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];const L=Math.hypot(dx,dy,dz)||1;dx/=L;dy/=L;dz/=L;let ux,uy,uz;if(Math.abs(dy)<.9){ux=-dz;uy=0;uz=dx}else{ux=0;uy=dz;uz=-dy}const U=Math.hypot(ux,uy,uz);ux/=U;uy/=U;uz/=U;
-  const vx=dy*uz-dz*uy,vy=dz*ux-dx*uz,vz=dx*uy-dy*ux,P=(c,r,i)=>{const t=(i+.5)/n*6.2832,p=Math.cos(t)*r,q=Math.sin(t)*r;return[c[0]+ux*p+vx*q,c[1]+uy*p+vy*q,c[2]+uz*p+vz*q]},o=out[m],tri=(p,q,r)=>o.push(...p,...q,...r);
-  for(let i=0;i<n;i++){const p=P(a,r0,i),q=P(a,r0,i+1),u=P(b,r1,i),w=P(b,r1,i+1);tri(p,q,w);if(r1>0){tri(p,w,u);tri(b,u,w)}tri(a,q,p)}};
- /* box with bevelled upper edges */
- const slab=(m,x0,x1,y0,y1,w,bev,zc=0)=>{const o=out[m],ring=x=>[[x,y0,zc-w],[x,y1-bev,zc-w],[x,y1,zc-w+bev],[x,y1,zc+w-bev],[x,y1-bev,zc+w],[x,y0,zc+w]],A=ring(x0),B=ring(x1),tri=(p,q,r)=>o.push(...p,...q,...r);
-  for(let i=0;i<6;i++){const j=(i+1)%6;tri(A[i],B[i],B[j]);tri(A[i],B[j],A[j])}for(let i=1;i<5;i++){tri(A[0],A[i],A[i+1]);tri(B[0],B[i+1],B[i])}};
- for(const d of[-1,1]){const z=d*29;
-  /* track: belt, road wheels, cleats and an armoured skirt */
-  for(let i=0;i<6;i++){const x=-38+i*15.2;rod('tread',[x,10,z-6],[x,10,z+6],9.5,9.5,12);rod('trim',[x,10,z+d*6],[x,10,z+d*8.5],4.5,3,10);for(let k=0;k<5;k++){const t=k*1.2566;rod('plate',[x+Math.cos(t)*6,10+Math.sin(t)*6,z+d*6],[x+Math.cos(t)*6,10+Math.sin(t)*6,z+d*7.4],1,1,6)}}
-  for(let x=-44;x<=44;x+=6){rod('plate',[x,20.5,z-7],[x,20.5,z+7],1.5,1.5,4);rod('plate',[x,.8,z-7],[x,.8,z+7],1.5,1.5,4)}
-  for(const e of[-1,1])for(let k=0;k<8;k++){const t=-1.5708+k*.449,x=e*(38+Math.cos(t)*10.8),y=10.5+Math.sin(t)*10.8;rod('plate',[x,y,z-7],[x,y,z+7],1.5,1.5,4)}
-  for(let i=0;i<5;i++){const x=-42+i*17;slab('hull',x,x+15.5,21,29,3,1.5,d*32);}
-  for(let i=0;i<5;i++){const x=-34.5+i*17;rod('trim',[x,26,d*33],[x,26,d*35],1.6,1,8);rod('glow',[x-5,23.5,d*32.6],[x+5,23.5,d*32.6],.9,.9,6)}
-  rod('plate',[-44,24,d*33],[44,24,d*33],2.6,2.6,8);
-  /* exhaust stacks */
-  rod('plate',[-36,30,d*14],[-41,56,d*16],4.6,3.8,10);rod('trim',[-40,50,d*15.6],[-40.6,53,d*15.8],5,5,10);rod('glow',[-41,56,d*16],[-41.6,59,d*16.2],2.8,.5,8)}
- slab('plate',-42,40,8,24,22,3);slab('hull',-40,34,24,38,24,7);slab('plate',-34,20,38,43,17,4);
- /* sloped prow and ram with teeth */
- slab('hull',34,46,16,32,20,6);slab('plate',44,52,8,22,26,4);for(let z=-22;z<=22;z+=11){rod('trim',[50,14,z],[64,9,z*1.08],3.4,0,6);rod('trim',[50,20,z+5],[58,23,z+5],2,0,5)}
- for(const d of[-1,1]){rod('glow',[46,26,d*12],[47.5,26,d*12],3,2.6,10);rod('trim',[45,26,d*12],[46.5,26,d*12],4.4,4.4,10)}
- /* rivet lines and hatches */
- for(let x=-36;x<=30;x+=7)for(const d of[-1,1]){rod('trim',[x,37,d*21],[x,39,d*22.4],1,.6,6);rod('trim',[x,43,d*11.5],[x,44.4,d*11.5],.9,.5,6)}
- rod('trim',[24,38,0],[24,42,0],8,7,12);rod('plate',[24,42,0],[24,44,0],6,5,12);
- /* forward gun */
- rod('plate',[22,47,0],[36,47,0],6,5,10);for(const d of[-1,1]){rod('hull',[30,47,d*3],[60,47,d*3],2.4,2,10);rod('trim',[57,47,d*3],[62,47,d*3],3,3,10);rod('glow',[62,47,d*3],[63,47,d*3],1.6,1,8)}
- /* the core: a cradle, four pylons and the burning heart */
- rod('trim',[-10,42,0],[-10,47,0],17,15,16);rod('plate',[-10,47,0],[-10,50,0],13,11,16);
- rod('glow',[-10,50,0],[-10,58,0],4,11,10);rod('glow',[-10,58,0],[-10,66,0],11,11,10);rod('glow',[-10,66,0],[-10,76,0],11,2,10);
- for(let k=0;k<4;k++){const a=k*1.5708+.785,c=Math.cos(a),s=Math.sin(a),p=[-10+c*15,45,s*15],q=[-10+c*18,62,s*18],r=[-10+c*7,82,s*7];rod('hull',p,q,3.4,2.8,8);rod('hull',q,r,2.8,1.6,8);rod('trim',q,[q[0]+c*4,q[1]+2,q[2]+s*4],3,1,8);rod('glow',[p[0]+c*3,p[1]+4,p[2]+s*3],[q[0]+c*2.6,q[1]-3,q[2]+s*2.6],.8,.8,5)}
- rod('trim',[-10,81,0],[-10,86,0],8,4,12);rod('glow',[-10,86,0],[-10,96,0],2,0,8);
- return out}
-let coreView=null;
-function coreMesh(){const f=Math.max(0,facOf({own:0})),P_=[{hull:0x44566f,plate:0x26262e,trim:0xc09a4a,glow:0xffa23a},{hull:0x74301f,plate:0x3a2418,trim:0xd8c496,glow:0x96ff4a},{hull:0xcfc6ae,plate:0x34363f,trim:0x9a3436,glow:0x3affd8}][f];
- const g=new THREE.Group(),body=new THREE.Group(),b=new THREE.Group(),data=coreData();g.add(body);body.add(b);g.body=body;g.legs=[];
- const std=(color,o)=>new THREE.MeshStandardMaterial(Object.assign({color,flatShading:true,side:THREE.DoubleSide},o)),mats={hull:std(P_.hull,{roughness:.5,metalness:.5,emissive:0x0c0a10}),plate:std(P_.plate,{roughness:.6,metalness:.6}),trim:std(P_.trim,{roughness:.35,metalness:.6,emissive:0x140e06}),tread:std(0x17161a,{roughness:.95}),glow:new THREE.MeshBasicMaterial({color:P_.glow,toneMapped:false,side:THREE.DoubleSide})};
- for(const k in data){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(data[k]),3));geo.computeVertexNormals();const q=new THREE.Mesh(geo,mats[k]);if(k!='glow'){q.castShadow=true;q.receiveShadow=true}b.add(q)}
- const ring=new THREE.Mesh(new THREE.TorusGeometry(19,1.3,8,32),mats.glow);ring.position.set(-10,62,0);ring.rotation.x=Math.PI/2;ring.visible=false;b.add(ring);
- coreView={g,b,ring};return g}
+
 {const old=step;step=function(dt){if(mode!='camp'||!M_)return old(dt);if(CAMP)eruptIn=1e9;old(dt);if(!over)CAMP3?think3(dt):CAMP2?think2(dt):think_(dt)}}
 {const old=reset;reset=function(){old();if(mode=='camp'){document.body.classList.add('camp');CAMP3?setup3():CAMP2?setup2():setup()}}}
 {const old=begin;begin=function(l){old(l);if(mode=='camp')say(DF.name+' mission. '+(CAMP3?INTRO3:CAMP2?INTRO2:INTRO))}}
@@ -6308,17 +6374,20 @@ window.SF_HILL={C,R:R_,spawn:cr_spawnHill}}
 let list=[],art=[],shown=-1;
 const on=()=>mode!='camp'&&!(window.SF_MENU&&SF_MENU.demo());
 const taken=p=>E.find(e=>e.type=='hive'&&e.pad&&e.hp>0&&Math.hypot(e.x-p.x,e.y-p.y)<60);
-const open_=p=>{for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)if(blocked(p.x+i*PW_*.2,p.y+j*PH_*.2,6))return false;return !SOL.hit(p.x,p.y,34)&&!E.some(u=>!u.sp&&Math.hypot(u.x-p.x,u.y-p.y)<(u.r||20)+130)};
+/* the whole plot must be clear ground: nothing solid, no water, pits or lava */
+const open_=p=>{const hw=PW_/2,hh=PH_/2;for(let i=0;i<=16;i++)for(let j=0;j<=13;j++){const u=p.x-hw+i*hw/8,v=p.y-hh+j*hh/6.5;if(blocked(u,v,4)||SOL.hit(u,v,6)||LAVA.some(([a,b,q])=>Math.hypot(u-a,v-b)<q+6))return false}
+ return !E.some(u=>!u.sp&&Math.hypot(u.x-p.x,u.y-p.y)<(u.r||20)+130)};
 const make_=()=>{const bases=BASES.slice(0,Math.max(2,TEAM.length)),n=solo()?2:TEAM.length<=2?3:TEAM.length<=4?4:5,mir=p=>({x:W-p.x,y:H-p.y});
  const res=A.concat(K||[]).filter(Boolean),near=(p,l)=>l.reduce((m,q)=>Math.min(m,Math.hypot(p.x-q.x,p.y-q.y)),1e9);
  const ok=(p,have,gap,base)=>p.x>160&&p.y>140&&p.x<W-160&&p.y<H-140&&bases.every(b=>Math.hypot(p.x-b[0],p.y-b[1])>base)&&Math.hypot(p.x-W/2,p.y-H/2)>420&&near(p,have)>gap&&near(p,CAPS)>190&&open_(p);
- const cand=[];for(let x=220;x<W-200;x+=90)for(let y=200;y<H-180;y+=90){const p={x:x+Math.random()*40-20,y:y+Math.random()*40-20},r=near(p,res);p.score=(r<130?150:Math.abs(r-260))+Math.random()*90;cand.push(p)}
+ const cand=[];for(let x=220;x<W-200;x+=40)for(let y=200;y<H-180;y+=40){const p={x:x+Math.random()*24-12,y:y+Math.random()*24-12},r=near(p,res);p.score=(r<130?150:Math.abs(r-260))+Math.random()*90;cand.push(p)}
  cand.sort((a,b)=>a.score-b.score);const out=[];
- for(const [gap,base] of[[760,560],[560,480],[420,400]]){
+ for(const [gap,base] of[[760,560],[560,480],[420,400],[300,360]]){
   /* the first pair sits within reach of the two opening bases */
   if(!out.length){const h=BASES[0];const first=cand.filter(p=>{const d=Math.hypot(p.x-h[0],p.y-h[1]);return d>base&&d<1200&&ok(p,out,gap,base)&&ok(mir(p),out,gap,base)&&Math.hypot(p.x-mir(p).x,p.y-mir(p).y)>gap})[0];if(first)out.push(first,mir(first))}
   for(const p of cand){if(out.length>=n*2)break;const q=mir(p);if(Math.hypot(p.x-q.x,p.y-q.y)>gap&&ok(p,out,gap,base)&&ok(q,out,gap,base))out.push(p,q)}
   if(out.length>=n*2)break}
+ for(const p of cand){if(out.length>=n*2)break;if(ok(p,out,330,360))out.push(p)}
  return out.map(p=>({x:Math.round(p.x),y:Math.round(p.y)}))};
 /* ----- the glowing pattern ----- */
 let tex=null,mat=null;
@@ -6616,7 +6685,7 @@ function cv_setup(){const team=cv_role()=='escort'?TEAM[0]:TEAM.find(t=>t!=TEAM[
  V={atk:team,t:CV_TIME,grace:CV_GRACE,said:false,lanes:a.map((p,i)=>({p,to:d[i%d.length],left:CV_SPARES,wait:0,s:1,won:false,cr:null,path:null}))};V.need=cv_need(V.lanes.length);
  V.lanes.forEach((l,i)=>cv_spawn(l,i))}
 function cv_path(l){const h=hive(l.to),cr=l.cr;if(!h||!cr)return;const goal={x:h.x,y:h.y},p=route(cr,goal);l.path=[{x:cr.x,y:cr.y},...p,goal];l.s=1}
-function cv_spawn(l,i){const h=hive(l.p);if(!h)return;const u=add('U',l.p,h.x+(h.x<W/2?95:-95),h.y+(h.y<H/2?95:-95));u.cv=true;u.lane=i;u.a=Math.atan2(H/2-u.y,0);l.cr=u;cv_path(l)}
+function cv_spawn(l,i){const h=hive(l.p);if(!h)return;const u=add('U',l.p,h.x+(h.x<W/2?95:-95),h.y+(h.y<H/2?95:-95));u.crawl=true;u.lane=i;u.a=Math.atan2(H/2-u.y,0);l.cr=u;cv_path(l)}
 const cv_possible=()=>V.lanes.reduce((n,l)=>n+(l.won||l.cr||l.left>0?1:0),0),cv_done=()=>V.lanes.filter(l=>l.won).length;
 const cv_end=atkWon=>{over=(atkWon?V.atk==side(0):V.atk!=side(0))?'Victory':'Defeat';say(atkWon?'The convoys broke through':'The convoys are stopped')};
 const cv_army=p=>E.filter(u=>u.own==p&&u.sp&&u.dmg&&u.hp>0&&u.type!='h'&&u.type!='p'&&u.inside==null);
@@ -6645,7 +6714,7 @@ function cv_tick(dt){V.t-=dt;V.grace-=dt;
 {const old=hurt;hurt=function(tg,dmg,e){if(cv_on()&&tg&&tg.type=='hive')return;return old.call(this,tg,dmg,e)}}
 {const old=pack;pack=function(){const d=JSON.parse(old.apply(this,arguments));if(window.SF_CONVOY&&V)d.convoy={atk:V.atk,t:V.t,grace:V.grace,need:V.need,lanes:V.lanes.map(l=>({p:l.p,to:l.to,left:l.left,wait:l.wait,won:l.won}))};return JSON.stringify(d)}}
 {const old=resume;resume=function(){let d=null;try{d=JSON.parse(store.get())}catch(e){}window.SF_CONVOY=!!(d&&d.convoy);const r=old.apply(this,arguments);
- if(running&&d&&d.convoy){const k=d.convoy;V={atk:k.atk,t:k.t,grace:k.grace,need:k.need,said:false,lanes:k.lanes.map(l=>Object.assign({s:1,path:null},l))};V.lanes.forEach((l,i)=>{l.cr=E.find(u=>u.cv&&u.lane==i)||null;if(l.cr)cv_path(l)})}return r}}
+ if(running&&d&&d.convoy){const k=d.convoy;V={atk:k.atk,t:k.t,grace:k.grace,need:k.need,said:false,lanes:k.lanes.map(l=>Object.assign({s:1,path:null},l))};V.lanes.forEach((l,i)=>{l.cr=E.find(u=>u.type=='U'&&u.lane==i)||null;if(l.cr)cv_path(l)})}return r}}
 /* ----- status pill and minimap marks ----- */
 const cp=document.createElement('button');cp.id='cvPill';cp.hidden=true;
 cp.style.cssText='position:fixed;z-index:7;left:0;top:0;box-sizing:border-box;margin:0;min-height:0;width:max-content;padding:2px 8px;border-radius:3px 12px;border:2px solid #ffc24a;background:#0d090af2;color:#f4e9d8;font:bold 10px/1.35 system-ui;text-align:center;white-space:pre;box-shadow:0 0 8px #ffc24a66';
@@ -6661,7 +6730,81 @@ function cv_place(){const st=$('stat'),hd=$('hd');if(!st||!st.offsetWidth)return
  if(pov)return;const f=miniOff(),v=view(),sc=MW/W,mx=v.w-MW-6;for(const l of V.lanes){const c=l.cr;if(!c)continue;const px=f.x+mx+c.x*sc,py=f.y+6+c.y*sc;x.fillStyle=foeOf(0,c.own)?'#ff4a3a':'#ffc24a';x.fillRect(px-4,py-3,8,6);x.strokeStyle='#000';x.lineWidth=1.5;x.strokeRect(px-4,py-3,8,6)}}}
 window.SF_CV={pick:cv_pick,role:cv_role,modes:CV_MODES,state:()=>V};
 /* the crawler's model, outside the campaign that first used it */
-if(!CAMP2){const ob=build;build=function(e){if(e.type!='U'||!e.cv||!window.SF_COREMESH)return ob(e);const g=SF_COREMESH();S.add(g);return g}}}
+if(!CAMP2){const ob=build;build=function(e){if(e.type!='U'||!(e.crawl||e.lane!==undefined)||!window.SF_COREMESH)return ob(e);const g=SF_COREMESH(e.own);S.add(g);return g}}}
+/* ---------- the Rift Ark: a six-legged walking fortress around a caged rift ---------- */
+/* plain triangle lists, one per material; x forward, y up, z across */
+function arkData(){
+ const mesh=()=>({hull:[],plate:[],trim:[],dark:[],glow:[],bone:[],team:[]});
+ const kit=out=>{
+  const rod=(m,a,b,r0,r1,n=8)=>{let dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];const L=Math.hypot(dx,dy,dz)||1;dx/=L;dy/=L;dz/=L;let ux,uy,uz;if(Math.abs(dy)<.9){ux=-dz;uy=0;uz=dx}else{ux=0;uy=dz;uz=-dy}const U=Math.hypot(ux,uy,uz);ux/=U;uy/=U;uz/=U;
+   const vx=dy*uz-dz*uy,vy=dz*ux-dx*uz,vz=dx*uy-dy*ux,P=(c,r,i)=>{const t=(i+.5)/n*6.2832,p=Math.cos(t)*r,q=Math.sin(t)*r;return[c[0]+ux*p+vx*q,c[1]+uy*p+vy*q,c[2]+uz*p+vz*q]},o=out[m],tri=(p,q,r)=>o.push(...p,...q,...r);
+   for(let i=0;i<n;i++){const p=P(a,r0,i),q=P(a,r0,i+1),u=P(b,r1,i),w=P(b,r1,i+1);tri(p,q,w);if(r1>0){tri(p,w,u);tri(b,u,w)}tri(a,q,p)}};
+  const slab=(m,x0,x1,y0,y1,w,bev,zc=0)=>{const o=out[m],ring=x=>[[x,y0,zc-w],[x,y1-bev,zc-w],[x,y1,zc-w+bev],[x,y1,zc+w-bev],[x,y1-bev,zc+w],[x,y0,zc+w]],A=ring(x0),B=ring(x1),tri=(p,q,r)=>o.push(...p,...q,...r);
+   for(let i=0;i<6;i++){const j=(i+1)%6;tri(A[i],B[i],B[j]);tri(A[i],B[j],A[j])}for(let i=1;i<5;i++){tri(A[0],A[i],A[i+1]);tri(B[0],B[i+1],B[i])}};
+  return{rod,slab}};
+ const body=mesh(),{rod,slab}=kit(body);
+ /* belly, keel and deck */
+ rod('dark',[0,28,0],[0,36,0],24,34,12);slab('plate',-40,38,34,42,27,4);slab('hull',-44,36,42,52,31,6);slab('plate',-38,30,52,56,26,3);
+ for(const d of[-1,1]){
+  /* armour skirts with vents and rivets */
+  for(let i=0;i<5;i++){const x=-40+i*15;slab('hull',x,x+13,36,54,2.6,3,d*33);slab('trim',x+1,x+12,52,54.5,3,1,d*33);rod('glow',[x+3,43,d*36],[x+10,43,d*36],1,1,6);for(const y of[39,49])for(const k of[2.5,10.5])rod('trim',[x+k,y,d*35],[x+k,y,d*36.8],1.1,.5,6)}
+  /* walkway rail */
+  for(let x=-34;x<=26;x+=10){rod('trim',[x,56,d*29],[x,63,d*29],.9,.9,6)}rod('trim',[-34,63,d*29],[26,63,d*29],.9,.9,6);
+  /* spikes along the gunwale */
+  for(let i=0;i<6;i++){const x=-38+i*13;rod('bone',[x,50,d*34],[x-4,56,d*43],2.2,0,6)}
+  /* exhaust stacks with burning throats */
+  rod('plate',[-38,52,d*17],[-45,78,d*20],5,3.8,10);rod('trim',[-43,70,d*18.9],[-44,74,d*19.3],5.4,5.4,10);rod('glow',[-45,78,d*20],[-45.6,81,d*20.3],3,.6,8);
+  /* forward gun turrets */
+  rod('hull',[24,56,d*21],[24,63,d*21],9,7.5,12);rod('plate',[24,63,d*21],[24,66,d*21],6,4,12);
+  for(const e of[-2.2,2.2]){rod('plate',[28,61,d*21+e],[48,61,d*21+e],1.8,1.6,8);rod('trim',[45,61,d*21+e],[49,61,d*21+e],2.4,2.4,8);rod('glow',[49,61,d*21+e],[49.8,61,d*21+e],1.2,.8,6)}}
+ /* prow: a heavy brow, tusks and glowing ports around the figurehead */
+ slab('plate',36,48,32,52,22,8);slab('hull',44,54,38,54,14,6);
+ for(const d of[-1,1]){rod('bone',[46,36,d*13],[62,30,d*17],3.6,2.4,8);rod('bone',[62,30,d*17],[72,40,d*13],2.4,0,8);
+  rod('bone',[50,52,d*10],[54,66,d*19],3,1.8,8);rod('bone',[54,66,d*19],[63,72,d*21],1.8,0,8);rod('glow',[47,46,d*18],[49,46,d*18],2.6,2.2,10);rod('trim',[46,46,d*18],[48,46,d*18],3.8,3.8,10)}
+ /* stern bay: where new units walk out */
+ slab('dark',-50,-42,26,50,15,3);for(const d of[-1,1]){slab('trim',-51,-43,26,52,2,1,d*17);rod('glow',[-50.5,30,d*13],[-50.5,46,d*13],.9,.9,6)}slab('trim',-51,-43,50,54,19,2);
+ for(let i=0;i<5;i++)rod('plate',[-52-i*3,26-i*5,-13],[-52-i*3,26-i*5,13],1.6,1.6,6);
+ /* the rift cage: plinth, two claw pylons and conduits */
+ rod('trim',[-2,56,0],[-2,60,0],21,19,16);rod('dark',[-2,60,0],[-2,62,0],17,15,16);rod('glow',[-2,62,0],[-2,62.8,0],11,11,16);
+ for(const d of[-1,1]){const p=[[-2,58,d*20],[-2,80,d*27],[-2,102,d*22],[-2,116,d*9]];rod('hull',p[0],p[1],5.5,4,8);rod('hull',p[1],p[2],4,3,8);rod('hull',p[2],p[3],3,.4,8);
+  for(let i=1;i<3;i++){rod('trim',[p[i][0],p[i][1]-2,p[i][2]],[p[i][0],p[i][1]+2,p[i][2]],5,5,8);rod('bone',p[i],[p[i][0],p[i][1]+7,p[i][2]+d*9],2,0,6)}
+  rod('glow',[-2,64,d*19],[-2,80,d*23.5],1.1,1.1,6);rod('glow',[-2,80,d*23.5],[-2,100,d*19],1.1,1.1,6)}
+ /* command tower at the stern */
+ rod('hull',[-28,56,0],[-28,84,0],11,9,8);rod('trim',[-28,68,0],[-28,71,0],11.4,11,8);rod('plate',[-28,84,0],[-28,89,0],13,13,8);
+ for(let i=0;i<8;i++){const a=i*.785+.39,c=Math.cos(a),s=Math.sin(a);rod('glow',[-28+c*9.4,74,s*9.4],[-28+c*9,80,s*9],1.3,1.3,5);rod('trim',[-28+c*12,89,s*12],[-28+c*12,93,s*12],1.6,.8,5)}
+ rod('team',[-28,89,0],[-28,114,0],10,0,8);rod('trim',[-28,108,0],[-28,128,0],1,.3,6);
+ /* war banners */
+ for(const d of[-1,1]){rod('trim',[-34,56,d*24],[-36,100,d*27],1.2,1,6);rod('trim',[-36,96,d*27],[-36,96,d*15],.9,.9,6);slab('team',-36.8,-35.8,72,95,5.5,0,d*21);for(const e of[-1,1])rod('team',[-36.3,73,d*21+e*2.7],[-36.3,64,d*21+e*2.7],2.6,0,4);rod('trim',[-35.7,80,d*21],[-35.5,80,d*21],3,3,10)}
+ /* six legs, each its own piece so it can stride */
+ const legs=[];for(const d of[-1,1])for(const [i,x] of[30,0,-30].entries()){const out=mesh(),{rod}=kit(out),fx=(1-i)*13,k=[fx*.5,14,d*27],f=[fx,-36,d*37];
+  rod('plate',[0,0,d*-4],[0,0,d*6],9,8,10);rod('trim',[0,0,d*6],[0,0,d*8],4.5,3,10);
+  rod('hull',[0,0,d*3],k,6.5,5,8);rod('trim',[0,7,d*6],[k[0],k[1]+6,k[2]],1.6,1.6,6);rod('plate',k,[k[0],k[1],k[2]+d*7],6,4,10);rod('glow',[k[0],k[1],k[2]+d*7],[k[0],k[1],k[2]+d*8],2.4,1.6,8);
+  rod('bone',[k[0],k[1]+4,k[2]],[k[0]+fx*.2,k[1]+19,k[2]+d*8],3,0,6);
+  rod('hull',k,f,5.5,3.2,8);rod('trim',[k[0]*.4+f[0]*.6,-16,k[2]*.4+f[2]*.6],[k[0]*.3+f[0]*.7,-21,k[2]*.3+f[2]*.7],5.6,5.2,8);
+  rod('dark',f,[f[0],f[1]-5,f[2]],6,9,10);for(let c=0;c<3;c++){const a=c*2.094+(i==2?3.14159:0);rod('bone',[f[0]+Math.cos(a)*5,f[1]-2,f[2]+Math.sin(a)*5],[f[0]+Math.cos(a)*15,f[1]-6,f[2]+Math.sin(a)*15],2.6,0,6)}
+  legs.push({at:[x,42,d*28],data:out,phase:(i+(d>0?1:0))%2})}
+ return{body,legs}}
+const ARKS=new Set();let arkGeo=null;
+const ARK_COL=[{hull:0x52678a,plate:0x2c2c38,trim:0xd0a850,glow:0xffa23a,bone:0xd8c9a4,team:0x2f55a8},{hull:0x80382a,plate:0x42281c,trim:0xd8c496,glow:0x96ff4a,bone:0xe0cfa8,team:0x8a1f2a},{hull:0xd2c9b0,plate:0x40424c,trim:0xa03c40,glow:0x3affd8,bone:0xeee6d0,team:0x1f7a72}];
+function arkMesh(e){const f=Math.max(0,facOf(e.own)),P_=ARK_COL[f];
+ const g=new THREE.Group(),body=new THREE.Group(),hull=new THREE.Group();g.add(body);body.add(hull);g.body=body;g.legs=[];
+ const std=(color,o)=>new THREE.MeshStandardMaterial(Object.assign({color,flatShading:true,side:THREE.DoubleSide},o));
+ const mats={hull:std(P_.hull,{roughness:.45,metalness:.5,emissive:0x0e0c14}),plate:std(P_.plate,{roughness:.6,metalness:.6}),trim:std(P_.trim,{roughness:.3,metalness:.7,emissive:0x181008}),dark:std(0x141216,{roughness:.9}),bone:std(P_.bone,{roughness:.6,emissive:0x100c08}),team:std(P_.team,{roughness:.5,emissive:0x080810}),glow:new THREE.MeshBasicMaterial({color:P_.glow,toneMapped:false})};
+ const d=arkGeo||(arkGeo=arkData()),put=(into,data)=>{for(const k in data){if(!data[k].length)continue;const geo_=new THREE.BufferGeometry();geo_.setAttribute('position',new THREE.BufferAttribute(new Float32Array(data[k]),3));geo_.computeVertexNormals();const q=new THREE.Mesh(geo_,mats[k]);if(k!='glow'){q.castShadow=true;q.receiveShadow=true}into.add(q)}};
+ put(hull,d.body);
+ const legs=d.legs.map(l=>{const q=new THREE.Group();q.position.set(...l.at);put(q,l.data);body.add(q);return{q,at:l.at,phase:l.phase}});
+ /* the figurehead and a ring of trophies */
+ SKULL(hull,mats.bone,mats.dark,58,47,0,11,0,2);
+ for(const s of[-1,1]){SKULL(hull,mats.bone,mats.dark,8,45,s*38.5,4.6,s*Math.PI/2,1);SKULL(hull,mats.bone,mats.dark,-22,45,s*38.5,4.6,s*Math.PI/2,1)}
+ /* the rift itself: two rings and a burning core */
+ const spin=(r,t)=>{const q=new THREE.Mesh(new THREE.TorusGeometry(r,t,8,36),mats.glow);q.position.set(-2,86,0);body.add(q);return q};
+ const r1=spin(17,1.6),r2=spin(12,1),core=new THREE.Mesh(new THREE.OctahedronGeometry(1),mats.glow);core.position.set(-2,86,0);core.scale.set(6,10,6);body.add(core);
+ g.ark={legs,r1,r2,core,x:e.x,y:e.y,step:0,amp:0};return g}
+function arkPose(){for(const g of ARKS){const a=g.ark;if(!g.parent){ARKS.delete(g);continue}
+ const m=Math.min(6,Math.hypot(g.position.x-a.x,g.position.z-a.y));a.x=g.position.x;a.y=g.position.z;a.step+=m*.12;a.amp+=((m>.02?1:0)-a.amp)*.12;
+ for(const l of a.legs){const w=a.step+l.phase*Math.PI;l.q.rotation.z=Math.sin(w)*.24*a.amp;l.q.position.y=l.at[1]+Math.max(0,Math.cos(w))*7*a.amp}
+ a.r1.rotation.y=clock*1.3;a.r2.rotation.x=clock*2.1;a.r2.rotation.y=-clock*.7;a.core.rotation.y=clock*2;const k=1+Math.sin(clock*4)*.12;a.core.scale.set(6*k,10*k,6*k)}}
+{const old=draw;draw=function(){try{arkPose()}catch(e){console.error(e)}old()}}
 /* ---------- Shardloop: random areas one after another, a walking base, relics, death ends the run ---------- */
 {const LW=1500,LH=1450,KEY='sf_loop';
 const get=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -6736,7 +6879,7 @@ box.onclick=ev=>{const b=ev.target.closest('button');if(!b||!L)return;const [t,v
  if(mode=='loop'&&L&&over=='Defeat'&&run()){set('sf_loopbest',Math.max(L.run.area,get('sf_loopbest',0)));set(KEY,null);say('The loop resets.')}}}
 {const old=hurt;hurt=function(tg,dmg,e){if(mode=='loop'&&L&&tg){if(e&&e.own===0)dmg*=1+.15*rel('fangs')+.35*rel('pact');if(tg.own===0)dmg*=Math.pow(.88,rel('plate'))*(1+.2*rel('pact'))}return old.call(this,tg,dmg,e)}}
 {const old=produce;produce=function(e,dt){if(e.ark)dt*=(1+.35*rel('forge'))*(rel('glut')?2:1);return old.call(this,e,dt)}}
-{const old=build;build=function(e){if(e.type!='ark'||!window.SF_COREMESH)return old(e);const g=SF_COREMESH();S.add(g);return g}}
+{const old=build;build=function(e){if(e.type!='ark')return old(e);try{const g=arkMesh(e);S.add(g);ARKS.add(g);return g}catch(err){console.error(err);const g=SF_COREMESH(e.own);S.add(g);return g}}}
 const lp=document.createElement('button');lp.id='loopPill';lp.hidden=true;
 lp.style.cssText='position:fixed;z-index:7;left:0;top:0;box-sizing:border-box;margin:0;min-height:0;width:max-content;padding:2px 8px;border-radius:3px 12px;border:2px solid #a66cff;background:#0d090af2;color:#f4e9d8;font:bold 10px/1.35 system-ui;text-align:center;white-space:pre;box-shadow:0 0 8px #a66cff66';
 document.body.appendChild(lp);
@@ -6806,7 +6949,7 @@ const txt=(el,s)=>{if(el.v!==s){el.v=s;el.innerHTML=s}};
 /* ---- where to press ---- */
 const vis=el=>{if(!el||!el.getBoundingClientRect)return false;const r=el.getBoundingClientRect();if(r.width<5||el.closest('[hidden]'))return false;const s=getComputedStyle(el);return s.visibility!='hidden'&&s.display!='none'};
 const $q=s=>document.querySelector(s);
-const UI=(get,say)=>{const el=get();return vis(el)?{el,say}:{el:$('hide'),say:'Tap <b>Tools</b> on the right to open your panel.'}};
+const UI=(get,say)=>{const el=get();return vis(el)?{el,say}:{el:$('hide'),say:'Tap <b>Tools</b> in the bottom left corner to open your panel.'}};
 const TABS={units:'Units',special:'Special',build:'Buildings',heroes:'Heroes',upgrade:'Upgrade'};
 const BAR=(t,a,say)=>{if(tab!=t){const b=[...$('tabs').children].find(b=>b.dataset.tab==t);return vis(b)?{el:b,say:'Tap the <b>'+TABS[t]+'</b> tab.'}:UI(()=>b)}return UI(()=>$q('#bar [data-a="'+a+'"]'),say)};
 const AT=(o,h,r,say)=>o?{x:o.x,y:o.y,h,r,say}:null;
@@ -6897,7 +7040,7 @@ L(4,'Your leader','One leader, very strong, and best with an army around it.',()
 L(5,'Strikes','Kills earn levels. Levels unlock strikes and passive powers.',()=>{stock();tut.foes=tSpawn('a',9,4,270,-250,60);for(const u of tut.foes)u.home={x:u.x,y:u.y};window.SF_TUTXP=true;if(window.SF_XP){SF_XP.state.lvl=2;SF_XP.state.cd=[0,0,0,0]}},
  S('Tap <b>Strikes</b>.',()=>({el:$('strikeBtn')}),()=>($('wheel')&&!$('wheel').hidden)||/armed/.test($('strikeBtn')&&$('strikeBtn').className)),
  S('Tap the <b>top power</b>.',()=>$('wheel')&&!$('wheel').hidden?{el:$('w0')}:{el:$('strikeBtn'),say:'Tap <b>Strikes</b>.'},()=>/armed/.test($('strikeBtn')&&$('strikeBtn').className)),
- S('Now tap <b>the enemies</b> to drop it on them.',()=>/armed/.test($('strikeBtn').className)?AT(foes()[0]||spot(270,-250),10,50):{el:$('strikeBtn'),say:'Tap <b>Strikes</b> and pick the top power.'},()=>window.SF_XP&&SF_XP.state.cd.some(v=>v>0),{on:()=>look(foes()[0])})),
+ S('A circle shows where it will land. Tap <b>the enemies</b> to move it there, then tap <b>✓ Fire</b>.',()=>/armed/.test($('strikeBtn').className)?window.SF_AIM&&SF_AIM.near(foes()[0])?{el:SF_AIM.btn()}:AT(foes()[0]||spot(270,-250),10,50):{el:$('strikeBtn'),say:'Tap <b>Strikes</b> and pick the top power.'},()=>window.SF_XP&&SF_XP.state.cd.some(v=>v>0),{on:()=>look(foes()[0])})),
 L(5,'Unit cam','Take direct control of one fighter.',()=>{stock();tut.mine=tSpawn('t',0,1,90,-150)[0];if(window.SF_XP)SF_XP.state.lvl=Math.max(2,SF_XP.state.lvl)},
  S('Tap <b>one of your troopers</b>.',()=>AT(trooper(),14,26),()=>picked().some(u=>u.dmg),{on:()=>{clear();look(trooper())}}),
  S('Tap <b>Unit cam</b>.',()=>vis($('k_cam'))?{el:$('k_cam')}:picked().length?UI(()=>$('k_cam')):AT(trooper(),14,26,'Tap <b>a trooper</b>.'),()=>!!pov),
@@ -6960,5 +7103,110 @@ function frame(){requestAnimationFrame(frame);
  box.style.top=Math.round(y)+'px'}
 requestAnimationFrame(frame);
 window.SF_COACH={advance,step:()=>tut&&[tut.i,tut.k],book:LESSONS};
+})();
+/* ---------- bottom row: Tools in the corner, a bigger Strikes button, Army; the build box grows out of Tools ---------- */
+(()=>{
+if(!document.head||!document.head.appendChild||!window.SF_HUD)return;
+const L='env(safe-area-inset-left,0px)',B='env(safe-area-inset-bottom,0px)';
+/* t: tools size, s: strikes size, h: row height */
+const size=(t,s,h)=>`
+ body #hide,body #hide.f1,body #hide.f2{left:calc(${L} + 4px)!important;right:auto!important;top:auto!important;bottom:calc(${B} + 4px)!important;width:${t}px!important;height:${t}px!important}
+ body #xp{left:calc(${L} + ${t+10}px)!important;right:auto!important;top:auto!important;bottom:calc(${B} + 4px)!important}
+ body #xp #strikeBtn{width:${s}px!important;height:${s}px!important;min-height:${s}px!important;max-height:${s}px!important;font-size:${s>76?13:12}px!important}
+ body #tools,body.nomenu #tools{position:fixed!important;left:calc(${L} + ${t+s+16}px)!important;right:auto!important;top:auto!important;bottom:calc(${B} + 4px)!important;height:${h}px;align-items:center!important;padding:0!important}
+ body:has(#xp[hidden]) #tools{left:calc(${L} + ${t+10}px)!important}
+ body #dock{bottom:calc(${B} + ${Math.max(h,s)+12}px)!important}
+ body #dock{transform-origin:${t/2}px calc(100% + ${Math.round(Math.max(h,s)+8-t/2)}px)}`;
+const css=document.createElement('style');css.textContent=`
+body #hide{padding:3px!important;gap:1px!important;border-radius:14px!important;word-break:normal!important;font-size:11px!important;line-height:1!important}
+body #hide::before{width:24px;height:24px}
+body #dock{display:flex!important;flex-direction:column;gap:3px;position:fixed!important;z-index:4;left:calc(${L} + 4px)!important;right:auto!important;top:auto!important;height:auto!important;box-sizing:border-box!important;padding:4px!important;border:2px solid #4ab8ff;border-radius:12px;background:#0d090af2;box-shadow:0 0 14px #2a9dff88;transition:transform .24s cubic-bezier(.2,.9,.3,1.15),opacity .18s,visibility 0s}
+body.nomenu #dock{transform:scale(.04);opacity:0;visibility:hidden;pointer-events:none;transition:transform .22s ease-in,opacity .22s ease-in,visibility 0s .22s}
+body #dock #tabs button{flex:1 1 0!important;min-width:0;padding:0!important}
+body #dock #tabs,body.nomenu #dock #tabs{display:flex!important;flex-wrap:nowrap!important;position:static!important;width:auto!important;padding:0!important}
+body #dock #bar,body.nomenu #dock #bar{display:grid!important;position:static!important;width:auto!important;padding:1px!important;flex:none!important;overflow-y:auto}
+body.nomenu #dock button{pointer-events:none}
+body.pov #dock,body.inmenu #dock,body.viewing #dock,body:has(#start:not([hidden])) #dock{display:none!important}
+@media (orientation:portrait){${size(62,82,62)}
+ body #dock{width:calc(100vw - 8px - ${L} - env(safe-area-inset-right,0px))!important}
+ body #tools{width:calc(100vw - 164px - ${L} - env(safe-area-inset-right,0px));gap:4px!important}
+ body:has(#xp[hidden]) #tools{width:calc(100vw - 76px)}
+ body #tools button#k_all,body #tools button#k_base,body #tools button#k_cam{min-width:0!important;padding:0 2px!important}
+ body #tools button#k_all{letter-spacing:1px!important;font-size:15px!important;gap:5px}
+ body #tools button#k_base,body #tools button#k_cam{flex:1 1 0!important;font-size:12px!important}}
+@media (orientation:portrait) and (max-width:379px){${size(52,72,56)}
+ body #tools{width:calc(100vw - 144px - ${L} - env(safe-area-inset-right,0px));gap:3px!important}
+ body #tools button#k_all{font-size:11px!important;letter-spacing:0!important}body #tools button#k_all::before{display:none!important}
+ body #tools button#k_base,body #tools button#k_cam{font-size:10px!important}}
+@media (orientation:landscape){${size(66,88,74)}
+ body #dock{width:min(372px,56vw)!important}
+ body #dock #bar{grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-rows:70px!important;height:min(145px,calc(100vh - 176px))!important}
+ body #dock #bar button{height:70px!important;max-height:70px!important}
+ body #dock #bar button.th[data-a],body #dock #bar.four button.th[data-a]{background-size:36px 36px!important;padding:37px 1px 1px!important}}`;
+document.head.appendChild(css);
+const open=()=>running&&!over&&!pov&&!document.body.classList.contains('nomenu');
+/* the panel's resting box: offsetHeight ignores the grow and shrink animation */
+const box=()=>{const d=$('dock');if(!d||!d.offsetHeight)return null;const b=parseFloat(getComputedStyle(d).bottom)||0,l=parseFloat(getComputedStyle(d).left)||0;
+ return{top:innerHeight-b-d.offsetHeight,right:l+d.offsetWidth}};
+/* the minimap steps aside while the box is open: up in portrait, across in landscape */
+let raw=SF_HUD.map;
+/* top edge of the button row (Strikes is the tallest thing in it) */
+const row=()=>{const e=$('strikeBtn');return e&&e.offsetHeight?e.getBoundingClientRect().top:innerHeight};
+const lift=top=>Math.min(raw.y,top-6-MR-H*MW/W/2);
+Object.defineProperty(SF_HUD,'map',{configurable:true,set(v){raw=v},get(){if(!raw||pov)return raw;const d=open()&&box();
+ if(d&&innerWidth>innerHeight)return{x:d.right+8+MR-MW/2,y:lift(row())};
+ return{x:raw.x,y:lift(d?d.top:row())}}});
+const after=()=>{if(pov)return;const h_=$('sfSel');if(!open()){if(h_&&!h_.hidden&&innerWidth<=innerHeight)h_.style.bottom=(innerHeight-row()+4)+'px';return}const d=box();if(!d)return;const land=innerWidth>innerHeight,host=$('sfSel'),tip=$('sfTip');
+ if(host&&!host.hidden){if(land){const left=d.right+2*MR+20;host.style.left=left+'px';host.style.width=Math.max(52,innerWidth-left-6)+'px'}else host.style.bottom=(innerHeight-d.top+4)+'px'}
+ if(tip&&!tip.hidden&&!land){const r=tip.getBoundingClientRect();if(r.bottom>d.top-4)tip.style.top=Math.max(44,d.top-r.height-6)+'px'}};
+{const old=draw;draw=function(){old();try{after()}catch(e){console.error(e)}}}
+})();
+/* ---------- strikes: show where it will land, move it, then fire ---------- */
+(()=>{
+if(!document.body||!document.body.appendChild||!window.SF_XP||!SF_XP.armed)return;
+const css=document.createElement('style');css.textContent=`
+#aimBar{position:fixed;z-index:8;right:calc(env(safe-area-inset-right,0px) + 8px);display:flex;flex-direction:column;align-items:flex-end;gap:4px;font:12px system-ui;pointer-events:none}
+#aimBar[hidden]{display:none}
+#aimBar span{max-width:200px;padding:3px 9px;border-radius:8px;background:#0d090af2;color:#f4e9d8;border:1px solid #ffc24a;text-align:right}
+#aimBar div{display:flex;gap:8px}
+#aimBar button{pointer-events:auto;min-height:46px;margin:0;border-radius:10px;font:bold 16px system-ui;touch-action:manipulation}
+#aimBar .go{width:132px;background:#7a1a16;color:#fff;border:2px solid #ffc24a;box-shadow:0 0 14px #ffc24a}
+#aimBar .go.bad{background:#2a2224;color:#b9ada0;border-color:#ff4a3a;box-shadow:none}
+#aimBar .no{width:52px!important;min-width:0!important;flex:none!important;padding:0;background:#0d090af2;color:#fff;border:2px solid #ff5a4a}
+body.aiming #sfSel{display:none!important}
+body.pov #aimBar,body.inmenu #aimBar{display:none!important}`;
+document.head.appendChild(css);
+const bar=document.createElement('div');bar.id='aimBar';bar.hidden=true;bar.innerHTML='<span></span><div><button class="no" aria-label="Cancel strike">✕</button><button class="go">✓ Fire</button></div>';document.body.appendChild(bar);
+if(!bar.querySelector)return;
+const note=bar.querySelector('span'),go=bar.querySelector('.go'),no=bar.querySelector('.no');
+let aim=null,was=-1,grab=null;
+const live=()=>running&&!over&&!pov&&SF_XP.armed()>=0;
+const why=()=>!aim?'Tap the ground to aim':!seen[fi(aim.x,aim.y)]?'Scout that area first':SF_XP.armed()==1&&blocked(aim.x,aim.y,14)?'Pick open ground for that':'';
+const put=p=>{if(p)aim={x:Math.max(0,Math.min(W,p.x)),y:Math.max(0,Math.min(H,p.y))}};
+const sync=()=>{if(place&&SF_XP.armed()>=0)SF_XP.arm(-1);const a=live()?SF_XP.armed():-1;
+ if(a!==was){was=a;grab=null;aim=null;document.body.classList.toggle('aiming',a>=0);
+  /* start in the middle of the screen, with the build box out of the way */
+  if(a>=0){const v=view();put(ground_({x:v.w/2,y:v.h*.42})||{x:cam.x,y:cam.y});if(!document.body.classList.contains('nomenu'))$('hide').click()}}
+ if(bar.hidden!==(a<0))bar.hidden=a<0;if(a<0)return;
+ const k=SF_XP.kit(a),w=why(),n=aim?E.filter(u=>u.hp>0&&foeOf(0,u.own)&&visAt(u)&&Math.hypot(u.x-aim.x,u.y-aim.y)<k.r+u.r).length:0;
+ const t=k.n+': '+(w||(a==1?'tap or drag to aim':n+(n==1?' enemy':' enemies')+' in range'));if(note.textContent!==t)note.textContent=t;
+ go.className=w?'go bad':'go';const s=$('strikeBtn');if(s&&s.offsetHeight){const b=Math.round(innerHeight-s.getBoundingClientRect().top+8)+'px';if(bar.style.bottom!==b)bar.style.bottom=b}};
+go.onclick=ev=>{ev.stopPropagation();if(!live())return;const w=why();if(w)return say(w);const a=SF_XP.armed();if(SF_XP.call(a,aim.x,aim.y))SF_XP.arm(-1);sync()};
+no.onclick=ev=>{ev.stopPropagation();SF_XP.arm(-1);say('Strike cancelled');sync()};
+/* touches while aiming: drag the circle to move it, tap anywhere to jump it there, drag elsewhere to scroll */
+{const d0=o.onpointerdown,m0=o.onpointermove,u0=o.onpointerup;
+ o.onpointerdown=function(e){const r=d0.apply(this,arguments);if(live()){clearTimeout(hold);box=null;grab=null;
+   if(pts.size==1&&down&&!down.mini&&aim){const p=ground_(at(e));if(p&&Math.hypot(p.x-aim.x,p.y-aim.y)<Math.max(70,SF_XP.kit(SF_XP.armed()).r))grab={id:e.pointerId,dx:aim.x-p.x,dy:aim.y-p.y,s:at(e),moved:false}}}return r};
+ o.onpointermove=function(e){if(grab&&e.pointerId==grab.id&&live()&&!pinch){const q=at(e);if(Math.hypot(q.x-grab.s.x,q.y-grab.s.y)>8)grab.moved=true;if(grab.moved){const p=ground_(q);if(p)put({x:p.x+grab.dx,y:p.y+grab.dy})}return}return m0.apply(this,arguments)};
+ o.onpointerup=function(e){if(live()&&down&&!pinch){const g=grab&&grab.id==e.pointerId?grab:null;grab=null;
+   if(g&&g.moved||!down.drag&&!down.mini){if(!(g&&g.moved))put(ground_(at(e)));o.onpointercancel(e);sync();return}}grab=null;return u0.apply(this,arguments)}}
+{const old=draw;draw=function(){old();try{sync();if(!live()||!aim)return;
+ const k=SF_XP.kit(SF_XP.armed()),col=why()?'#ff3a2a':k.c,t=performance.now()/1000;
+ const ring=(r,w,al,fill,dash)=>{x.beginPath();for(let j=0;j<=36;j++){const p=proj(aim.x+Math.cos(j/36*6.283+dash)*r,2,aim.y+Math.sin(j/36*6.283+dash)*r);if(p.x<-900)return;j?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y)}
+  if(fill){x.globalAlpha=fill;x.fillStyle=col;x.fill()}x.globalAlpha=al;x.lineWidth=w;x.strokeStyle=col;x.stroke()};
+ x.save();x.lineCap='round';ring(k.r,4,1,.2,0);ring(k.r*(1-(t*.8)%1),2,.6,0,0);ring(Math.min(18,k.r*.2),2.5,1,0,0);
+ for(let i=0;i<4;i++){const a=i*1.5708+t*.9,A=proj(aim.x+Math.cos(a)*k.r*.78,2,aim.y+Math.sin(a)*k.r*.78),B=proj(aim.x+Math.cos(a)*k.r*1.18,2,aim.y+Math.sin(a)*k.r*1.18);if(A.x<-900||B.x<-900)continue;x.globalAlpha=1;x.lineWidth=5;x.strokeStyle=col;x.beginPath();x.moveTo(A.x,A.y);x.lineTo(B.x,B.y);x.stroke()}
+ x.restore()}catch(e){console.error(e)}}}
+window.SF_AIM={at:()=>aim,btn:()=>go,near:p=>!!(aim&&p&&Math.hypot(aim.x-p.x,aim.y-p.y)<90)};
 })();
 </script></body></html>
