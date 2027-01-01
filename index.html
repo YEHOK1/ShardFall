@@ -134,7 +134,7 @@ var ce=console.error;console.error=function(){var a=[].slice.call(arguments).map
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <div id="tools"><button id="k_all" data-k="all">Army</button><button id="k_box" data-k="box">Box</button><button id="k_am" data-k="am">Attack move</button><button id="k_stop" data-k="stop">Stop</button><button id="k_none" data-k="none">Clear</button><button id="k_base" data-k="base">Base</button><button id="k_cam" data-k="cam">Unit cam</button></div>
 <div id="tabs"><button data-tab="units">Units</button><button data-tab="special">Special</button><button data-tab="build">Buildings</button><button data-tab="heroes">Heroes</button><button data-tab="upgrade">Upgrade</button></div>
-<div id="bar"><button data-a="throne" data-t="build" data-n="Sanctum"></button><button data-a="c" data-t="heroes" data-n="Warlord"></button><button data-a="U_l" data-t="heroes"></button><button data-a="h" data-t="units" data-n="Gatherer"></button><button data-a="p" data-t="units" data-n="Censer"></button><button data-a="t" data-t="units" data-n="Trooper"></button><button data-a="H" data-t="units" data-n="Field medic"></button><button data-a="s" data-t="units" data-n="Heavy"></button><button data-a="m" data-t="units" data-n="Bombard"></button><button data-a="w" data-t="units" data-n="Gargoyle"></button><button data-a="x" data-t="special" data-n="Marksman"></button><button data-a="f" data-t="special" data-n="Flamer"></button><button data-a="j" data-t="special" data-n="Jump trooper"></button><button data-a="r" data-t="special" data-n="Revenant"></button><button data-a="i" data-t="special" data-n="Ironclad"></button><button data-a="v" data-t="special" data-n="Stormcaller"></button><button data-a="U_w" data-t="upgrade" data-n="Weapons"></button><button data-a="U_a" data-t="upgrade" data-n="Armor"></button><button data-a="U_h" data-t="upgrade" data-n="Harvest"></button><button data-a="U_as" data-t="upgrade" data-n="Small unit abilities"></button><button data-a="U_am" data-t="upgrade" data-n="Medium unit abilities"></button><button data-a="U_ah" data-t="upgrade" data-n="Heavy unit abilities"></button><button data-a="g" data-t="build" data-n="Forge"></button><button data-a="u" data-t="build" data-n="Watchtower"></button><button data-a="o" data-t="build" data-n="Outpost"></button><button data-a="wall" data-t="build" data-n="Wall"></button><button data-a="frost" data-t="build" data-n="Frost tower"></button><button data-a="mortar" data-t="build" data-n="Mortar"></button><button data-a="flak" data-t="build" data-n="Flak tower"></button><button data-a="z" data-t="heroes" data-n="Warden"></button><button data-a="q" data-t="heroes" data-n="Oracle"></button><button data-a="k" data-t="heroes" data-n="Cathedral"></button><button data-a="l" data-t="heroes" data-n="Dreadship"></button><button data-a="n" data-t="heroes" data-n="Justicar"></button></div>
+<div id="bar"><button data-a="throne" data-t="build" data-n="Sanctum"></button><button data-a="c" data-t="heroes" data-n="Warlord"></button><button data-a="U_l" data-t="heroes"></button><button data-a="h" data-t="units" data-n="Gatherer"></button><button data-a="p" data-t="units" data-n="Censer"></button><button data-a="t" data-t="units" data-n="Trooper"></button><button data-a="H" data-t="units" data-n="Field medic"></button><button data-a="s" data-t="units" data-n="Heavy"></button><button data-a="m" data-t="units" data-n="Bombard"></button><button data-a="w" data-t="units" data-n="Gargoyle"></button><button data-a="x" data-t="special" data-n="Marksman"></button><button data-a="f" data-t="special" data-n="Flamer"></button><button data-a="j" data-t="special" data-n="Jump trooper"></button><button data-a="r" data-t="special" data-n="Revenant"></button><button data-a="i" data-t="special" data-n="Ironclad"></button><button data-a="v" data-t="special" data-n="Stormcaller"></button><button data-a="U_w" data-t="upgrade" data-n="Weapons"></button><button data-a="U_a" data-t="upgrade" data-n="Armor"></button><button data-a="U_h" data-t="upgrade" data-n="Harvest"></button><button data-a="U_b" data-t="upgrade" data-n="Base"></button><button data-a="U_as" data-t="upgrade" data-n="Small unit abilities"></button><button data-a="U_am" data-t="upgrade" data-n="Medium unit abilities"></button><button data-a="U_ah" data-t="upgrade" data-n="Heavy unit abilities"></button><button data-a="g" data-t="build" data-n="Forge"></button><button data-a="u" data-t="build" data-n="Watchtower"></button><button data-a="o" data-t="build" data-n="Outpost"></button><button data-a="wall" data-t="build" data-n="Wall"></button><button data-a="frost" data-t="build" data-n="Frost tower"></button><button data-a="mortar" data-t="build" data-n="Mortar"></button><button data-a="flak" data-t="build" data-n="Flak tower"></button><button data-a="z" data-t="heroes" data-n="Warden"></button><button data-a="q" data-t="heroes" data-n="Oracle"></button><button data-a="k" data-t="heroes" data-n="Cathedral"></button><button data-a="l" data-t="heroes" data-n="Dreadship"></button><button data-a="n" data-t="heroes" data-n="Justicar"></button></div>
 <script>
 /* copying a surface must keep its stored textures as real textures: the library turns userData into plain text data, which breaks the HD off restore */
 if(window.THREE&&THREE.Material&&THREE.Material.prototype&&THREE.Material.prototype.copy){const old=THREE.Material.prototype.copy;THREE.Material.prototype.copy=function(src){const u=src.userData;src.userData={};try{old.call(this,src)}finally{src.userData=u}this.userData=Object.assign({},u);return this}}
@@ -417,16 +417,20 @@ if(who>=0&&(s.own<0||foeOf(who,s.own))){if(s.by<0||foeOf(s.by,who)){s.by=who;s.p
 else if(!here.size||who>=0)s.prog=Math.max(0,s.prog-dt/8);
 if(s.own>=0)produce(s,dt)}}
 // upgrades
-const UPG={U_w:['w','Weapons'],U_a:['a','Armor'],U_h:['h','Harvest'],U_l:['l','Leader'],U_as:['as','Small unit abilities'],U_am:['am','Medium unit abilities'],U_ah:['ah','Heavy unit abilities']},ABCOST={as:[400,0,20],am:[700,30,30],ah:[1100,80,45]},
+const UPG={U_w:['w','Weapons'],U_a:['a','Armor'],U_h:['h','Harvest'],U_l:['l','Leader'],U_b:['b','Base'],U_as:['as','Small unit abilities'],U_am:['am','Medium unit abilities'],U_ah:['ah','Heavy unit abilities']},BCOST=[[800,0,30],[1200,60,45],[1800,120,60]],
+BASEUP=[[['Army room','Army limit +50'],['Bastion guns','Your bases shoot farther and much harder'],['Drop pods','Every minute, 3 troopers and a heavy land at your base']],
+[['Army room','Army limit +50'],['Spawning tide','Your base hatches 4 swarmlings every 40 seconds'],['Choking roots','Enemies near your bases are slowed and torn apart']],
+[['Army room','Army limit +50'],['Repair mesh','Everything of yours near a base mends itself'],['Shock pulse','Your bases blast and stun nearby enemies']]],
+ABCOST={as:[400,0,20],am:[700,30,30],ah:[1100,80,45]},
 /* which of the three ability upgrades a unit needs, by its size */
 abKey=t=>{const n=POP[t]||0;return t=='s'?'ah':n<=2?'as':n<=5?'am':'ah'},
 /* the units each upgrade covers, in the faction's own names */
 abUnits=(k,f)=>['h','p','t','H','x','f','j','r','m','w','v','q','s','i','c','z','k','l','n'].filter(t=>abKey(t)==k).map(t=>t=='c'?['Warlord','Brood Sovereign','Archgraft'][f]:[HN,BN,GFN][f][t]||NAMES[t]),UCOST=[[600,0,30],[900,50,45],[1200,100,60]];
 let tech,research;
-const newTech=()=>({w:0,a:0,h:0,l:0,as:0,am:0,ah:0});
-function startResearch(s,k){const T=tech[s],lv=T[k]||0;if(lv>=(ABCOST[k]?1:3))return 'Fully upgraded';if(research[s])return 'Already researching';const home=k=='l'?'throne':'gate';if(!ready(s,home).length)return k=='l'?'Build a Sanctum first':'Build a forge first';const [m,a,t]=ABCOST[k]||(k=='l'?LCOST:UCOST)[lv];
+const newTech=()=>({w:0,a:0,h:0,l:0,b:0,as:0,am:0,ah:0});
+function startResearch(s,k){const T=tech[s],lv=T[k]||0;if(lv>=(ABCOST[k]?1:3))return 'Fully upgraded';if(research[s])return 'Already researching';const home=k=='l'?'throne':k=='b'?'hive':'gate';if(!ready(s,home).length)return k=='l'?'Build a Sanctum first':k=='b'?'You need a base':'Build a forge first';const [m,a,t]=ABCOST[k]||(k=='b'?BCOST:k=='l'?LCOST:UCOST)[lv];
 if(cash(s)<m)return 'Not enough bloodstone';if(moon(s)<a)return 'Not enough moonlight';pay(s,m,a);research[s]={k,t};return ''}
-function doResearch(dt){for(const s of TEAM.keys()){const r=research[s];if(r&&ready(s,r.k=='l'?'throne':'gate').length&&(r.t-=dt)<=0){tech[s][r.k]=(tech[s][r.k]||0)+1;if(r.k=='l')for(const u of E)if(u.own==s&&u.type=='c')buffLead(u);research[s]=null;if(!s)say('Upgrade complete')}}}
+function doResearch(dt){for(const s of TEAM.keys()){const r=research[s];if(r&&ready(s,r.k=='l'?'throne':r.k=='b'?'hive':'gate').length&&(r.t-=dt)<=0){tech[s][r.k]=(tech[s][r.k]||0)+1;if(r.k=='l')for(const u of E)if(u.own==s&&u.type=='c')buffLead(u);research[s]=null;if(!s){if(r.k=='b'){const u_=BASEUP[facOf(0)][tech[s].b-1];banner('Base level '+tech[s].b,u_[0]+': '+u_[1],'#ffc24a');say(u_[0]+': '+u_[1])}else say('Upgrade complete')}}}}
 function buffLead(u,fresh){const k=1+.35*tech[u.own].l,m=Math.round(D.c.hp*k);u.hp=fresh?m:u.hp+m-u.max;u.max=m;u.dmg=D.c.dmg*k}
 function leadStep(dt){for(const e of E)if(e.type=='c'&&e.hp>0){const lv=tech[e.own].l;
 if(lv>=1)for(const u of E)if(u.sp&&!foeOf(u.own,e.own)&&dist(u,e)<160){u.cry=clock+.3;if(lv>=2)u.hp=Math.min(u.max,u.hp+(u==e?15:6)*dt)}
@@ -1254,9 +1258,9 @@ if(k=='stop'){sel.forEach(u=>{u.dest=u.tg=null;u.path=null});say('Stopped')}
 if(k=='none'){sel=[];say('Selection cleared')}
 if(k=='base'){const h=hive(0);if(h){cam.x=h.x;cam.y=h.y-60;zoom=1;clamp()}}};
 let tab='units',tick=0;
-function menu(){capPanel();for(const b of $('bar').children){const a=b.dataset.a,type=a=='g'?'gate':a=='u'?'spire':a,q=D[type]||{},au=q.aether||q.ae||q.mo||0,gold=q.cost||0;b.hidden=b.dataset.t!=tab;if(UPG[a]){const [k,name]=UPG[a],lv=tech[0][k]||0,r=research[0],c=ABCOST[k]||(k=='l'?LCOST:UCOST)[lv],forge=ready(0,k=='l'?'throne':'gate').length,on=r&&r.k==k,top=ABCOST[k]?1:3;
+function menu(){capPanel();for(const b of $('bar').children){const a=b.dataset.a,type=a=='g'?'gate':a=='u'?'spire':a,q=D[type]||{},au=q.aether||q.ae||q.mo||0,gold=q.cost||0;b.hidden=b.dataset.t!=tab;if(UPG[a]){const [k,name]=UPG[a],lv=tech[0][k]||0,r=research[0],c=ABCOST[k]||(k=='b'?BCOST:k=='l'?LCOST:UCOST)[lv],forge=ready(0,k=='l'?'throne':k=='b'?'hive':'gate').length,on=r&&r.k==k,top=ABCOST[k]?1:3;
 if(ABCOST[k]){const t_=name+'<br>'+(lv?'Unlocked':on?'Researching '+Math.ceil(r.t)+'s':!forge?'Needs forge':'◆'+c[0]+(c[1]?' ✦'+c[1]:''));b.classList.toggle('off',!on&&(!!lv||!forge||!!r||money<c[0]||aether<c[1]));const w2=broodWords(t_);if(b.h!==w2){b.h=w2;b.innerHTML=w2}continue}
-const h=(k=='l'?['Warlord','Sovereign','Archgraft'][facOf(0)]:name)+' '+'I'.repeat(Math.min(3,lv+1))+(k=='l'&&lv<3?': '+LPERKS[facOf(0)][lv]:'')+'<br>'+(lv>=3?'Maxed':on?'Researching '+Math.ceil(r.t)+'s':!forge?(k=='l'?'Needs Sanctum':'Needs forge'):'◆'+c[0]+(c[1]?' ✦'+c[1]:''));b.classList.toggle('off',!on&&(lv>=3||!forge||!!r||money<c[0]||aether<c[1]));const w_=broodWords(h);if(b.h!==w_){b.h=w_;b.innerHTML=w_}continue}
+const h=(k=='l'?['Warlord','Sovereign','Archgraft'][facOf(0)]:name)+' '+'I'.repeat(Math.min(3,lv+1))+(k=='l'&&lv<3?': '+LPERKS[facOf(0)][lv]:k=='b'&&lv<3?': '+BASEUP[facOf(0)][lv][0]:'')+'<br>'+(lv>=3?'Maxed':on?'Researching '+Math.ceil(r.t)+'s':!forge?(k=='l'?'Needs Sanctum':k=='b'?'Needs a base':'Needs forge'):'◆'+c[0]+(c[1]?' ✦'+c[1]:''));b.classList.toggle('off',!on&&(lv>=3||!forge||!!r||money<c[0]||aether<c[1]));const w_=broodWords(h);if(b.h!==w_){b.h=w_;b.innerHTML=w_}continue}
 let n=0,left=0;for(const e of[...E,...CAPS])if(e.own==0&&e.q)e.q.forEach((k,i)=>{if(k==type){n++;if(!i)left=Math.ceil(e.qt)}});
 const alive=E.some(u=>!u.own&&u.type==type),why=unique(type)&&alive?'Deployed':type=='throne'&&alive?'Built':type=='c'&&!ready(0,'throne').length?'Needs Sanctum':FORGE.includes(type)&&!ready(0,'gate').length?'Needs forge':SITE[type]&&!CAPS.some(c=>c.kind==SITE[type]&&c.own==0)?'Capture '+SITEINFO[SITE[type]][0]:'';
 b.classList.toggle('off',!n&&(!!why||money<gold||aether<au));const h=b.dataset.n+'<br>'+(n?(left?'Training '+left+'s':'Queued')+(n>1?' ×'+n:''):why||[gold?'◆'+gold:'',au?'✦'+au:''].join(' '));const w_=broodWords(h);if(b.h!==w_){b.h=w_;b.innerHTML=w_}}
@@ -1269,7 +1273,7 @@ $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.tab
 const mark=()=>document.querySelectorAll('[data-a]').forEach(b=>b.classList.toggle('on',b.dataset.a==place));
 $('bar').onclick=e=>{const b=e.target.closest('button');if(!b||over||!running)return;const a=b.dataset.a,type=a=='g'?'gate':a=='u'?'spire':a;
 if('gate spire o throne wall frost mortar flak'.split(' ').includes(type)){if(type=='throne'&&count(0,'throne'))return say('You already have a Sanctum');if(money<D[type].cost)return say('Not enough bloodstone');place=place==a||place==type?null:type;mark();b.classList.toggle('on',!!place);return say(place?(type=='o'?'Tap beside a crystal field':'Tap near your base to place it'):'Cancelled')}
-if(UPG[a]){const k_=UPG[a][0],w=startResearch(0,k_);say((w||'Researching '+UPG[a][1])+(ABCOST[k_]?' · Unlocks: '+abUnits(k_,facOf(0)).join(', '):''));return menu()}
+if(UPG[a]){const k_=UPG[a][0],w=startResearch(0,k_),b_=k_=='b'&&BASEUP[facOf(0)][tech[0].b||0];say((w||'Researching '+UPG[a][1])+(b_?' · '+b_[0]+': '+b_[1]:'')+(ABCOST[k_]?' · Unlocks: '+abUnits(k_,facOf(0)).join(', '):''));return menu()}
 const why=order(0,type);say(why||'Training '+b.dataset.n+' ('+TIME[type]+'s)');menu()};
 let AC,master,noiseBuf,verb,muted=false,lastS={},voiceAt=-2000,musicT=0;
 try{muted=localStorage.getItem('sf_mute')=='1'}catch(e){}
@@ -3322,7 +3326,7 @@ L_(2,'Move the army',()=>'Tap Army, then tap the ground to march your '+tn('t')+
 L_(2,'Pick a group',()=>'Double-tap a unit to select all of its kind, then tap the ground to move just them.','Send fast or long range units where they shine while the rest hold home.',()=>sel.filter(u=>!u.own&&u.sp).length>1&&sel.some(u=>u.dest),()=>{tArmy(6);for(const u of E)if(!u.own&&u.dmg)u.dest=null;sel=[];tHome()}),
 L_(2,'Healers',()=>'Open Units and train a '+tn('H')+'.','It has no weapon. It heals the most hurt friend nearby and follows wounded units, so keep one or two with your army.',()=>tMade('H')>tut.b,()=>{tut.b=tMade('H');tHome()}),
 L_(2,'Unit cards and abilities',()=>'Tap the round button on the top left corner of the '+tn('H')+' card.','The button is locked until you research Small, Medium or Heavy unit abilities in Upgrade (done for you here). Tap the card to jump to the unit, or the X to deselect it.',()=>E.some(u=>!u.own&&u.pcd&&u.pcd[0]>clock),()=>{tech[0].as=1;tArmy(4);if(!tHave('H'))tSpawn('H',0,1,60,-60);for(const u of E)if(!u.own){u.pcd=null;if(u.type=='t')u.hp=u.max*.6}sel=E.filter(u=>!u.own&&(u.type=='H'||u.type=='t'));tHome();menu()}),
-L_(2,'Army size',()=>'Read on: the counter at the top shows your army out of 100.','Workers and troopers cost 2, tanks and specials more, and super units 15. A queued unit counts too.'),
+L_(2,'Army size',()=>'Read on: the counter at the top shows your army out of 100.','The first Base upgrade raises it to 150. The next two give your faction its own base abilities. Workers and troopers cost 2, tanks and specials more, and super units 15. A queued unit counts too.'),
 L_(2,'Veterans',()=>'Read on.','Units that survive gain ranks at 1, 2 and a half, and 5 minutes. Chevrons mean more health and damage, and top rank heals itself. Pull wounded veterans out.'),
 L_(3,'Watchtower',()=>'Open Buildings, pick Watchtower, and place it on the side facing the enemy.','Towers hold the line while your army is away. Two that cover each other beat two far apart.',()=>tHave('spire')>tut.b,()=>{tut.b=tHave('spire');tHome()}),
 L_(3,'Hold the line',()=>'Beasts are coming. Defend your base!','Pull fights back under your towers. You add their damage to your army for free.',tDead,()=>{tArmy(5);tut.foes=tSpawn('a',9,4,260,-240,60);const h=hive(0);for(const u of tut.foes)u.home={x:h.x,y:h.y};tHome()}),
@@ -3345,7 +3349,7 @@ L_(6,'Drop ships and hazards',()=>'Read on.','In most battles, machine drop ship
 L_(6,'Timing your attack',()=>'You are ready. Open the Strategy guide below for build orders and counters.','Defend the first wave, expand, upgrade, then hit with everything while the enemy is rebuilding.')];
 const GUIDE=()=>[['Opening build',['Train 3 to 4 '+tn('h')+'s first','Add a '+tn('p')+' for moonlight','Watchtower facing the enemy',broodWords('Forge, then your first upgrade'),'Build a second base on a glowing plot and capture a nearby site']],
 ['First attack arrives',['Easy: about 8 minutes','Normal: about 5 minutes','Hard: under 4 minutes, so build the tower early']],
-['Army and ranks',['Army limit is 100, so mix cheap troops with a few big units','Keep a '+tn('H')+' or two behind the front','Veterans are stronger than new units: retreat and heal them']],
+['Army and ranks',['Army limit is 100, or 150 after the first Base upgrade','Keep a '+tn('H')+' or two behind the front','Veterans are stronger than new units: retreat and heal them']],
 ['Counters',['Flyers: Flak towers','Swarms: '+tn('f')+' splash and Mortar','Tough targets: '+tn('x')+' from long range, behind a front line','Rushing enemies: Walls and Frost towers']],
 ['Your faction',[FAC==1?'Each '+tn('t')+' order hatches two, weaker but great for surrounding':FAC==2?'Use gene drops and nerve storm to start fights on your terms':'Sturdy troopers: hold ground and let artillery work']],
 ['Money',['Spend it. A large bank means a smaller army','Sell buildings you no longer need for half back','Cancel while building for a full refund']],
@@ -3384,7 +3388,7 @@ $('cont').onclick=ev=>{ev.stopPropagation();resume()};
 function contLabel(){let t='';try{const d=JSON.parse(store.get());t='Resume saved match · '+(d.mode=='surv'?'survival wave '+d.sv.wave:(d.clock/60|0)+' min in')}catch(e){}$('cont').hidden=!t;$('cont').textContent=t}
 if(document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 if(typeof addEventListener=='function')addEventListener('pagehide',save);
-{const old=menu;menu=function(){old();const b=$('bar');if(b.classList)b.classList.toggle('four',tab=='build'||tab=='units')}}
+{const old=menu;menu=function(){old();const b=$('bar');if(b.classList)b.classList.toggle('four',tab=='build'||tab=='units'||tab=='upgrade')}}
 /* ---------- wiring ---------- */
 {const old=step;step=function(dt){old(dt);if(over){if(mode!='tut')store.del();$('squads').hidden=$('alert').hidden=$('tut').hidden=true;return}
  powers(dt);holdWalls();watch(dt);if((uiT-=dt)<=0){uiT=.5;paintSquads()}
@@ -4632,7 +4636,7 @@ const BOTS=JUNGLE?{M:'Thorn scout',N:'Sickle stalker',P:'Siege shellback'}:ASHEN
 const cap=(n,kind,unit)=>({id:'cap_'+kind,n,d:'Hold it with fighters, then tap it to train the '+unit+'.',cap:kind}),mach=(k,n,d)=>({id:'m_'+k,n,d,mach:k});
 const FIELD_=[cap('Ossuary','ossuary','Revenant'),cap('Foundry','foundry','Ironclad'),cap('Storm aerie','aerie','Stormcaller'),mach('ext','Extractor','Captured: steady bloodstone and moonlight.'),mach('heal','Repair beacon','Captured: heals your units nearby.'),mach('eye','Watch array','Captured: reveals the area around it.'),mach('obe','Obelisk','Captured: a trickle of resources.'),
  {id:'y',n:NEST,d:'Keeps breeding wild creatures until destroyed.',t:'y',own:9},{id:'S',n:'Drop ship',d:'Arrives every 5 minutes and unloads '+(ASHEN?'molten creatures':JUNGLE?'thorn beasts':'robots')+'. Destroy it for rich loot.',t:'S',own:9},
- ...Object.keys(TUR).map(t=>({id:t,n:TUR[t],d:'Neutral defence that fires on anyone close. Can be destroyed.',t,own:9})),{id:'up',n:'Upgrades',d:'Weapons, armour and harvest upgrades at your forge. Leader upgrades at your Sanctum.',t:'gate',own:0,up:1}];
+ ...Object.keys(TUR).map(t=>({id:t,n:TUR[t],d:'Neutral defence that fires on anyone close. Can be destroyed.',t,own:9})),{id:'up',n:'Upgrades',d:'Base upgrades add army room and faction base abilities. Weapons, armour, harvest and unit ability upgrades need a forge. Leader upgrades need your Sanctum.',t:'gate',own:0,up:1}];
 const WLIST=[['a','Small ground'],['b','Medium ground'],['d','Large ground'],['E','Small flyer'],['F','Medium flyer'],['G','Large flyer'],['M','Arrives by drop ship'],['N','Arrives by drop ship'],['P','Arrives by drop ship']].map(([t,d])=>({id:t,n:BOTS[t]||WILD_[t],d,t,own:9}));
 const css=document.createElement('style');css.textContent=`
 #view{position:fixed;inset:0;z-index:58;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;color:#e6dccb}#view[hidden]{display:none}
@@ -6394,14 +6398,14 @@ const bk_tap=(t,p)=>{if(place)return false;const b=bk_at(t,p);
 window.SF_BUNK={list:bk_all,tap:bk_tap,units:bk_units,order:bk_order,leave:bk_leave}}
 /* ---------- veterancy, army size, field medics, passive levels and unit card abilities ---------- */
 const POP={h:2,p:2,t:2,H:2,s:4,m:5,w:4,x:3,f:3,j:3,r:4,i:7,v:5,z:8,q:5,c:8,k:15,l:15,n:15};
-const POP_MAX=100;
+const popMax=s=>100+(tech&&tech[s]&&tech[s].b?50:0);
 const popUsed=s=>E.reduce((n,e)=>n+(e.own==s?(e.hp>0&&e.sp?POP[e.type]||0:0)+(e.q?e.q.reduce((m,k)=>m+(POP[k]||0)*(brood(s)&&k=='t'?2:1),0):0):0),0);
 {
 const vt_at=[0,60,150,300],vt_name=['','Veteran','Elite','Legend'];
 const vt_rank=u=>(u.age||0)>=vt_at[3]?3:u.age>=vt_at[2]?2:u.age>=vt_at[1]?1:0;
 const vt_lvl=()=>window.SF_XP?SF_XP.state.lvl:1;
 // army size limit
-{const old=order;order=function(s,t,at){const add=(POP[t]||0)*(brood(s)&&t=='t'?2:1);if(add&&popUsed(s)+add>POP_MAX)return 'Army is at its limit ('+POP_MAX+')';return old.apply(this,arguments)}}
+{const old=order;order=function(s,t,at){const add=(POP[t]||0)*(brood(s)&&t=='t'?2:1);if(add&&popUsed(s)+add>popMax(s))return 'Army is at its limit ('+popMax(s)+')';return old.apply(this,arguments)}}
 // survival, veterancy and passive levels both change how hard a hit lands
 {const old=hurt;hurt=function(tg,n,by){
  if(by&&by.vet)n*=1+.1*by.vet;if(tg&&tg.vet)n*=1-.08*tg.vet;
@@ -6437,7 +6441,7 @@ const vt_lvl=()=>window.SF_XP?SF_XP.state.lvl:1;
 const pc=document.createElement('div');pc.id='popChip';pc.hidden=true;pc.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><g fill="currentColor"><circle cx="12" cy="6" r="3.6"/><path d="M5.5 21v-5.5a6.5 6.5 0 0 1 13 0V21z"/><circle cx="4" cy="10" r="2.4"/><circle cx="20" cy="10" r="2.4"/><path d="M0 20v-3.5a4 4 0 0 1 4.6-4L4 21zM24 20v-3.5a4 4 0 0 0-4.6-4L20 21z"/></g></svg><b></b>';document.body.appendChild(pc);
 const css=document.createElement('style');css.textContent='#popChip{position:fixed;z-index:4;display:flex;align-items:center;gap:4px;height:30px;padding:0 7px;border:1.5px solid #ffc24a;border-radius:8px;background:#0d090ae8;color:#ffd98a;font:700 13px system-ui;pointer-events:none;white-space:nowrap}#popChip b{color:#fff}#popChip.full{border-color:#ff5a4a;color:#ff8a7a}#popChip[hidden],body:is(.inmenu,.viewing,.pov) #popChip,body:has(#start:not([hidden])) #popChip{display:none!important}';document.head.appendChild(css);
 {const old=draw;draw=function(){old.apply(this,arguments);const show=running&&!over;pc.hidden=!show;if(!show)return;
- const n=popUsed(0),t=n+'/'+POP_MAX,b=pc.lastChild;if(b.textContent!==t){b.textContent=t;pc.classList.toggle('full',n>=POP_MAX-3)}
+ const n=popUsed(0),m_=popMax(0),t=n+'/'+m_,b=pc.lastChild;if(b.textContent!==t){b.textContent=t;pc.classList.toggle('full',n>=m_-3)}
  const box=id=>{const e=$(id);if(!e||e.hidden)return null;const r=e.getBoundingClientRect();return r.width&&r.height?r:null};
  let left,top;const st=box('stat'),menuB=box('toTitle')||box('menuBtn'),cp=box('crownPill');
  if(innerWidth>innerHeight&&st){const after=cp&&cp.top<st.bottom?cp:st;left=after.right+6;top=st.top+Math.max(0,(st.height-30)/2)}else{const row=[...document.querySelectorAll('#top button')].map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height&&r.top<50).sort((p,q)=>p.left-q.left);
@@ -6478,4 +6482,27 @@ const old=draw;draw=function(){old.apply(this,arguments);const bar=$('powers');i
  const narrow=r.left-l.right<(innerWidth>innerHeight?176:136);bar.classList.toggle('col',narrow);
  const x_=Math.round(l.right-h.left+(narrow||innerWidth<=innerHeight?2:10))+'px',y=Math.round(h.bottom-l.bottom+6)+'px';
  if(bar.style.left!==x_)bar.style.left=x_;if(bar.style.bottom!==y)bar.style.setProperty('bottom',y,'important')}}
+/* ---------- base upgrades: more army room first, then two abilities of the faction's own ---------- */
+{
+const bs_wait=[];
+const bs_lv=s=>(tech&&tech[s]&&tech[s].b)||0;
+const bs_foes=(s,h,r)=>E.filter(u=>u.sp&&u.hp>0&&foeOf(s,u.own)&&dist(u,h)<r+u.r);
+const bs_drop=(s,h,list,col)=>{let n=0;for(const t of list){if(popUsed(s)+POP[t]>popMax(s))continue;const a=Math.random()*6.283;let x_=h.x,y_=h.y;for(let k=0;k<40;k++){x_=h.x+Math.cos(a+k*.7)*(75+k*4);y_=h.y+Math.sin(a+k*.7)*(75+k*4);if(!blocked(x_,y_,14))break}
+ const u=add(t,s,x_,y_);if(brood(s)&&t=='t'){u.hp=u.max=45;u.dmg=4.5}if(h.rally){u.dest={...h.rally};u.am=true}n++;if(!s||visAt(u))pwRing(x_,y_,26,col,.8)}return n};
+let bs_t=0,bs_ai=0;
+const bs_old=step;step=function(dt){const c0=clock;bs_old.apply(this,arguments);const d=clock-c0;if(!(d>0)||over||mode=='tut')return;
+ bs_t-=d;const tickNow=bs_t<=0;if(tickNow)bs_t=.5;
+ for(const s of TEAM.keys()){const lv=bs_lv(s);if(lv<2)continue;const bases=E.filter(e=>e.own==s&&e.type=='hive'&&e.hp>0&&!(e.bt>0));if(!bases.length)continue;
+  const f=Math.max(0,facOf(s)),main=bases.find(e=>!e.pad)||bases[0],w=bs_wait[s]||(bs_wait[s]={drop:20,pulse:0,show:0});w.drop-=d;w.pulse-=d;w.show-=d;const show=w.show<=0;if(show)w.show=2.5;
+  if(f==0){for(const h of bases){h.dmg=D.hive.dmg*2.5;h.rng=D.hive.rng+140}
+   if(lv>=3&&w.drop<=0){w.drop=60;if(bs_drop(s,main,['t','t','t','s'],'#8ad4ff')&&!s){say('Drop pods have landed at your base');sfx('hroar',.6,1)}}}
+  else if(f==1){if(w.drop<=0){w.drop=40;if(bs_drop(s,main,['t','t','t','t'],'#a8ff4a')&&!s){say('Your base hatched more swarmlings');sfx('bspawn',.8,.3)}}
+   if(lv>=3&&tickNow)for(const h of bases){const near=bs_foes(s,h,340);for(const u of near){hurt(u,6,h);u.slow=clock+.8}if(show&&near.length&&(!s||visAt(h)))pwRing(h.x,h.y,340,'#a8ff4a',.9)}}
+  else{if(tickNow)for(const h of bases){let mended=0;for(const u of E)if(u.hp>0&&u.hp<u.max&&!(u.bt>0)&&u.own!=9&&!foeOf(s,u.own)&&dist(u,h)<380){u.hp=Math.min(u.max,u.hp+u.max*.015);mended++}if(show&&mended&&(!s||visAt(h)))pwRing(h.x,h.y,380,'#35ffd8',.9)}
+   if(lv>=3&&w.pulse<=0)for(const h of bases){const near=bs_foes(s,h,360);if(!near.length)continue;w.pulse=20;for(const u of near){hurt(u,120,h);u.pStun=clock+2}if(!s||visAt(h)){pwRing(h.x,h.y,360,'#ffffff',.8);pwDisc(h.x,h.y,360,'#35ffd8',.5);sfx('boom',hear(h.x,h.y),.3)}}}}
+ // computer players buy them too, later and less far on easier settings
+ if((bs_ai-=d)<=0){bs_ai=8;const top={easy:1,normal:2,hard:3}[level]||2;for(const s of TEAM.keys()){if(!s||!brains[s]||research[s])continue;const lv=bs_lv(s);if(lv<top&&clock>[240,480,720][lv]&&cash(s)>BCOST[lv][0]+600)startResearch(s,'b')}}}
+{const old=reset;reset=function(){bs_wait.length=0;bs_t=0;bs_ai=30;old()}}
+window.SF_BASE={lv:bs_lv,wait:bs_wait};
+}
 </script></body></html>
