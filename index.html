@@ -1478,7 +1478,7 @@ if(gun&&first){const bob=Math.sin((pov.walk||0))*.35,kick=pov.flash>0?1:0;const 
 function gfxFrame(dt){const first=!!(pov&&headIn);
 animate(dt);
 if(detail){detail.visible=HD;for(const q of clutter)q.visible=HD}
-if(sky){sky.visible=(HD||STATION)&&!!pov;if(sky.visible){sky.position.set(P.position.x,-30,P.position.z);sky.material.color.setHex(weather=='storm'?0x55606a:weather=='fog'?0xaab4b2:0xffffff)}}
+if(sky){sky.visible=(HD||STATION)&&(!!pov||!!window.SF_SKY);if(sky.visible){sky.position.set(P.position.x,-30,P.position.z);sky.material.color.setHex(weather=='storm'?0x55606a:weather=='fog'?0xaab4b2:0xffffff)}}
 if(!HD){for(const p of puffs)p.q.visible=false;return}
 if((gfxT+=dt)>.5){gfxT=0;dress()}
 // (2) light: warmer key light and, in unit cam, shadows gathered where you are looking
@@ -2330,7 +2330,7 @@ const cine=rigc.blend<1&&(rigc.kind=='rise'?mode=='top':!!pov&&(rigc.kind=='pull
 rigc.hide=rigc.blend<.22&&rigc.kind=='rise'&&rigc.fromBody&&mode=='top'?rigc.unit:null;document.body.classList.toggle('cine',cine);
 // the unit stays in shot until the camera is nearly inside its head
 headIn=mode=='body'&&rigc.blend>.8;
-rigc.mode=mode;rigc.last=pose();
+rigc.mode=mode;rigc.last=pose();window.SF_SKY=mode!='top'||rigc.blend<1;
 // smooth rumble rather than random jitter; held still while you are touching the battlefield
 if(erupting>0){const near_=Math.max(0,1-Math.hypot(VOLCANO.x-cam.x,VOLCANO.y-cam.y)/900);shake=Math.max(shake,near_*5)}
 if(!calm&&SET.shake&&shake>.15&&!pts.size&&!place){const t=rigc.now,a=shake*(mode=='top'?.55:.28);P.position.x+=(Math.sin(t*37)+Math.sin(t*61+2)*.6)*a*.6;P.position.y+=(Math.sin(t*43+1)+Math.sin(t*71)*.5)*a*.6;P.rotation.z+=Math.sin(t*29+4)*shake*.0007}
@@ -2480,7 +2480,7 @@ function place(){if(placed||SF_SAFE||!ASHEN)return;placed=true;const m=new THREE
 {const old=build;build=function(e){if(!HD||e.type!='hive')return old(e);try{const g=new THREE.Group(),b=kit.fortress(e.r,mat(HEX[e.own],.3,.7));g.add(b);g.body=b;g.legs=[];S.add(g);bake(b,['fort',e.own,e.r].join('|'));return g}catch(err){console.error(err);return old(e)}}}
 
 // ---------- apply or remove the painted look ----------
-const skyOld=JSON.parse(JSON.stringify(SKY)),skyNew=STATION?{clear:0x27344a,fog:0x485a72,storm:0x22224a}:JUNGLE?{clear:0x2e5248,fog:0x6a8a70,storm:0x162620}:{clear:0x50463e,fog:0x776e66,storm:0x1f1c1c};
+const skyOld=JSON.parse(JSON.stringify(SKY)),skyNew=STATION?{clear:0x533a62,fog:0x6e567a,storm:0x2a1e40}:JUNGLE?{clear:0x2e5248,fog:0x6a8a70,storm:0x162620}:{clear:0x50463e,fog:0x776e66,storm:0x1f1c1c};
 let look=null,dryN=new Map(),floraOut=false;const towers=new Map();
 if(!ASHEN)try{for(const cv of[painted,classic])(STATION?stationGround:jungleGround)(cv);soil.needsUpdate=true}catch(e){console.error(e)}
 function restyle(on){look=on;const src=on?painted:classic;soil.image=src;soil.needsUpdate=true;
@@ -3505,42 +3505,33 @@ function starTex(rx,ry){const t=paint(512,512,g=>{g.fillStyle='#05070d';g.fillRe
 for(let i=0;i<14;i++){const a=rn()*512,b=rn()*512,r=40+rn()*90,q=g.createRadialGradient(a,b,0,a,b,r);if(q){q.addColorStop(0,i%2?'rgba(40,70,120,.28)':'rgba(90,40,110,.22)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q}g.fillRect(a-r,b-r,r*2,r*2)}
 for(let i=0;i<520;i++){g.fillStyle=i%9?'#cfe0ff':'#ffd9a8';g.globalAlpha=.3+rn()*.7;const r=rn()<.95?1:2.4;g.fillRect(rn()*512,rn()*512,r,r)}g.globalAlpha=1});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return t}
 function spaceSky(g){g.clearRect(0,0,1024,512);let s=57;const rn=()=>(s=s*16807%2147483647)/2147483647;
-const q=g.createLinearGradient(0,0,0,512);if(q){q.addColorStop(0,'rgba(2,3,12,1)');q.addColorStop(.6,'rgba(8,11,32,1)');q.addColorStop(.86,'rgba(24,30,66,1)');q.addColorStop(.93,'rgba(34,44,84,.8)');q.addColorStop(1,'rgba(13,20,36,0)');g.fillStyle=q}g.fillRect(0,0,1024,512);
-/* nebula clouds along a tilted band, wrapping round the seam */
-for(let i=0;i<150;i++){const x=rn()*1024,y=360+Math.sin(x/1024*6.283)*70+(rn()-.5)*110,r=22+rn()*70,c=['120,60,190','40,120,190','190,70,140','60,180,190'][i%4];
- for(const dx of[-1024,0,1024]){const n=g.createRadialGradient(x+dx,y,0,x+dx,y,r);if(n){n.addColorStop(0,'rgba('+c+',.13)');n.addColorStop(1,'rgba('+c+',0)');g.fillStyle=n}g.fillRect(x+dx-r,y-r,r*2,r*2)}}
-for(let i=0;i<1500;i++){const big=rn()<.04;g.globalAlpha=.35+rn()*.65;g.fillStyle=['#ffffff','#bfd4ff','#ffe2b8','#ffffff'][i%4];g.fillRect(rn()*1024,rn()*480,big?2:1,big?3:1.6)}g.globalAlpha=1}
-/* the far sky of the station: a ringed giant, a moon and other stations drifting by. All of it rides with the camera, so it stays infinitely far away. */
+const q=g.createLinearGradient(0,0,0,512);if(q){for(const [at_,c] of[[0,'#0b1430'],[.45,'#1f2a5c'],[.66,'#4b2f73'],[.8,'#a4477e'],[.9,'#ee7a62'],[.955,'#ffc27a'],[1,'rgba(150,90,120,0)']])q.addColorStop(at_,c);g.fillStyle=q}g.fillRect(0,0,1024,512);
+/* a few early stars, high up only */
+for(let i=0;i<260;i++){g.globalAlpha=.2+rn()*.5;g.fillStyle=i%3?'#ffffff':'#c8e4ff';g.fillRect(rn()*1024,rn()*250,1,1.6)}g.globalAlpha=1;
+const soft=(x,y,rx,ry,c,a)=>{for(const dx of[-1024,0,1024]){g.save();g.translate(x+dx,y);g.scale(rx/ry,1);const n=g.createRadialGradient(0,0,0,0,0,ry);if(n){n.addColorStop(0,'rgba('+c+','+a+')');n.addColorStop(1,'rgba('+c+',0)');g.fillStyle=n}g.fillRect(-ry,-ry,ry*2,ry*2);g.restore()}};
+/* two suns setting, the big one amber and its companion pale green */
+for(const [x,y,r,c,halo] of[[250,428,19,'#fff0c4','255,190,110'],[322,398,8,'#d8ffe8','130,255,200']]){soft(x,y,r*9,r*6,halo,.55);g.fillStyle=c;g.beginPath();g.ellipse(x,y,r*.55,r,0,0,7);g.fill()}
+/* long lit clouds and an aurora ribbon */
+for(let i=0;i<90;i++){const y=350+rn()*120;soft(rn()*1024,y,50+rn()*130,3+rn()*9,y>430?'255,170,130':y>395?'230,110,150':'110,80,170',.3+rn()*.3)}
+for(let i=0;i<130;i++){const x=i*7.9;soft(x,270+Math.sin(x*.0184)*46+Math.sin(x*.049)*14,14,30+rn()*22,'90,255,200',.07)}
+/* three ranges fading into the haze; every wave repeats a whole number of times so there is no seam */
+const range=(base,amp,col,jag,w)=>{g.fillStyle=col;g.beginPath();g.moveTo(0,512);for(let i=0;i<=1024;i+=8){const a=i/1024*6.2832;g.lineTo(i,base-Math.abs(Math.sin(a*w+base))*amp-Math.abs(Math.sin(a*(w*3+1)))*amp*.4-(i%1024?rn()*jag:0))}g.lineTo(1024,512);g.fill()};
+range(474,34,'rgba(126,76,132,.85)',5,3);
+/* needle spires and stone arches standing out of the middle distance */
+const spire=(x,h,w,col)=>{g.fillStyle=col;g.beginPath();g.moveTo(x-w,512);g.quadraticCurveTo(x-w*.25,512-h*.55,x-w*.34,512-h*.8);g.lineTo(x,512-h);g.lineTo(x+w*.3,512-h*.76);g.quadraticCurveTo(x+w*.2,512-h*.45,x+w,512);g.fill()};
+for(let i=0;i<26;i++){const x=20+rn()*984;spire(x,44+rn()*62,5+rn()*9,'rgba(84,48,100,.95)');if(i%5==0)spire(x+13,30+rn()*30,5,'rgba(84,48,100,.95)')}
+for(const [x,r] of[[120,30],[610,42],[880,24]]){g.strokeStyle='rgba(84,48,100,.95)';g.lineWidth=r*.3;g.beginPath();g.ellipse(x,498,r*.62,r,0,Math.PI,Math.PI*2);g.stroke()}
+range(494,18,'rgba(58,34,74,.96)',6,5);
+/* glowing growths on the nearest ridge */
+for(let i=0;i<120;i++){const x=rn()*1024,y=488+rn()*14;soft(x,y,5,5,i%3?'80,255,215':'255,110,220',.7)}
+range(505,8,'rgba(30,20,44,.98)',5,9)}
+/* moons hung over the horizon; they ride with the camera, so they stay infinitely far away */
 function spaceScene(dome){
-const ringed=paint(1024,512,g=>{const cx=512,cy=256,R=150,tilt=-.3;g.clearRect(0,0,1024,512);
- const rings=(a0,a1)=>{g.save();g.translate(cx,cy);g.rotate(tilt);for(let r=200;r<=440;r+=5){if(r>318&&r<336)continue;g.beginPath();g.ellipse(0,0,r,r*.27,0,a0,a1);g.lineWidth=5.4;const k=(r/5|0)%7;g.strokeStyle='rgba('+['226,196,150','188,160,206','240,222,186','150,176,214','214,170,140','244,232,210','170,140,180'][k]+','+(r>400?.35:.5+k*.06)+')';g.stroke()}g.restore()};
- const halo=g.createRadialGradient(cx,cy,R*.9,cx,cy,R*1.45);if(halo){halo.addColorStop(0,'rgba(130,190,255,.55)');halo.addColorStop(1,'rgba(130,190,255,0)');g.fillStyle=halo}g.beginPath();g.arc(cx,cy,R*1.45,0,7);g.fill();
- rings(Math.PI,Math.PI*2);
- g.save();g.beginPath();g.arc(cx,cy,R,0,7);g.clip();g.translate(cx,cy);g.rotate(tilt);
- const bands=['#3c3a78','#6a55a0','#c9925f','#e8c895','#b9707a','#f0ddb4','#5fa3a8','#d3a46c','#8a62a4','#e6c088','#4f6f9c','#2f3566'];
- bands.forEach((c,i)=>{g.fillStyle=c;const y=-R+i*R*2/bands.length;g.beginPath();g.moveTo(-R,y);for(let x=-R;x<=R;x+=20)g.lineTo(x,y+Math.sin(x*.035+i*2)*5+x*x/2600);g.lineTo(R,R+90);g.lineTo(-R,R+90);g.closePath();g.fill()});
- g.fillStyle='rgba(255,244,220,.55)';g.beginPath();g.ellipse(-44,42,30,13,0,0,7);g.fill();g.fillStyle='rgba(190,80,80,.8)';g.beginPath();g.ellipse(-44,42,17,7,0,0,7);g.fill();
- g.strokeStyle='rgba(8,6,24,.42)';g.lineWidth=22;g.beginPath();g.ellipse(0,-30,R*1.35,R*.36,0,0,Math.PI);g.stroke();g.restore();
- const night=g.createRadialGradient(cx-70,cy-70,20,cx-20,cy-20,R*1.35);if(night){night.addColorStop(0,'rgba(255,240,220,.18)');night.addColorStop(.5,'rgba(10,8,30,0)');night.addColorStop(1,'rgba(4,3,18,.9)');g.fillStyle=night}g.beginPath();g.arc(cx,cy,R,0,7);g.fill();
- rings(0,Math.PI)});
-const moon=paint(256,256,g=>{g.clearRect(0,0,256,256);const halo=g.createRadialGradient(128,128,80,128,128,126);if(halo){halo.addColorStop(0,'rgba(120,230,220,.4)');halo.addColorStop(1,'rgba(120,230,220,0)');g.fillStyle=halo}g.fillRect(0,0,256,256);
- g.save();g.beginPath();g.arc(128,128,86,0,7);g.clip();g.fillStyle='#8fb8bc';g.fillRect(0,0,256,256);let s=9;const rn=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<40;i++){g.fillStyle=i%3?'rgba(40,70,90,.35)':'rgba(225,245,240,.3)';g.beginPath();g.arc(40+rn()*176,40+rn()*176,3+rn()*17,0,7);g.fill()}
- const n=g.createRadialGradient(92,92,10,110,110,130);if(n){n.addColorStop(0,'rgba(0,0,0,0)');n.addColorStop(1,'rgba(4,6,20,.92)');g.fillStyle=n}g.fillRect(0,0,256,256);g.restore()});
-/* place something on the sky: compass angle (0 = north), height above the horizon in degrees, distance */
-const hang=(o,az,el,d)=>{const a=az*Math.PI/180,flat_=Math.cos(el*Math.PI/180)*d;o.position.set(Math.sin(a)*flat_,Math.sin(el*Math.PI/180)*d,-Math.cos(a)*flat_);dome.add(o);return o};
-const disc=(map,w,h,az,el,d)=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false,fog:false}));q.renderOrder=-4;q.frustumCulled=false;hang(q,az,el,d);q.rotation.order='YXZ';q.rotation.set(el*Math.PI/180,-az*Math.PI/180,0);return q};
-disc(ringed,1500,750,22,13,2350);disc(moon,250,250,-105,17,2350);disc(moon,120,120,148,11,2350);
-/* stations: shading is painted onto the corners so they need no lights */
-const shade=(geo_,hex)=>{const n=geo_.attributes&&geo_.attributes.normal;if(n&&n.getX){const c=new THREE.Color(hex),col=[];for(let i=0;i<n.count;i++){const k=.28+.72*Math.max(0,n.getX(i)*-.5+n.getY(i)*.7+n.getZ(i)*.5);col.push(c.r*k,c.g*k,c.b*k)}geo_.setAttribute('color',new THREE.Float32BufferAttribute(col,3))}return geo_};
-const solid=new THREE.MeshBasicMaterial({vertexColors:true,fog:false}),cyan=new THREE.MeshBasicMaterial({color:0x7ae8ff,fog:false}),amber=new THREE.MeshBasicMaterial({color:0xffc66a,fog:false});
-const part=(g,geo_,m,x,y,z,rx=0,ry=0,rz=0)=>{const q=new THREE.Mesh(geo_,m);q.position.set(x,y,z);q.rotation.set(rx,ry,rz);q.frustumCulled=false;g.add(q);return q};
-const box=(g,w,h,d,hex,x,y,z)=>part(g,shade(new THREE.BoxGeometry(w,h,d),hex),solid,x,y,z),cyl=(g,r,h,hex,x,y,z,rx=0,rz=0)=>part(g,shade(new THREE.CylinderGeometry(r,r,h,12),hex),solid,x,y,z,rx,0,rz),light=(g,m,x,y,z,r=4)=>part(g,new THREE.BoxGeometry(r,r,r),m,x,y,z);
-const wheel=()=>{const g=new THREE.Group();part(g,shade(new THREE.TorusGeometry(100,11,8,40),0xaab6cc),solid,0,0,0,Math.PI/2);cyl(g,24,46,0x8a96ae,0,0,0);cyl(g,6,110,0x6a7690,0,40,0);for(let i=0;i<6;i++){const a=i*1.047;cyl(g,4,100,0x6a7690,Math.cos(a)*50,0,Math.sin(a)*50,0,Math.PI/2).rotation.set(0,-a,Math.PI/2)}for(let i=0;i<28;i++){const a=i*.2244;light(g,i%3?cyan:amber,Math.cos(a)*111,0,Math.sin(a)*111)}light(g,amber,0,98,0,7);return g};
-const spindle=()=>{const g=new THREE.Group();cyl(g,16,250,0x98a4bc,0,0,0);for(const y of[-70,10,85]){cyl(g,44,16,0xb4bed0,0,y,0);for(let i=0;i<8;i++){const a=i*.785;light(g,cyan,Math.cos(a)*45,y,Math.sin(a)*45)}}for(const s of[-1,1]){box(g,150,3,3,0x6a7690,s*84,45,0);for(let i=0;i<3;i++)box(g,36,58,2,0x2c5ca8,s*(62+i*44),45,0)}cyl(g,3,90,0x6a7690,0,168,0);light(g,amber,0,214,0,8);return g};
-const dock_=()=>{const g=new THREE.Group();box(g,180,34,56,0x8e9ab2,0,0,0);box(g,54,60,66,0xa8b2c6,-60,12,0);box(g,40,26,40,0x74809a,30,28,0);for(const s of[-1,1]){box(g,70,8,14,0x6a7690,118,s*16,0);cyl(g,15,34,0x5a6680,-104,s*12,0,0,Math.PI/2);light(g,cyan,-124,s*12,0,13)}for(let i=0;i<9;i++)light(g,i%2?cyan:amber,-70+i*18,-4,30);return g};
-const fleet=[[wheel,-22,15,2050,1.25,.45],[spindle,62,13,2100,.85,-.15],[dock_,-64,9,1950,.8,.05],[wheel,128,19,2200,.75,-.3],[spindle,-148,10,2150,.6,.2],[dock_,184,16,2000,.6,-.1]];
-fleet.forEach(([make,az,el,d,k,roll],i)=>{const g=make(),hold=new THREE.Group();hold.add(g);g.scale.setScalar(k);hang(hold,az,el,d);hold.rotation.set(.35,i*1.3,roll);
- const first=g.children&&g.children[0];if(first)first.onBeforeRender=()=>{const t=performance.now()*.001;g.rotation.y=t*(make===dock_?.02:.07)+i;const b=((az+(make===dock_?t*.35:Math.sin(t*.02+i)*2))*Math.PI/180),f=Math.cos(el*Math.PI/180)*d;hold.position.x=Math.sin(b)*f;hold.position.z=-Math.cos(b)*f}})}
+const moon=(base,dark)=>paint(256,256,g=>{g.clearRect(0,0,256,256);const halo=g.createRadialGradient(128,128,80,128,128,126);if(halo){halo.addColorStop(0,'rgba(255,190,210,.32)');halo.addColorStop(1,'rgba(255,190,210,0)');g.fillStyle=halo}g.fillRect(0,0,256,256);
+ g.save();g.beginPath();g.arc(128,128,86,0,7);g.clip();g.fillStyle=base;g.fillRect(0,0,256,256);let s=9;const rn=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<40;i++){g.fillStyle=i%3?dark:'rgba(255,240,235,.28)';g.beginPath();g.arc(40+rn()*176,40+rn()*176,3+rn()*17,0,7);g.fill()}
+ const n=g.createRadialGradient(92,92,10,110,110,130);if(n){n.addColorStop(0,'rgba(0,0,0,0)');n.addColorStop(1,'rgba(45,20,70,.82)');g.fillStyle=n}g.fillRect(0,0,256,256);g.restore()});
+const hang=(map,size,az,el,d)=>{const a=az*Math.PI/180,flat_=Math.cos(el*Math.PI/180)*d,q=new THREE.Mesh(new THREE.PlaneGeometry(size,size),new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false,fog:false}));q.renderOrder=-4;q.frustumCulled=false;q.position.set(Math.sin(a)*flat_,Math.sin(el*Math.PI/180)*d,-Math.cos(a)*flat_);q.rotation.order='YXZ';q.rotation.set(el*Math.PI/180,-az*Math.PI/180,0);dome.add(q)};
+hang(moon('#e9c3b0','rgba(130,70,100,.32)'),640,28,15,2300);hang(moon('#9fd8d0','rgba(40,80,110,.35)'),240,-100,18,2300);hang(moon('#c9a8e8','rgba(80,50,130,.35)'),130,150,12,2300)}
 function stationGround(cv){const g=cv.getContext('2d');if(!g)return;g.save();g.setTransform(cv.width/W,0,0,cv.height/H,0,0);let s=808;const rn=()=>(s=s*16807%2147483647)/2147483647;
 const glow=(x,y,r,c,a)=>{const q=g.createRadialGradient(x,y,0,x,y,r);if(q){q.addColorStop(0,'rgba('+c+','+a+')');q.addColorStop(1,'rgba('+c+',0)');g.fillStyle=q}g.fillRect(x-r,y-r,r*2,r*2)};
 const poly=(pts,fill,stroke,w)=>{g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=w;g.stroke()}};
@@ -4017,7 +4008,7 @@ void main(){vec3 col=texture2D(tColor,vUv).rgb,glow=vec3(0.);
 {const old=renderScene;renderScene=function(){if(post&&typeof wld!='undefined')post.fin.uniforms.hurt.value=wld.hurt;old()}}
 
 /* ---- light and atmosphere ---- */
-g3try('light',()=>{const night=STATION?{clear:0x0d1424,fog:0x354458,storm:0x0e0f24}:JUNGLE?{clear:0x17332c,fog:0x4c6a58,storm:0x0d1c19}:{clear:0x231a20,fog:0x4e484a,storm:0x12141a};
+g3try('light',()=>{const night=STATION?{clear:0x2e1e40,fog:0x4e3c5e,storm:0x170f28}:JUNGLE?{clear:0x17332c,fog:0x4c6a58,storm:0x0d1c19}:{clear:0x231a20,fog:0x4e484a,storm:0x12141a};
  for(const k in SF_STYLE.skyNew){SF_STYLE.skyNew[k]=night[k]}SF_STYLE.relook();
  const cool=STATION?0x5a86ff:JUNGLE?0x4fd8b0:0x6f86c8;
  const old=cineFrame;cineFrame=function(){old();if(!HD)return;
