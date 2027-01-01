@@ -1251,7 +1251,7 @@ function march(list,p){const n=list.length;if(!n)return;let cx=0,cy=0,r=0;for(co
  for(let row=0;row<rows;row++){const line=order_.slice(row*cols,(row+1)*cols).sort((a,b)=>(a.x*sx+a.y*sy)-(b.x*sx+b.y*sy));
   line.forEach((u,i)=>{const side_=(i-(line.length-1)/2)*gap,back=(row-(rows-1)/2)*gap;let x_=p.x+sx*side_-fx*back,y_=p.y+sy*side_-fy*back;if(!flies(u)&&blocked(x_,y_,u.r||8)){x_=p.x;y_=p.y}u.tg=null;u.am=amove;u.dest={x:x_,y:y_}})}}
 $('tools').onclick=e=>{const b=e.target.closest('button');if(!b||over)return;const k=b.dataset.k;if(k=='cam')return povOn();
-if(k=='all'){sel=E.filter(u=>!u.own&&u.sp&&(u.dmg||u.type=='H')&&u.inside==null);if(sel.length)voice('select');say(sel.length+' units selected')}
+if(k=='all'){sel=E.filter(u=>!u.own&&u.sp&&(u.dmg||u.type=='H'||u.type=='h'||u.type=='p')&&u.inside==null);if(sel.length)voice('select');say(sel.length+' units selected')}
 if(k=='box'){boxMode=!boxMode;tool('box',boxMode);say(boxMode?'Drag a box around units':'Box off')}
 if(k=='am'){amove=!amove;tool('am',amove);say(amove?'Tap where to attack-move':'Attack-move off')}
 if(k=='stop'){sel.forEach(u=>{u.dest=u.tg=null;u.path=null});say('Stopped')}
@@ -3846,7 +3846,7 @@ btns.forEach((b,i)=>b.onclick=ev=>{ev.stopPropagation();const k=kit()[i];if(!run
  if(st.lvl<2*i+2)return say(k.n+' unlocks at level '+(2*i+2)+': '+ABOUT[side()][i]);
  if(st.cd[i]>0)return say(k.n+' ready in '+Math.ceil(st.cd[i])+'s');
  armed=armed==i?-1:i;place=null;if(armed>=0)say(k.n+': tap the target');paintUI()});
-function paintUI(){const show=running&&!over&&!pov&&mode!='tut';box_.hidden=!show;if(!show){armed=-1;return}
+function paintUI(){const show=running&&!over&&!pov&&(mode!='tut'||window.SF_TUTXP);box_.hidden=!show;if(!show){armed=-1;return}
  const m=$('msg'),tall=!(typeof matchMedia=='function'&&matchMedia('(orientation:landscape)').matches);
  if(box_.style)box_.style.top=tall&&m&&m.getBoundingClientRect&&wrap.getBoundingClientRect?Math.round(m.getBoundingClientRect().top-wrap.getBoundingClientRect().top+40)+'px':'';
  const sq=$('squads');if(sq&&sq.style){const below=tall&&box_.offsetHeight;sq.style.top=below?box_.offsetTop+box_.offsetHeight+6+'px':'';sq.style.bottom=below?'auto':'';sq.style.transform=below?'none':''}
@@ -3883,7 +3883,7 @@ function run(f,dt){f.t+=dt;const t=f.t;
  if(t>2&&!f.n){f.n=1;hit(f.x,f.y,f.r,800);boom(f.x,f.y,110);for(let j=0;j<8;j++)boom(f.x+Math.cos(j*.785)*f.r*.7,f.y+Math.sin(j*.785)*f.r*.7,45,-j*.04);shake=14;sfx('bbig',1,0);sfx('bigboom',.7,0)}
  return t<4.5}
 {const old=step;step=function(dt){const before=E.slice();old(dt);
- if(mode=='tut')return;
+ if(mode=='tut'&&!window.SF_TUTXP)return;
  for(let i=0;i<4;i++)st.cd[i]=Math.max(0,st.cd[i]-dt);
  live=live.filter(f=>run(f,dt));
  for(const e of before)if(e.hp<=0&&!e.xpd&&e.xpBy&&foeOf(0,e.own)){e.xpd=1;gain(Math.max(10,Math.round(e.max/8)))}}}
@@ -4867,7 +4867,7 @@ function layout(){const on=running&&!over&&!(window.SF_MENU&&SF_MENU.demo()),W_=
    tipBox.style.top=Math.round(Math.max(top,Math.min(y,(beside||land?floor:mapTop)-h-6)))+'px'}}
  {const c=$('k_cam');if(c)c.classList.toggle('none',!pov&&!sel.some(u=>!u.own&&(u.type=='c'||u.sp&&u.dmg)))}
  SF_HUD.map={x:4+MR-MW/2,y:mapTop+MR-H*MW/W/2};
- if(xp){xp.hidden=!!pov||mode=='tut';let b=floor-8;if(cr&&cr.width&&cr.right>rightEdge-76)b=cr.top-8;xp.style.right=(W_-rightEdge+4)+'px';xp.style.bottom=(H_-b)+'px';
+ if(xp){xp.hidden=!!pov||(mode=='tut'&&!window.SF_TUTXP);let b=floor-8;if(cr&&cr.width&&cr.right>rightEdge-76)b=cr.top-8;xp.style.right=(W_-rightEdge+4)+'px';xp.style.bottom=(H_-b)+'px';
   const s_=srcs(),ready_=s_.some(q=>!/lock/.test(q.className)),a=s_.findIndex(q=>/armed/.test(q.className)),h=a>=0?'✕<br>Cancel':'✦<br>Strikes';if(strike.h!==h){strike.h=h;strike.innerHTML=h}strike.className=(ready_?'ready':'')+(a>=0?' armed':'');if(!wheel.hidden)paintWheel();if(pov)wheel.hidden=true}}
 window.SF_HUD={map:null,layout,tip};
 paintSquads=function(){$('squads').hidden=true};
@@ -5091,6 +5091,14 @@ function paint(){if(!ring)make();let n=0;const on=running&&!(window.SF_MENU&&SF_
   o3.position.set(it.x,1.6,it.y);o3.rotation.set(0,0,0);o3.scale.set(it.r*pulse,1,it.r*pulse);o3.updateMatrix();ring.setMatrixAt(n,o3.matrix);ring.setColorAt(n,col);
   o3.position.set(it.x,1,it.y);const br=pov?it.r*.22:it.r*.4;o3.scale.set(br,it.h,br);o3.updateMatrix();beam.setMatrixAt(n,o3.matrix);beam.setColorAt(n,col);n++}
  for(const q of[ring,beam]){q.count=n;q.instanceMatrix.needsUpdate=true;if(q.instanceColor)q.instanceColor.needsUpdate=true}}
+/* ---------- info boxes open beside whatever was tapped ---------- */
+window.SF_NEAR=(card,wx,wy,h,r)=>{const b=o.getBoundingClientRect?o.getBoundingClientRect():{left:0,top:0},p=proj(wx,h,wy);if(p.x<=-900)return;
+ const q=proj(wx+r,h,wy),gap=Math.max(26,Math.min(80,Math.abs(q.x-p.x)))+6,cx=p.x+b.left,cy=p.y+b.top,w=card.offsetWidth||170,hh=card.offsetHeight||90,W_=innerWidth,H_=innerHeight;
+ const bar=$('top'),dock=$('dock'),top=(bar?bar.getBoundingClientRect().bottom:0)+4,d=dock&&dock.getBoundingClientRect(),low=(d&&d.width>W_*.7&&d.top>H_*.4?d.top:H_)-6;
+ const fitX=v=>Math.max(4,Math.min(W_-w-4,v)),fitY=v=>Math.max(top,Math.min(low-hh,v));
+ let x_=cx+gap,y_=cy-hh/2;
+ if(x_+w>W_-4){x_=cx-gap-w;if(x_<4){x_=cx-w/2;y_=cy-gap-hh;if(y_<top)y_=cy+gap}}
+ card.style.left=Math.round(fitX(x_))+'px';card.style.top=Math.round(fitY(y_))+'px';card.style.right=card.style.bottom='auto';card.style.transform='none'};
 /* info card */
 const css=document.createElement('style');css.textContent=`#sfInfo{--f:#ffc24a;position:fixed;left:5px;z-index:7;width:150px;box-sizing:border-box;padding:6px 8px;border:1px solid var(--f);border-left:4px solid var(--f);border-radius:3px 10px 10px 3px;background:linear-gradient(135deg,#2a1218f5,#0d090af2);box-shadow:0 0 9px var(--f);color:#f4e9d8;font:11px/1.3 system-ui}
 #sfInfo[hidden]{display:none}#sfInfo b{display:block;font:bold 12px Cinzel,serif;color:var(--f);margin:0 14px 3px 0}#sfInfo em{display:block;font-style:normal;margin-top:4px;color:var(--f)}#sfInfo i{position:absolute;right:7px;top:4px;font-style:normal;opacity:.7}
@@ -5106,9 +5114,7 @@ function fill(){if(!open_)return;const it=list().find(i=>i.ref===open_);if(!it||
  btn.hidden=!act;
  card_.style.setProperty('--f',it.c);card_.hidden=false;
  const tipEl=$('sfTip');if(tipEl)tipEl.hidden=true;
- const land=innerWidth>innerHeight,top_=$('top').getBoundingClientRect();let y=top_.bottom+6;const notes=$('notes');if(notes)for(const c of notes.children)if(c.offsetHeight)y=Math.max(y,c.getBoundingClientRect().bottom+6);
- const m=window.SF_HUD&&SF_HUD.map,mapTop=m?m.y+H*MW/W/2-MR:innerHeight,hh=card_.offsetHeight,beside=land&&y>mapTop-hh-6;
- card_.style.left=beside?2*MR+14+'px':'5px';card_.style.top=Math.round(Math.max(top_.bottom+4,Math.min(y,(beside?innerHeight-8:mapTop-6)-hh)))+'px'}
+ SF_NEAR(card_,it.x,it.y,Math.min(it.lift,60),it.r)}
 function pick(t){let best=null,bd=1e9;for(const it of list()){for(const h of[4,it.lift,it.lift*1.8]){const p=proj(it.x,h,it.y),d=Math.hypot(p.x-t.x,p.y-t.y);if(d<(it.r>60?52:42)&&d<bd){bd=d;best=it}}}return best}
 let from=null;
 {const d_=o.onpointerdown,u_=o.onpointerup;
@@ -6335,7 +6341,7 @@ const title=document.createElement('b'),info=document.createElement('small'),go_
 const shut=()=>{pick=null;card.hidden=true};
 const why=p=>E.some(u=>u.hp>0&&u.own!=9&&u.dmg&&foeOf(0,u.own)&&Math.hypot(u.x-p.x,u.y-p.y)<250)?'Clear the enemy away first':E.some(u=>!u.sp&&u.hp>0&&Math.hypot(u.x-p.x,u.y-p.y)<u.r+40)?'Something is built here':money<COST?'Not enough bloodstone':'';
 const paint=()=>{if(!pick)return;if(!running||over||pov||taken(pick))return shut();const w=why(pick),t='New '+['Nexus','Hive','Foundry'][FAC]+' · ◆'+COST+' · '+TIME_+'s';if(title.textContent!==t)title.textContent=t;
- const d=w||'A second base: trains workers and troopers and takes resource drop-offs. Losing it does not end the match.';if(info.textContent!==d)info.textContent=d;if(go_.textContent!=='Build base')go_.textContent='Build base';go_.disabled=!!w};
+ const d=w||'A second base: trains workers and troopers and takes resource drop-offs. Losing it does not end the match.';if(info.textContent!==d)info.textContent=d;if(go_.textContent!=='Build base')go_.textContent='Build base';go_.disabled=!!w;if(window.SF_NEAR){card.hidden=false;SF_NEAR(card,pick.x,pick.y,4,PW_/2)}};
 const claim=(s,p)=>{const b=add('hive',s,p.x,p.y);b.pad=true;b.max=HP;b.hp=HP*.1;b.bT=b.bt=TIME_;return b};
 go_.onclick=ev=>{ev.stopPropagation();if(!pick)return;const w=why(pick);if(w)return say(w);money-=COST;claim(0,pick);say('Base construction started');sfx('pickup',.8,.1);shut();menu()};
 no.onclick=ev=>{ev.stopPropagation();shut()};
@@ -6410,7 +6416,7 @@ const bk_card=document.createElement('div');bk_card.id='bunkCard';bk_card.hidden
 const [bk_out,bk_close]=bk_card.querySelectorAll('button'),bk_title=bk_card.querySelector('b'),bk_text=bk_card.querySelector('small');
 const bk_shut=()=>{bk_pick=null;bk_card.hidden=true};
 const bk_paint=()=>{const b=bk_pick;if(!b)return;const n=bk_load(b),title=bk_name()+' · '+n+'/'+b.cap,text='Shelter for fighting ground units. Inside they take 65% less damage and shoot farther. Select units, then tap here to send them in. Large units use 2 places.';
- if(bk_title.textContent!==title)bk_title.textContent=title;if(bk_text.textContent!==text)bk_text.textContent=text;bk_out.disabled=!n};
+ if(bk_title.textContent!==title)bk_title.textContent=title;if(bk_text.textContent!==text)bk_text.textContent=text;bk_out.disabled=!n;if(window.SF_NEAR){bk_card.hidden=false;SF_NEAR(bk_card,b.x+b.w/2,b.y+b.h/2,30,b.w/2)}};
 bk_out.onclick=ev=>{ev.stopPropagation();if(!bk_pick)return;for(const u of bk_units(bk_pick))bk_leave(u);for(const u of E)if(u.enter===bk_pick.id){u.enter=null;u.dest=null}sfx('ui',1,0);bk_paint()};
 bk_close.onclick=ev=>{ev.stopPropagation();bk_shut()};
 const bk_at=(t,p)=>bk_all().find(b=>{if(!seen[fi(b.x+b.w/2,b.y+b.h/2)])return false;if(p.x>b.x-8&&p.x<b.x+b.w+8&&p.y>b.y-8&&p.y<b.y+b.h+8)return true;
@@ -6744,7 +6750,215 @@ lp.onclick=ev=>{ev.stopPropagation();const g=L&&goal_();if(g&&!pov){cam.x=g.x;ca
 /* ----- menu: start or continue a run ----- */
 const fresh_=f=>{const r={f,area:1,risk:'calm',obj:'purge',map:THEMES[Math.random()*3|0],money:1200,aether:60,relics:{},squad:['c','t','t','t','t','H','h']};set(KEY,r);return r};
 const enter=r=>go_(r.map);
-window.SF_LOOP={run,best:()=>get('sf_loopbest',0),fresh:f=>{go_(fresh_(f).map)},cont:()=>{const r=run();if(r)enter(r)},state:()=>L,clear:()=>clear_()};
+window.SF_LOOP={rate:()=>(1+.35*rel('forge'))*(rel('glut')?2:1),run,best:()=>get('sf_loopbest',0),fresh:f=>{go_(fresh_(f).map)},cont:()=>{const r=run();if(r)enter(r)},state:()=>L,clear:()=>clear_()};
 /* the page was reloaded to enter an area: start straight away */
 if(String(window.name)=='sfloop'&&run()){window.name='';const r=run();setTimeout(()=>{try{SF_MENU.pick.f=r.f;SF_MENU.pick.mode='loop';SF_MENU.play('normal');document.body.classList.remove('inmenu')}catch(e){console.error(e)}},80)}}
+/* ---------- resource bars, training pies over your buildings ---------- */
+{const pi_img=new Map(),pi_max=new WeakMap();
+const pi_full=(k,def)=>{let m=pi_max.get(k);if(m===undefined||k.n>m){m=Math.max(def,k.n);pi_max.set(k,m)}return m};
+const pi_bar=(k,def,col,v)=>{if(!(k.n>0)||!seen[fi(k.x,k.y)])return;const p=proj(k.x,52,k.y);if(p.x<-30||p.x>v.w+30||p.y<-20||p.y>v.h+20)return;
+ const f=Math.min(1,k.n/pi_full(k,def)),w=40;x.fillStyle='#0b0709dd';x.fillRect(p.x-w/2-1.5,p.y-4.5,w+3,9);x.fillStyle=col;x.fillRect(p.x-w/2,p.y-3,w*f,6);x.strokeStyle='#f4e9d877';x.lineWidth=1;x.strokeRect(p.x-w/2-1.5,p.y-4.5,w+3,9)};
+const pi_pic=t=>{const u=window.SF_PICS&&SF_PICS.get(t,facOf(0));if(!u)return null;let i=pi_img.get(u);if(!i){i=new Image();i.src=u;pi_img.set(u,i)}return i.complete&&i.naturalWidth?i:null};
+const pi_pie=(b,v)=>{if(b.own!=0||!b.q||!b.q.length||b.bt>0)return;const p=proj(b.x,(b.r||30)*2+46,b.y);if(p.x<-30||p.x>v.w+30||p.y<-30||p.y>v.h+30)return;
+ const t=b.q[0],total=TIME[t]||1,done=Math.max(0,Math.min(1,1-b.qt/total)),rate=b.ark&&window.SF_LOOP&&SF_LOOP.rate?SF_LOOP.rate():1,R=19,img=pi_pic(t);
+ x.save();x.beginPath();x.arc(p.x,p.y,R+2.5,0,7);x.fillStyle='#0d090aee';x.fill();
+ x.save();x.beginPath();x.arc(p.x,p.y,R,0,7);x.clip();if(img)x.drawImage(img,p.x-R,p.y-R,R*2,R*2);else{x.fillStyle='#f4e9d8';x.font='bold 10px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(String(NAMES[t]||t).slice(0,5),p.x,p.y)}
+ /* the part still to be built stays shaded */
+ x.beginPath();x.moveTo(p.x,p.y);x.arc(p.x,p.y,R+1,-Math.PI/2+done*6.2832,Math.PI*1.5);x.closePath();x.fillStyle='#000a';x.fill();x.restore();
+ x.beginPath();x.arc(p.x,p.y,R,-Math.PI/2,-Math.PI/2+done*6.2832);x.strokeStyle='#ffc24a';x.lineWidth=4;x.stroke();
+ const txt=Math.ceil(b.qt/rate)+'s'+(b.q.length>1?'  ×'+b.q.length:'');x.font='bold 11px system-ui';x.textAlign='center';x.textBaseline='middle';const tw=x.measureText(txt).width+10;x.fillStyle='#0d090aee';x.fillRect(p.x-tw/2,p.y+R+2,tw,15);x.fillStyle='#ffe3a6';x.fillText(txt,p.x,p.y+R+10);x.restore()};
+{const old=draw;draw=function(){old.apply(this,arguments);if(!running||over||pov||document.body.classList.contains('inmenu'))return;const v=view();x.save();
+ for(const k of K)pi_bar(k,6000,'#ff6a3a',v);for(const k of A)pi_bar(k,2000,'#9fd8ff',v);
+ for(const b of E)pi_pie(b,v);for(const c of CAPS)pi_pie(c,v);x.restore()}}}
+/* ---------- the Army button as a war banner ---------- */
+{const css=document.createElement('style'),sw=encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="#ffe3a6" stroke-width="2.6" stroke-linecap="round"><path d="M5 4 23 22M27 4 9 22M19 26 27 18M5 18 13 26M24 23 28 27M8 23 4 27"/></svg>');
+css.textContent=`body #tools button#k_all{flex:1.6 1 0!important;height:52px!important;min-height:52px!important;display:flex!important;align-items:center;justify-content:center;gap:9px;font-family:Cinzel,Georgia,serif!important;font-size:18px!important;font-weight:700;letter-spacing:5px;text-transform:uppercase;color:#ffe9bd!important;border:2px solid #ffc24a!important;border-radius:4px!important;outline:1px solid #8a6224;outline-offset:2px;background:linear-gradient(90deg,#0000 0 9px,#ffc24a55 9px 10px,#0000 10px calc(100% - 10px),#ffc24a55 calc(100% - 10px) calc(100% - 9px),#0000 calc(100% - 9px)),linear-gradient(180deg,#a5201c,#5c0d12 55%,#2c060a)!important;box-shadow:0 0 12px #ff5a2a99,inset 0 1px 0 #ffd9a066,inset 0 -8px 14px #0008!important;text-shadow:0 2px 0 #000,0 0 8px #ff7a3a!important}
+body #tools button#k_all::before{content:'';flex:none;width:24px;height:24px;background:url("data:image/svg+xml,${sw}") center/contain no-repeat;filter:drop-shadow(0 0 3px #000)}
+body #tools button#k_base{height:52px!important;min-height:52px!important}
+@media (orientation:landscape){body #tools button#k_all{flex:0 0 72px!important;width:72px!important;min-width:72px!important;max-width:72px;height:72px!important;min-height:72px!important;max-height:72px;border-radius:50%!important;flex-direction:column;gap:2px;letter-spacing:1px;font-size:12px!important;background:radial-gradient(circle at 50% 35%,#b0261f,#5c0d12 55%,#220509)!important}body #tools button#k_all::before{width:26px;height:26px}
+ body #tools button#k_base{height:60px!important;min-height:60px!important}}
+body #tools button#k_all.press{background:#ffe3a6!important;color:#3a0a0a!important;box-shadow:0 0 18px #ffc24a,0 0 34px #ff7a2a!important;text-shadow:none!important}`;
+if(document.head&&document.head.appendChild)document.head.appendChild(css)}
+{const css=document.createElement('style');css.textContent=`body #padCard,body #bunkCard{width:170px;padding:7px 8px}body #padCard button,body #bunkCard button{min-height:34px;margin:2px;padding:5px 8px;font-size:11px}`;if(document.head&&document.head.appendChild)document.head.appendChild(css)}
+/* ---------- tutorial playbook: one instruction at a time, with a spotlight on what to press ---------- */
+(()=>{
+if(!document.body||!document.body.appendChild)return;
+const css=document.createElement('style');css.textContent=`
+body #tut{display:none!important}
+#tcRing{position:fixed;z-index:58;pointer-events:none;border:3px solid #ffd24a;border-radius:14px;box-shadow:0 0 0 4000px #0007,0 0 18px #ffd24a,inset 0 0 12px #ffd24a;animation:tcP .9s ease-in-out infinite alternate}
+#tcRing.soft{box-shadow:0 0 18px #ffd24a,inset 0 0 12px #ffd24a}
+#tcTag{position:fixed;z-index:58;pointer-events:none;background:#ffd24a;color:#1a0d05;font:bold 13px system-ui;padding:3px 9px;border-radius:7px;white-space:nowrap;animation:tcB .6s ease-in-out infinite alternate}
+@keyframes tcP{to{border-color:#fff}}@keyframes tcB{to{margin-top:5px}}
+#tcDrag{position:fixed;z-index:58;pointer-events:none;font-size:42px;animation:tcD 1.5s ease-in-out infinite}
+@keyframes tcD{0%{transform:translate(50px,20px)}100%{transform:translate(-50px,-20px)}}
+#tcBox{position:fixed;z-index:59;left:50%;transform:translateX(-50%);width:min(330px,calc(100vw - 110px));box-sizing:border-box;padding:8px 11px;border:2px solid #ffc24a;border-radius:10px;background:#0d090af7;color:#f4e9d8;font:13px/1.35 system-ui;text-align:center;box-shadow:0 4px 20px #000c}
+#tcBox small{display:block;color:#b9ada0;font-size:11px}#tcBox h5{margin:2px 0;color:#ffc24a;font:bold 13px Cinzel,serif}#tcBox p{margin:4px 0;font-size:14px}#tcBox p b{color:#ffd24a}#tcBox em{display:block;font-style:normal;color:#b9ada0;font-size:11px}
+#tcBox div{display:flex;gap:5px;justify-content:center;margin-top:6px}#tcBox button{min-height:30px;padding:0 10px;font-size:11px;border-radius:7px}#tcBox button.go{background:#ffd24a;color:#1a0d05;font-weight:bold;border:2px solid #fff;animation:tcG .7s ease-in-out infinite alternate}@keyframes tcG{to{box-shadow:0 0 16px #ffd24a}}
+#tcRing[hidden],#tcTag[hidden],#tcDrag[hidden],#tcBox[hidden]{display:none!important}
+@media (orientation:landscape){#tcBox{width:300px;padding:5px 9px;font-size:12px}#tcBox p{font-size:12px;margin:2px 0}#tcBox em{display:none}#tcBox div{margin-top:3px}}`;
+if(document.head&&document.head.appendChild)document.head.appendChild(css);
+const mk=(id,h)=>{const d=document.createElement('div');d.id=id;d.hidden=true;if(h)d.innerHTML=h;document.body.appendChild(d);return d};
+const ring=mk('tcRing'),tag=mk('tcTag'),drag=mk('tcDrag','👆'),box=mk('tcBox','<small></small><h5></h5><p></p><em></em><div><button class="go">Next ▸</button><button>Skip</button><button>Chapters</button><button>End</button></div>');
+if(!box.querySelector)return;
+const q=s=>box.querySelector(s),head=q('small'),title=q('h5'),body=q('p'),why=q('em'),[next,skip,chap,end]=box.querySelectorAll('button');
+const txt=(el,s)=>{if(el.v!==s){el.v=s;el.innerHTML=s}};
+
+/* ---- where to press ---- */
+const vis=el=>{if(!el||!el.getBoundingClientRect)return false;const r=el.getBoundingClientRect();if(r.width<5||el.closest('[hidden]'))return false;const s=getComputedStyle(el);return s.visibility!='hidden'&&s.display!='none'};
+const $q=s=>document.querySelector(s);
+const UI=(get,say)=>{const el=get();return vis(el)?{el,say}:{el:$('hide'),say:'Tap <b>Tools</b> on the right to open your panel.'}};
+const TABS={units:'Units',special:'Special',build:'Buildings',heroes:'Heroes',upgrade:'Upgrade'};
+const BAR=(t,a,say)=>{if(tab!=t){const b=[...$('tabs').children].find(b=>b.dataset.tab==t);return vis(b)?{el:b,say:'Tap the <b>'+TABS[t]+'</b> tab.'}:UI(()=>b)}return UI(()=>$q('#bar [data-a="'+a+'"]'),say)};
+const AT=(o,h,r,say)=>o?{x:o.x,y:o.y,h,r,say}:null;
+const near=(list,from)=>{let b=null,bd=1e9;for(const o of list){const d=Math.hypot(o.x-from.x,o.y-from.y);if(d<bd){bd=d;b=o}}return b};
+const H_=()=>hive(0),mine=t=>E.filter(u=>!u.own&&u.type==t&&u.hp>0),fighters=()=>E.filter(u=>!u.own&&u.sp&&u.dmg&&u.hp>0&&u.inside==null);
+const trooper=()=>tut.mine&&tut.mine.hp>0?tut.mine:fighters().find(u=>u.type=='t')||fighters()[0];
+const picked=()=>sel.filter(u=>!u.own&&u.sp);
+const infoOpen=()=>vis($('sfInfo'));
+const spot=(dx,dy)=>{const h=H_();return h?{x:h.x+dx,y:h.y+dy}:{x:cam.x,y:cam.y}};
+const look=p=>{if(p){cam.x=p.x;cam.y=p.y;clamp()}};
+const clear=()=>{sel=[];place=null;window.SF_LAND&&SF_LAND.close();menu()};
+const calm=()=>{for(const u of E)if(!u.own&&u.sp){u.dest=null;u.am=false}};
+const stock=()=>{tArmy(6);calm();clear();tHome()};
+const forge=()=>{if(!ready(0,'gate').length){const h=H_();if(h)add('gate',0,h.x+150,h.y+60)}menu()};
+const foes=()=>(tut.foes||[]).filter(u=>u.hp>0);
+const nm=t=>tn(t);
+
+/* ---- the book: a step with no "done" waits for Next ---- */
+const S=(say,at,done,o)=>Object.assign({say,at,done},o);
+const L=(c,t,why,set,...steps)=>({c,t,w:why,set,steps,s:()=>''});
+const build=(a,type,label,why)=>[
+ S('Tap <b>'+label+'</b>.',()=>place?{el:$q('#sfPlace button'),say:'Green ring means the spot is good. Tap <b>✓ Build</b>.'}:BAR('build',a),()=>mine(type).length>tut.b,{on:()=>{tut.b=mine(type).length}}),
+ S('Wait while it builds. The <b>✕</b> over it cancels and refunds you.',()=>AT(mine(type).slice(-1)[0],30,40),()=>{if(!mine(type).length){tut.k--;startStep();return false}return mine(type).every(e=>!(e.bt>0))},{watch:1})];
+const train=(a,label,t='units')=>[
+ S('Tap <b>'+label+'</b> to train one.',()=>BAR(t,a),()=>tMade(a)>tut.b,{on:()=>{tut.b=tMade(a)}}),
+ S('Watch the <b>circle over the building</b>. It fills up and counts down until the unit is ready.',()=>AT(E.find(e=>!e.own&&e.q&&e.q.length)||H_(),90,40),()=>!E.some(e=>!e.own&&e.q&&e.q.includes(a)),{watch:1})];
+
+const BOOK=[
+L(0,'Look around','You are in command. Nothing here can beat you, so take your time.',()=>{clear();tHome()},
+ S('Put one finger on the ground and <b>drag</b> to move your view.',()=>({drag:1}),()=>Math.hypot(cam.x-tut.x,cam.y-tut.y)>90),
+ S('Now <b>pinch</b> with two fingers to zoom in or out.',()=>({drag:1}),()=>Math.abs(zoom-tut.z)>.08),
+ S('This round <b>minimap</b> is the whole battlefield. Tap a far part of it to jump there.',()=>({mini:1}),()=>Math.hypot(cam.x-tut.x,cam.y-tut.y)>350),
+ S('Tap the <b>Base</b> button to fly back home.',()=>UI(()=>$('k_base')),()=>H_()&&Math.hypot(cam.x-H_().x,cam.y-H_().y)<150)),
+L(0,'Your screen','These are the numbers to keep an eye on.',()=>{clear();tHome()},
+ S('This is your <b>money</b>: bloodstone ◆ and moonlight ✦. Then tap Next.',()=>({el:$('res')||$('cr')})),
+ S('This is your <b>army size</b>. You can have 100, and 150 after the first Base upgrade.',()=>({el:$('popChip')})),
+ S('This button <b>pauses</b> the game whenever you need a breather.',()=>({el:$('pause')}))),
+L(1,'Bloodstone and moonlight','The bar over each resource shows how much is left in it.',()=>{clear();tut.ore=near(K.filter(k=>k.n>0),H_());tut.well=near(A.filter(k=>k.n>0),H_());look(tut.ore);for(const p of[tut.ore,tut.well])if(p)for(let i=-2;i<3;i++)for(let j=-2;j<3;j++)seen[fi(p.x+i*40,p.y+j*40)]=1},
+ S('Tap the <b>bloodstone deposit</b> (orange bar).',()=>AT(tut.ore,20,44),()=>infoOpen()),
+ S('Its info box opens right beside it. <b>Tap the box</b> to close it.',()=>({el:$('sfInfo')}),()=>!infoOpen()),
+ S('Now tap the <b>moonlight well</b> (blue bar).',()=>AT(tut.well,20,46),()=>infoOpen(),{on:()=>look(tut.well)}),
+ S('<b>Tap the box</b> to close it.',()=>({el:$('sfInfo')}),()=>!infoOpen())),
+L(1,'Train a worker','Workers bring in your money. Train them early.',()=>{clear();tHome()},...train('h','the worker')),
+L(1,'Train a moonlight collector','Heroes and later upgrades cost moonlight.',()=>{clear();tHome()},...train('p','the collector')),
+L(1,'Rally point','New units walk to the rally point instead of piling up.',()=>{clear();const h=H_();if(h)h.rally=null;tHome()},
+ S('Tap your <b>base</b> to select it.',()=>AT(H_(),20,60),()=>sel.includes(H_())),
+ S('Now tap <b>the ground here</b> to set the rally point.',()=>sel.includes(H_())?AT(spot(-170,-120),0,30):AT(H_(),20,60,'Tap your <b>base</b> again.'),()=>!!(H_()&&H_().rally),{on:()=>window.SF_LAND&&SF_LAND.close()})),
+L(1,'Build a second base','A new base trains units and shortens your workers\' trips. Glowing rectangles are the only places for one.',()=>{clear();const h=H_(),p=window.SF_PAD&&near(SF_PAD.list(),h);tut.pad=p;look(p);if(p)for(let i=-3;i<4;i++)for(let j=-3;j<4;j++)seen[fi(p.x+i*40,p.y+j*40)]=1},
+ S('Tap the <b>glowing rectangle</b>.',()=>AT(tut.pad,4,55),()=>vis($('padCard'))),
+ S('Tap <b>Build base</b>.',()=>vis($('padCard'))?{el:$q('#padCard button')}:AT(tut.pad,4,55,'Tap the <b>rectangle</b> again.'),()=>E.some(u=>!u.own&&u.pad))),
+L(2,'Move your army','Units fight best together.',stock,
+ S('Tap the <b>Army</b> banner. It selects every unit, workers included.',()=>UI(()=>$('k_all')),()=>picked().length>1),
+ S('Tap <b>the ground here</b> to march them. Workers go back to work when they arrive.',()=>picked().length?AT(spot(170,-170),0,34):UI(()=>$('k_all'),'Tap <b>Army</b> again.'),()=>E.some(u=>!u.own&&u.sp&&u.dmg&&u.dest))),
+L(2,'Unit cards','Cards at the bottom show what you have selected and how many.',()=>{stock();sel=fighters().concat(mine('h'));menu()},
+ S('Tap the <b>X</b> beside a card to drop that group from your selection.',()=>{const x=$q('#sfSel section button:not(.ab)');return x?{el:x}:UI(()=>$('k_all'),'Tap <b>Army</b> first.')},()=>new Set(picked().map(u=>u.type)).size<tut.n&&picked().length>0,{on:()=>{sel=fighters().concat(mine('h'));tut.n=new Set(picked().map(u=>u.type)).size;menu()}}),
+ S('Tap the <b>card picture</b>. Your view jumps to those units.',()=>{const d=$q('#sfSel section>div');return d?{el:d}:UI(()=>$('k_all'),'Tap <b>Army</b> first.')},()=>Math.hypot(cam.x-tut.x,cam.y-tut.y)>120,{on:()=>{look(spot(420,-300))}})),
+L(2,'Healers','A healer has no weapon. It follows and heals your wounded.',()=>{clear();tHome()},...train('H','the healer')),
+L(3,'Build a watchtower','Towers guard home while your army is away.',()=>{clear();tHome()},...build('u','spire','Watchtower')),
+L(3,'Sell a building','Selling gives half back. Cancelling while it builds gives everything back.',()=>{clear();if(!mine('spire').length){const h=H_();add('spire',0,h.x+130,h.y-90)}tHome()},
+ S('Tap your <b>watchtower</b> to open its info box.',()=>AT(mine('spire').slice(-1)[0],20,40),()=>infoOpen()&&vis($q('#sfInfo button')),{on:()=>{tut.b=mine('spire').length}}),
+ S('Tap <b>Sell</b>, then tap it <b>again</b> to confirm.',()=>vis($q('#sfInfo button'))?{el:$q('#sfInfo button')}:AT(mine('spire').slice(-1)[0],20,40,'Tap the <b>watchtower</b> again.'),()=>mine('spire').length<tut.b)),
+L(3,'Fight','Keep your units together and pull them back near home if they get hurt.',()=>{stock();tut.foes=tSpawn('a',9,3,250,-230,60);const h=H_();for(const u of tut.foes)u.home={x:h.x,y:h.y}},
+ S('Beasts! Tap <b>Army</b>.',()=>UI(()=>$('k_all')),()=>picked().length>1||!foes().length),
+ S('Now tap <b>a beast</b> to attack it.',()=>picked().length?AT(foes()[0],14,30):UI(()=>$('k_all'),'Tap <b>Army</b> again.'),()=>!foes().length)),
+L(3,'Shelters','Units inside take far less damage and shoot farther.',()=>{stock();const h=H_(),list=window.SF_BUNK?SF_BUNK.list():[];tut.ruin=list.slice().sort((a,b)=>dist({x:a.x,y:a.y},h)-dist({x:b.x,y:b.y},h))[0];const r=tut.ruin;if(r){const u=tSpawn('t',0,2,r.x-h.x-50,r.y-h.y+r.h+20);sel=u;look({x:r.x+r.w/2,y:r.y+r.h/2});for(let i=-3;i<4;i++)for(let j=-3;j<4;j++)seen[fi(r.x+i*40,r.y+j*40)]=1;menu()}},
+ S('Your troopers are selected. Tap the <b>ruin with the glowing circle</b> to send them in.',()=>{const r=tut.ruin;return r?{x:r.x+r.w/2,y:r.y+r.h/2,h:20,r:r.w/2}:null},()=>!tut.ruin||E.some(u=>!u.own&&(u.inside===tut.ruin.id||u.enter===tut.ruin.id)),{on:()=>{if(!picked().length){sel=fighters().filter(u=>u.type=='t').slice(-2);menu()}}}),
+ S('Tap <b>Send out</b> to bring them back.',()=>{const r=tut.ruin;return vis($('bunkCard'))?{el:$q('#bunkCard button')}:r?{x:r.x+r.w/2,y:r.y+r.h/2,h:20,r:r.w/2,say:'Tap the <b>ruin</b>.'}:null},()=>!tut.ruin||!E.some(u=>!u.own&&(u.inside===tut.ruin.id||u.enter===tut.ruin.id)))),
+L(3,'Flying enemies','Flyers ignore walls. Flak towers are made for them.',()=>{clear();tut.foes=tSpawn(flies({type:'w'})?'w':'a',1,2,320,-320,90);for(const u of tut.foes){u.dest=spot(140,-140);u.am=true;u.dmg*=.2}tHome()},
+ ...build('flak','flak','Flak tower'),
+ S('Let the Flak tower shoot them down. You can help with your <b>Army</b>.',()=>AT(foes()[0],30,30),()=>!foes().length)),
+L(4,'Build a forge','The forge unlocks stronger units and upgrades.',()=>{clear();tHome()},...build('g','gate',broodWords('Forge'))),
+L(4,'Heavy units','Tough units in front, long range behind.',()=>{clear();forge();tHome()},...train('s','the heavy unit')),
+L(4,'Upgrades','Upgrades improve every unit you own.',()=>{clear();forge();tHome()},
+ S('Tap <b>Weapons</b> to research it.',()=>BAR('upgrade','U_w'),()=>!!(research[0]||tech[0].w)),
+ S('Wait a moment for the research to finish.',()=>vis($q('#bar [data-a="U_w"]'))?{el:$q('#bar [data-a="U_w"]')}:null,()=>!research[0])),
+L(4,'Card abilities','Every unit type has one special move, used from its card.',()=>{clear();forge();tech[0].as=0;research[0]=null;if(!mine('H').length)tSpawn('H',0,1,60,-60);tArmy(4);calm();tHome()},
+ S('Research <b>Small unit abilities</b> first.',()=>BAR('upgrade','U_as'),()=>!!tech[0].as),
+ S('Tap the <b>Army</b> banner.',()=>UI(()=>$('k_all')),()=>picked().some(u=>u.type=='H'),{on:()=>{for(const u of E)if(!u.own){u.pcd=null;if(u.type=='t')u.hp=u.max*.6}sel=[];menu()}}),
+ S('Tap the <b>round button</b> on the top corner of the healer card.',()=>{const a=$q('#sfSel .ab[data-t="H"]');return a?{el:a}:UI(()=>$('k_all'),'Tap <b>Army</b>.')},()=>mine('H').some(u=>u.pcd&&u.pcd[0]>clock))),
+L(4,'Upgrade your base','The first level raises your army limit by 50. The next two are unique to your faction.',()=>{clear();research[0]=null;tHome()},
+ S('Tap the <b>Base upgrade</b>.',()=>BAR('upgrade','U_b'),()=>!!((research[0]&&research[0].k=='b')||tech[0].b))),
+L(4,'Capture a site','Sites give special units, money, healing or vision.',()=>{stock();tut.site=tLand();if(tut.site){look(tut.site);seen[fi(tut.site.x,tut.site.y)]=1}},
+ S('Tap <b>Army</b>.',()=>UI(()=>$('k_all')),()=>picked().length>1),
+ S('Tap <b>this site</b> to march there and hold it until it turns yours.',()=>picked().length||!tut.site||E.some(u=>!u.own&&u.dest)?AT(tut.site,20,60):UI(()=>$('k_all'),'Tap <b>Army</b>.'),()=>!tut.site||tut.site.own===0,{on:()=>look(tut.site)})),
+L(4,'Your leader','One leader, very strong, and best with an army around it.',()=>{clear();tHome()},
+ ...build('throne','throne',broodWords('Sanctum')),
+ S('Tap your <b>leader</b> to train it.',()=>BAR('heroes','c'),()=>tMade('c')>0)),
+L(5,'Strikes','Kills earn levels. Levels unlock strikes and passive powers.',()=>{stock();tut.foes=tSpawn('a',9,4,270,-250,60);for(const u of tut.foes)u.home={x:u.x,y:u.y};window.SF_TUTXP=true;if(window.SF_XP){SF_XP.state.lvl=2;SF_XP.state.cd=[0,0,0,0]}},
+ S('Tap <b>Strikes</b>.',()=>({el:$('strikeBtn')}),()=>($('wheel')&&!$('wheel').hidden)||/armed/.test($('strikeBtn')&&$('strikeBtn').className)),
+ S('Tap the <b>top power</b>.',()=>$('wheel')&&!$('wheel').hidden?{el:$('w0')}:{el:$('strikeBtn'),say:'Tap <b>Strikes</b>.'},()=>/armed/.test($('strikeBtn')&&$('strikeBtn').className)),
+ S('Now tap <b>the enemies</b> to drop it on them.',()=>/armed/.test($('strikeBtn').className)?AT(foes()[0]||spot(270,-250),10,50):{el:$('strikeBtn'),say:'Tap <b>Strikes</b> and pick the top power.'},()=>window.SF_XP&&SF_XP.state.cd.some(v=>v>0),{on:()=>look(foes()[0])})),
+L(5,'Unit cam','Take direct control of one fighter.',()=>{stock();tut.mine=tSpawn('t',0,1,90,-150)[0];if(window.SF_XP)SF_XP.state.lvl=Math.max(2,SF_XP.state.lvl)},
+ S('Tap <b>one of your troopers</b>.',()=>AT(trooper(),14,26),()=>picked().some(u=>u.dmg),{on:()=>{clear();look(trooper())}}),
+ S('Tap <b>Unit cam</b>.',()=>vis($('k_cam'))?{el:$('k_cam')}:picked().length?UI(()=>$('k_cam')):AT(trooper(),14,26,'Tap <b>a trooper</b>.'),()=>!!pov),
+ S('Drag the <b>left stick</b> to walk.',()=>pov?{el:$('stL'),tag:'DRAG'}:{el:$('k_cam'),say:'Tap a trooper, then <b>Unit cam</b>.'},()=>{if(!pov)return false;if(tut.u!==pov){tut.u=pov;tut.px=pov.x;tut.py=pov.y}return Math.hypot(pov.x-tut.px,pov.y-tut.py)>50},{on:()=>{tut.u=null}}),
+ S('Drag the <b>right stick</b> to look. <b>Tap it</b> to fire. Try it, then press Next.',()=>pov?{el:$('stR')}:null),
+ S('Tap a <b>power button</b>.',()=>pov?{el:$q('#powers button')}:{el:$('k_cam'),say:'Tap a trooper, then <b>Unit cam</b>.'},()=>!!(pov&&pov.pcd&&pov.pcd.some(t=>t>clock))),
+ S('Tap <b>Body cam</b> to see through your unit\'s eyes.',()=>pov?{el:$('bodyCam')}:{el:$('k_cam'),say:'Tap a trooper, then <b>Unit cam</b>.'},()=>!!(pov&&body1)),
+ S('Tap <b>Exit cam</b> to return to command view.',()=>({el:$('exitCam')}),()=>!pov)),
+L(6,'Veterans and passives','',null,
+ S('Units that survive gain <b>ranks</b>: more health and damage. Pull wounded veterans back.',()=>null),
+ S('Your levels also give <b>passive powers</b> that work on their own. Tap a blue circle on the strike wheel to read one.',()=>null)),
+L(6,'Drop ships and hazards','',null,
+ S('Machine <b>drop ships</b> arrive every 5 minutes. Shoot the ship down.',()=>null),
+ S('Get out of <b>red warning circles</b>. Storms slow ground units.',()=>null)),
+L(6,'Other ways to play','',null,
+ S('<b>Campaign</b>: missions with base building and a boss.',()=>null),
+ S('<b>Crownfall</b>: hold the hill alone to score. 180 points wins.',()=>null),
+ S('<b>Convoy War</b>: escort your siege crawlers, or destroy theirs.',()=>null),
+ S('<b>Survival</b>: hold out against waves. <b>Shardloop</b>: fight through random areas with a walking base.',()=>null)),
+L(6,'You are ready','Open Chapters for the Strategy guide: build orders and counters.',null,
+ S('Start with workers, add a tower, build a forge, expand, then attack with everything. Press Next to finish.',()=>null))];
+
+CHAPTERS.length=0;CHAPTERS.push('Basics','Economy','Army control','Defense and fighting','Tech and territory','Powers and unit cam','Beyond the basics');
+LESSONS.length=0;LESSONS.push(...BOOK);
+
+const startStep=()=>{const s=LESSONS[tut.i].steps[tut.k];tut.x=cam.x;tut.y=cam.y;tut.z=zoom;try{s.on&&s.on()}catch(e){console.error(e)}tut.x=cam.x;tut.y=cam.y;tut.fresh=2};
+lesson=function(){const l=LESSONS[tut.i];money=Math.max(money,2500);aether=Math.max(aether,300);tut.foes=null;tut.k=0;tut.okAt=0;window.SF_TUTXP=false;window.SF_LAND&&SF_LAND.close();if($('wheel'))$('wheel').hidden=true;try{l.set&&l.set()}catch(e){console.error(e)}startStep()};
+const advance=()=>{if(!tut)return;const l=LESSONS[tut.i];if(tut.k+1<l.steps.length){tut.k++;startStep();sfx('pickup',.5,.1)}else if(l.steps[tut.k].done){tut.okAt=performance.now()+1100;sfx('pickup',.8,.1)}else tutNext()};
+tutTick=function(dt){if(!tut)return;money=Math.max(money,1500);aether=Math.max(aether,200);
+ for(const e of E){if(e.own)continue;if(e.bt>0)e.bt=Math.max(.01,e.bt-dt*2);if(e.q&&e.q.length)e.qt-=dt*2}if(research[0])research[0].t-=dt*4;
+ if(tut.okAt){if(performance.now()>tut.okAt)tutNext();return}const s=LESSONS[tut.i].steps[tut.k];if(s&&s.done&&s.done())advance()};
+next.onclick=ev=>{ev.stopPropagation();advance()};skip.onclick=ev=>{ev.stopPropagation();tutNext()};
+chap.onclick=ev=>{ev.stopPropagation();tutPanel(false)};end.onclick=ev=>{ev.stopPropagation();const b=$('tutQuit');b&&b.click()};
+for(const ev of['pointerdown','pointerup'])box.addEventListener(ev,e=>e.stopPropagation());
+
+const hide=()=>{ring.hidden=tag.hidden=drag.hidden=box.hidden=true};
+function frame(){requestAnimationFrame(frame);
+ if(!tut||mode!='tut'){window.SF_TUTXP=false;return hide()}
+ if(!running||over||tut.k==null||document.body.classList.contains('inmenu')||vis($('tutMenu'))||vis($('paused')))return hide();
+ const l=LESSONS[tut.i],s=l.steps[tut.k];let t=null;try{t=tut.okAt?null:s.at()}catch(e){console.error(e)}
+ const ok=!!tut.okAt,W_=innerWidth,Ht=innerHeight,cr=o.getBoundingClientRect();
+ box.hidden=false;txt(head,'Lesson '+(tut.i+1)+' of '+LESSONS.length+' · '+CHAPTERS[l.c]+(l.steps.length>1?' · step '+(tut.k+1)+'/'+l.steps.length:''));txt(title,l.t);
+ txt(body,ok?'<b>✓ Well done!</b>':(t&&t.say)||s.say);txt(why,ok?'':l.w||'');next.style.display=s.done||ok?'none':'';next.textContent=tut.i==LESSONS.length-1&&tut.k==l.steps.length-1?'Finish':'Next ▸';
+ /* the rectangle to spotlight */
+ let r=null,label='TAP',soft=false;
+ if(t&&t.el&&vis(t.el)){const b=t.el.getBoundingClientRect();r={x:b.left-5,y:b.top-5,w:b.width+10,h:b.height+10};if(t.tag)label=t.tag;if(!s.done)label='LOOK';if(s.watch)label='WATCH'}
+ else if(t&&t.mini){const m=window.SF_HUD&&SF_HUD.map,v=view(),f=miniOff(),cx=m?m.x+MW/2:cr.left+f.x+v.w-MW/2-6,cy=m?m.y+H*MW/W/2:cr.top+f.y+6+H*MW/W/2;r={x:cx-MR-4,y:cy-MR-4,w:MR*2+8,h:MR*2+8}}
+ else if(t&&t.x!=null){if(tut.fresh){const p=proj(t.x,t.h,t.y);if(p.x<40||p.y<120||p.x>view().w-40||p.y>view().h*.7)look(t);tut.fresh--}
+  const p=proj(t.x,t.h,t.y),e=proj(t.x+t.r,t.h,t.y),rad=Math.max(24,Math.min(75,Math.abs(e.x-p.x)));
+  let cx=p.x+cr.left,cy=p.y+cr.top;soft=true;
+  if(p.x<=-900||cx<10||cx>W_-10||cy<60||cy>Ht-60){cx=Math.max(34,Math.min(W_-34,p.x<=-900?W_/2+(t.x-cam.x):cx));cy=Math.max(90,Math.min(Ht-90,p.y<=-900?Ht/2+(t.y-cam.y):cy));label='DRAG THIS WAY'}
+  if(s.watch&&label=='TAP')label='WATCH';r={x:cx-rad,y:cy-rad,w:rad*2,h:rad*2}}
+ drag.hidden=!(t&&t.drag);if(t&&t.drag){drag.style.left=W_/2-20+'px';drag.style.top=Ht*.42+'px'}
+ ring.hidden=tag.hidden=!r;
+ if(r){ring.className=soft?'soft':'';ring.style.cssText+=';left:'+r.x+'px;top:'+r.y+'px;width:'+r.w+'px;height:'+r.h+'px';ring.style.borderRadius=soft||t.mini?'50%':'12px';
+  txt(tag,label=='TAP'?'👆 TAP':label);const tw=tag.offsetWidth,above=r.y+r.h+34>Ht;tag.style.left=Math.max(4,Math.min(W_-tw-4,r.x+r.w/2-tw/2))+'px';tag.style.top=(above?r.y-30:r.y+r.h+5)+'px'}
+ /* keep the instructions off the thing being pointed at */
+ const bar=$('top'),top=pov?54:Math.max(44,bar?bar.getBoundingClientRect().bottom:0)+6,bh=box.offsetHeight,clash=y=>r&&y<r.y+r.h+30&&y+bh>r.y-6;
+ let y=top;if(clash(y)){const d=$('dock'),dr=d&&d.getBoundingClientRect(),low=(dr&&dr.width>W_*.7&&dr.top>Ht*.4?dr.top:Ht)-bh-8;y=!clash(low)?low:r.y+r.h+36+bh<Ht?r.y+r.h+36:Math.max(4,r.y-bh-36)}
+ box.style.top=Math.round(y)+'px'}
+requestAnimationFrame(frame);
+window.SF_COACH={advance,step:()=>tut&&[tut.i,tut.k],book:LESSONS};
+})();
 </script></body></html>
