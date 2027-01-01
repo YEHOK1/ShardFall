@@ -4390,6 +4390,31 @@ const FACS=[['Warhost','Armoured soldiers: single, tougher troopers with rifles.
 const pick={mode:'duel',f:FAC,e:FOE};
 try{const w=JSON.parse(get('sf_pick'));if(w&&MODE_NAMES[w.mode]&&w.mode!='tut')pick.mode=w.mode}catch(e){}
 let screen='title',tab=0;
+const HUB_ART=(()=>{
+const svg=(h,body)=>`<svg viewBox="0 0 320 ${h}" aria-hidden="true">${body}</svg>`,
+sky=(id,a,b)=>`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>`,
+shard=(x,y,k,c)=>`<path d="M${x} ${y-22*k} ${x+8*k} ${y-4*k} ${x+3*k} ${y+18*k} ${x-5*k} ${y+6*k} ${x-7*k} ${y-6*k}Z" fill="${c}"/>`;
+return{
+/* the last hive under a blood moon, ringed by broken spires */
+camp:svg(112,sky('hbA','#12060d','#7a1c1c')+`<rect width="320" height="112" fill="url(#hbA)"/><circle cx="160" cy="46" r="34" fill="#d8452c" opacity=".35"/><circle cx="160" cy="46" r="25" fill="#f0733c"/><circle cx="151" cy="40" r="6" fill="#b8402a"/><circle cx="170" cy="55" r="4" fill="#b8402a"/>
+<path d="M0 112V70L12 66 18 30 24 66 34 72 44 44 50 14 56 44 66 74 84 80 92 56 98 80 118 90V112ZM320 112V66L308 62 302 22 296 62 286 70 276 48 270 24 264 50 252 78 236 74 228 52 222 78 202 92V112Z" fill="#1d0a10"/>
+<path d="M112 112 128 82 138 88 146 60 154 78 160 38 166 78 174 60 182 88 192 82 208 112Z" fill="#0b0509"/>`+shard(160,76,.9,'#7df0d8')+`<path d="M160 88V112M146 112 156 92M174 112 164 92" stroke="#5fd8c0" stroke-width="1.5" opacity=".7"/><path d="M40 112Q96 92 150 108M280 112Q224 92 170 108" fill="none" stroke="#c9863a" stroke-width="1.5" stroke-dasharray="5 5"/>`),
+/* two hunters' blades crossed over a horned alien skull */
+multi:svg(84,sky('hbB','#04121a','#0d3a44')+`<rect width="320" height="84" fill="url(#hbB)"/><path d="M0 66 30 58 44 70 82 62 110 74 210 74 238 62 276 70 290 58 320 66V84H0Z" fill="#06171e"/>
+<path d="M92 10C110 14 126 34 150 46M228 10C210 14 194 34 170 46" stroke="#d6f6ff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M92 10 104 24 100 12ZM228 10 216 24 220 12Z" fill="#d6f6ff"/>
+<path d="M160 18C182 18 190 34 184 46 180 54 174 54 172 66L166 74 160 68 154 74 148 66C146 54 140 54 136 46 130 34 138 18 160 18Z" fill="#c9d8cf"/><path d="M140 30C122 26 116 14 118 4 124 16 136 18 148 22ZM180 30C198 26 204 14 202 4 196 16 184 18 172 22Z" fill="#8fa59c"/>
+<path d="M144 38 156 42 150 50ZM176 38 164 42 170 50Z" fill="#3fffd0"/><path d="M160 50 156 60 164 60Z" fill="#06171e"/>
+<g stroke="#4fd8ff" stroke-width="1" opacity=".55"><path d="M8 40H100M220 40H312M24 48H92M228 48H296"/></g>`),
+/* eyes in the dark, closing in on one shard */
+surv:svg(76,sky('hbC','#0d0204','#3a060a')+`<rect width="320" height="76" fill="url(#hbC)"/><path d="M0 76V36L14 52 20 24 32 56 46 38 54 62 72 50 80 70 100 60 112 76ZM320 76V36L306 52 300 24 288 56 274 38 266 62 248 50 240 70 220 60 208 76Z" fill="#14040a"/>
+<g fill="#ff3a2a">${[[38,48],[70,62],[96,34],[58,26],[122,56],[204,52],[226,30],[262,60],[284,44],[244,18],[116,16],[200,16]].map(([x,y],i)=>`<ellipse cx="${x}" cy="${y}" rx="${i%3?2.6:3.6}" ry="1.6"/><ellipse cx="${x+(i%3?9:12)}" cy="${y}" rx="${i%3?2.6:3.6}" ry="1.6"/>`).join('')}</g>
+<circle cx="160" cy="40" r="26" fill="#ff8a5a" opacity=".16"/>`+shard(160,40,1.25,'#ffd9a0')+`<path d="M132 70 150 58M188 70 170 58M160 76V66" stroke="#ff6a4a" stroke-width="2"/>`)}})();
+/* a thorned iron claw for each corner of a frame */
+const HUB_CLAWS=['tl','tr','bl','br'].map(k=>`<i class="claw ${k}" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M2 2H36L24 7 30 11 15 11 11 15 11 30 7 24 2 36Z"/><circle cx="7" cy="7" r="2.4"/></svg></i>`).join('');
+const hubHtml=()=>`<div class="hubWrap"><button data-hub="camp" class="card hubBox hubCamp">${HUB_CLAWS}<span class="hubArt">${HUB_ART.camp}</span><strong>Campaign</strong><em>The long descent</em><small>Story missions with objectives. Build a base, train an army and push down the trail.</small></button>
+<section class="hubBox hubMulti" aria-label="Multiplayer">${HUB_CLAWS}<span class="hubArt">${HUB_ART.multi}</span><h3>Multiplayer</h3><em>War of the hives</em>${card('data-hub="mode" data-crown="0"','Skirmish','Battles against the computer: one on one, teams or free for all.')+card('data-hub="mode" data-crown="1"','Crownfall','Hold the moving hill for points. First side to 180 wins.')}</section>
+<button data-m="surv" class="card hubBox hubSurv">${HUB_CLAWS}<span class="hubArt">${HUB_ART.surv}</span><strong>${MODE_NAMES.surv}</strong><em>The endless night</em><small>${ABOUT.surv}${sv.best?' Best: wave '+sv.best+'.':''}</small></button>
+${card('data-m="tut"',MODE_NAMES.tut,ABOUT.tut)}</div>`;
 const card=(attr,name,sub,on)=>`<button ${attr} class="card${on?' on':''}"><strong>${name}</strong>${sub?`<small>${sub}</small>`:''}</button>`;
 /* ----- the field manual ----- */
 const NOTE={h:'Mines bloodstone and carries it home.',p:'Draws moonlight from wells for heroes and upgrades.',t:'Cheap front-line fighter.',H:'Unarmed. Heals the most hurt friend nearby and follows wounded units.',s:'Slower, far tougher infantry.',m:'Long-range artillery. Weak up close.',w:'Flies over lakes and walls.',x:'Picks off targets from long range.',f:'Burns enemies at short range.',j:'Jumps over obstacles.',
@@ -4420,7 +4445,7 @@ function show(name){screen=name;const i=STEPS.indexOf(name);
  if(name=='enemy')h=card('data-e="mix"','Mixed','Rivals use the factions you did not pick.',pick.e=='mix')+FACS.map((f,n)=>card(`data-e="${n}"`,f[0],'',pick.e===''+n)).join('');
  if(name=='level')h=card('data-d="easy"','Easy','A slow opponent with a small army.')+card('data-d="normal"','Normal','A fair fight.')+card('data-d="hard"','Hard','Fast, rich and aggressive.');
  if(name=='manual')h=manual();
- if(name=='hub')h=card('data-hub="camp"','Campaign','Story missions with objectives. Build a base, train an army and push down the trail.')+card('data-hub="mode" data-crown="0"','Skirmish','Battles against the computer: one on one, teams or free for all.')+card('data-hub="mode" data-crown="1"','Crownfall','Hold the moving hill for points. First side to 180 wins.')+card('data-m="surv"',MODE_NAMES.surv,ABOUT.surv+(sv.best?' Best: wave '+sv.best+'.':''))+card('data-m="tut"',MODE_NAMES.tut,ABOUT.tut);
+ if(name=='hub')h=hubHtml();
  if(name=='camp')h=`<div class="pick three">${FACS.map((f,i)=>`<button data-cf="${i}" class="${i==pick.f?'on':''}">${f[0]}</button>`).join('')}</div>`+`<p class="hint">Difficulty</p><div class="pick four">${[['easy','Easy'],['medium','Medium'],['hard','Hard'],['brutal','Brutal']].map(([k,n])=>`<button data-cd="${k}" class="${k==campDiff()?'on':''}">${n}</button>`).join('')}</div><p class="hint">${{easy:'Weaker enemies, rare raids, extra bloodstone.',medium:'A fair fight.',hard:'Tougher, larger enemy forces and more raids.',brutal:'Huge forces, constant raids, little bloodstone and a longer hold.'}[campDiff()]}</p>`+card('data-mission="1"','1 · The Green Descent','Build a base, train an army and push down a jungle trail. Clear the nest, hold the beacon, then bring down the Elder.')+card('data-mission="2"','2 · The Siege Core','Ashen Wilds. Escort a siege crawler across the lava fields and seal the volcano.')+card('data-mission="3"','3 · Titan Hunt','Station Ruins. A giant machine walks the city. Break the three pylons that shield it, then bring it down.')+'<p class="hint">More missions to come.</p>';
  $('mBody').innerHTML=h;root.scrollTop=0}
 root.classList.add('m2');
@@ -6550,4 +6575,15 @@ window.addEventListener&&window.addEventListener('blur',()=>{if(mc_held.size){mc
 for(const id of ['bodyCam','exitCam','scopeBtn','pauseCam']){const el=$(id)||(id=='scopeBtn'&&zoomBtn);if(!el||!el.addEventListener||!el.onclick)continue;const act=el.onclick;let touched=false;
  el.addEventListener('pointerdown',e=>{touched=e.pointerType!='mouse';if(touched){e.preventDefault();act.call(el,e)}});
  el.onclick=e=>{if(touched&&e&&e.detail)return;return act.call(el,e)}}
+/* ---------- framed cards on the Choose your game screen ---------- */
+{const css=document.createElement('style');css.textContent=`
+.hubWrap{display:flex;flex-direction:column;gap:18px;padding:4px 3px}.hubWrap>*{margin:0!important}.hubArt{display:block;line-height:0;margin-bottom:8px;border:1px solid var(--edge);box-shadow:inset 0 0 14px #000}.hubArt svg{width:100%;height:auto;display:block}
+.hubWrap .hubBox{--edge:#a9712e;--glow:#ff7a2a;--deep:#2a0f0c;position:relative;display:block;width:100%;box-sizing:border-box;padding:10px 10px 14px!important;text-align:center!important;border:2px solid var(--edge)!important;border-radius:3px!important;outline:1px solid var(--edge);outline-offset:3px;box-shadow:0 0 0 2px #07040599,0 0 20px -2px var(--glow),inset 0 0 30px #000,inset 0 0 3px var(--glow)!important;background:radial-gradient(120% 70% at 50% 0,var(--deep),#0a0608 75%)!important}
+.hubWrap .hubMulti{--edge:#3d9aa8;--glow:#2fe0d0;--deep:#0a2630;display:flex;flex-direction:column;gap:8px}.hubMulti .hubArt{margin:0}.hubWrap .hubSurv{--edge:#a82a22;--glow:#ff1a12;--deep:#2c0509}
+.hubBox .claw{position:absolute;width:34px;height:34px;line-height:0;pointer-events:none;fill:var(--edge);filter:drop-shadow(0 0 4px var(--glow))}.claw.tl{left:-8px;top:-8px}.claw.tr{right:-8px;top:-8px;transform:scaleX(-1)}.claw.bl{left:-8px;bottom:-8px;transform:scaleY(-1)}.claw.br{right:-8px;bottom:-8px;transform:scale(-1)}
+.hubBox strong,.hubMulti h3{display:block;margin:0;font-family:Cinzel,Georgia,serif;font-size:21px!important;letter-spacing:4px;text-transform:uppercase;color:#f1e4cf;text-shadow:0 2px 0 #000,0 0 12px var(--glow)}.hubCamp strong{font-size:27px!important}
+.hubBox>em{display:block;margin:1px 0 6px;font:italic 11px Georgia,serif;letter-spacing:2px;color:var(--edge);filter:brightness(1.35)}.hubMulti>em{margin-top:-6px}
+.hubBox>small{display:block;font-size:12.5px!important}.hubMulti .card{width:100%;margin:0!important;border:1px solid #2a6f7c!important;border-left:4px solid #2fe0d0!important;border-radius:2px!important;background:linear-gradient(90deg,#0d2a31,#0a0c10)!important}
+@media (orientation:landscape){.hubWrap{display:grid;grid-template-columns:1fr 1fr;align-items:start}.hubWrap>.hubSurv{grid-column:1}.hubWrap>.hubMulti{grid-column:2;grid-row:1/span 2}.hubWrap>.card:last-child{grid-column:1/-1}}`;
+if(document.head&&document.head.appendChild)document.head.appendChild(css)}
 </script></body></html>
