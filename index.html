@@ -6395,6 +6395,19 @@ const bk_tap=(t,p)=>{if(place)return false;const b=bk_at(t,p);
  bk_paint();return true};
 {const old=draw;draw=function(){old.apply(this,arguments);if(bk_pick){if(!running||over)bk_shut();else bk_paint()}}}
 {const old=reset;reset=function(){bk_list=null;bk_shut();return old.apply(this,arguments)}}
+
+/* a glowing circle on the ground around every building that troops can enter */
+if(THREE.InstancedMesh&&THREE.RingGeometry&&window.THREE){
+const bg_M=120,bg_o=new THREE.Object3D();let bg_a=null,bg_b=null,bg_n=0,bg_key='';
+const bg_make=(inner,outer,op)=>{const g=new THREE.RingGeometry(inner,outer,48);g.rotateX(-Math.PI/2);
+ const q=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({color:0xff9a2a,transparent:true,opacity:op,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:false}),bg_M);q.frustumCulled=false;q.count=0;S.add(q);return q};
+const bg_old=draw;draw=function(){bg_old.apply(this,arguments);
+ if(!bg_a){bg_a=bg_make(.9,1,.95);bg_b=bg_make(1,1.16,.3)}
+ const p=.5+.5*Math.sin(performance.now()/420);bg_a.material.opacity=.75+.25*p;bg_b.material.opacity=.18+.22*p;
+ if(bg_n++%15)return;const list=running?bk_all().filter(b=>seen[fi(b.x+b.w/2,b.y+b.h/2)]):[],key=list.map(b=>b.id+':'+b.x+':'+b.y).join();if(key===bg_key)return;bg_key=key;
+ const n=Math.min(bg_M,list.length);for(let i=0;i<n;i++){const b=list[i],r=Math.hypot(b.w,b.h)/2+10;bg_o.position.set(b.x+b.w/2,3.5,b.y+b.h/2);bg_o.scale.set(r,1,r);bg_o.updateMatrix();bg_a.setMatrixAt(i,bg_o.matrix);bg_b.setMatrixAt(i,bg_o.matrix)}
+ for(const q of[bg_a,bg_b]){q.count=n;if(q.instanceMatrix)q.instanceMatrix.needsUpdate=true}};
+window.SF_SHELGLOW=()=>({shown:bg_a?bg_a.count:0,all:bk_all().length})}
 window.SF_BUNK={list:bk_all,tap:bk_tap,units:bk_units,order:bk_order,leave:bk_leave}}
 /* ---------- veterancy, army size, field medics, passive levels and unit card abilities ---------- */
 const POP={h:2,p:2,t:2,H:2,s:4,m:5,w:4,x:3,f:3,j:3,r:4,i:7,v:5,z:8,q:5,c:8,k:15,l:15,n:15};
