@@ -6555,4 +6555,8 @@ document.addEventListener('keydown',e=>{if(!mc_on()||!running||over||e.metaKey||
 document.addEventListener('keyup',e=>{const c=e.code;if(mc_held.delete(c))mc_sticks();if(c=='Space'&&mc_on())firing=false});
 window.addEventListener&&window.addEventListener('blur',()=>{if(mc_held.size){mc_held.clear();mc_sticks()}mc_drag=false;firing=false});
 }
+/* ---------- unit cam buttons answer a second finger while another is holding a stick ---------- */
+for(const id of ['bodyCam','exitCam','scopeBtn','pauseCam']){const el=$(id)||(id=='scopeBtn'&&zoomBtn);if(!el||!el.addEventListener||!el.onclick)continue;const act=el.onclick;let touched=false;
+ el.addEventListener('pointerdown',e=>{touched=e.pointerType!='mouse';if(touched){e.preventDefault();act.call(el,e)}});
+ el.onclick=e=>{if(touched&&e&&e.detail)return;return act.call(el,e)}}
 </script></body></html>
