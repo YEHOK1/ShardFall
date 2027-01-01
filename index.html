@@ -5088,7 +5088,14 @@ body #dock #bar.four button.th[data-a]{background-size:30px 30px!important;paddi
 #sfSel{position:fixed;z-index:4;display:flex;gap:4px;justify-content:center;align-items:flex-end;flex-wrap:wrap-reverse;pointer-events:none}
 #sfSel[hidden]{display:none}
 #sfSel section{display:flex;gap:2px;align-items:center;margin:0;position:relative}
-body #sfSel button.ab{position:absolute;left:-3px;bottom:13px;width:30px!important;height:30px!important;min-height:0!important;border-radius:50%!important;border:2px solid currentColor!important;background:#120a0cf5!important;box-shadow:0 0 8px currentColor!important;z-index:2}
+body #sfSel button.ab{position:absolute;left:-13px;top:-13px;width:26px!important;height:26px!important;min-height:0!important;border-radius:50%!important;border:2px solid currentColor!important;background:#120a0cf5!important;box-shadow:0 0 8px currentColor!important;z-index:2}
+#sfSel section{margin:13px 0 0 13px}
+#sfSel{column-gap:0!important}
+#sfSel section>div{width:48px;height:48px}
+#sfSel section img{width:46px;height:46px}
+#sfSel section span{position:absolute;left:0;right:0;bottom:0;background:#140c0ed9;font:7.5px/11px system-ui}
+#sfSel section>div>b{top:0;border-radius:0 0 0 7px;min-width:15px;font:bold 11px/14px system-ui}
+body #sfSel section>button:not(.ab){height:34px!important;width:20px!important}
 #sfSel .ab em{position:absolute;inset:2px;display:block}#sfSel .ab i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 13px system-ui;font-style:normal;color:#fff;text-shadow:0 0 4px #000}#sfSel .ab.off em{opacity:.25}
 #sfSel div{position:relative;width:52px;height:62px;border:1px solid #ffc24a;border-radius:7px;background:#140c0ef0;box-shadow:0 0 7px #ffc24a99;overflow:hidden}
 #sfSel div{pointer-events:auto;cursor:pointer;touch-action:manipulation}#sfSel div:active{transform:scale(.92);border-color:#fff}
@@ -6431,4 +6438,27 @@ function cardUse(type){if(!running||paused||over)return;const list=sel.filter(u=
  for(const u of list){if(u.pStun>clock)continue;const w=pwWait(u,0);if(w>0){waiting=Math.min(waiting,w);continue}const at=cardAim(u,kind,o);if(!at){none=true;continue}
   u.a=at.x==u.x&&at.y==u.y?u.a:Math.atan2(at.y-u.y,at.x-u.x);pwUse(u,0,at,1,2);used++}
  say(used?name+': '+PW_KIND[kind]:none?name+': no enemy in reach':waiting<1e9?name+' ready in '+Math.ceil(waiting)+'s':name+' is not ready')}
+/* ---------- build buttons: shrink the words until all of them show, in either orientation ---------- */
+if(document.createRange&&document.head&&document.head.appendChild){
+const st=document.createElement('style');st.textContent='body #bar button[data-a],body #dock #bar button[data-a],body #dock #bar.four button[data-a]{line-height:1.08!important;letter-spacing:0!important;overflow:hidden;overflow-wrap:break-word}';document.head.appendChild(st);
+const range=document.createRange();
+const fits=b=>{range.selectNodeContents(b);const r=b.getBoundingClientRect(),cs=getComputedStyle(b),l=r.left+parseFloat(cs.paddingLeft)-1,rt=r.right-parseFloat(cs.paddingRight)+1;
+ for(const q of range.getClientRects())if(q.width&&(q.top<r.top+1||q.bottom>r.bottom-1||q.left<l||q.right>rt))return false;return true};
+let n=0;const old=draw;draw=function(){old.apply(this,arguments);if(++n%4)return;const bar=$('bar');if(!bar||!bar.children)return;
+ for(const b of bar.children){if(b.hidden||!b.offsetWidth)continue;const key=[b.textContent,b.offsetWidth,b.offsetHeight,b.className,bar.className,innerWidth,document.fonts&&document.fonts.status].join('|');if(b.fitKey===key)continue;b.fitKey=key;
+  b.style.removeProperty('font-size');let s=parseFloat(getComputedStyle(b).fontSize)||12;while(!fits(b)&&s>6.5){s-=.5;b.style.setProperty('font-size',s+'px','important')}
+  b.fitKey=[b.textContent,b.offsetWidth,b.offsetHeight,b.className,bar.className,innerWidth,document.fonts&&document.fonts.status].join('|')}}
+window.SF_FIT=fits}
+/* ---------- cam abilities: small, and tucked in beside whichever joystick is on the left ---------- */
+if(document.head&&document.head.appendChild){
+const css=document.createElement('style');css.textContent=`#hud>#powers{transform:none!important;gap:4px!important}
+#powers button{width:52px!important;gap:2px!important}#powers span{width:46px!important;height:46px!important}
+#powers span b{font-size:12px!important}#powers small{font-size:8.5px!important;max-width:54px!important;min-height:20px!important}
+@media (orientation:portrait){#hud>#powers{gap:3px!important}#powers button{width:42px!important}#powers span{width:40px!important;height:40px!important}#powers small{max-width:43px!important;font-size:7.5px!important}}
+#hud>#powers.col{flex-direction:column}`;document.head.appendChild(css);
+const old=draw;draw=function(){old.apply(this,arguments);const bar=$('powers');if(!bar||!pov||bar.style.display=='none')return;
+ const a=$('stL'),b=$('stR');if(!a||!b||!a.getBoundingClientRect)return;const p=a.getBoundingClientRect(),q=b.getBoundingClientRect(),l=p.left<q.left?p:q,r=p.left<q.left?q:p,h=(bar.offsetParent||document.body).getBoundingClientRect();if(!l.width)return;
+ const narrow=r.left-l.right<(innerWidth>innerHeight?176:136);bar.classList.toggle('col',narrow);
+ const x_=Math.round(l.right-h.left+(narrow||innerWidth<=innerHeight?2:10))+'px',y=Math.round(h.bottom-l.bottom+6)+'px';
+ if(bar.style.left!==x_)bar.style.left=x_;if(bar.style.bottom!==y)bar.style.setProperty('bottom',y,'important')}}
 </script></body></html>
