@@ -221,23 +221,28 @@ const STATION=MAP=='station',JUNGLE=MAP=='jungle',FROSTMAP=MAP=='frost',SANDMAP=
 /* ---------- Frozen Coast terrain: beach, middle shelf and clifftop. Height is drawn only; rules stay flat ---------- */
 const terrZ=(x,z)=>z+150*Math.sin(x*.0024)+55*Math.sin(x*.0061+1.7);
 const smooth_=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
+const SEED=(()=>{try{const k=localStorage.getItem('sf_seed');if(k!==null){localStorage.removeItem('sf_seed');return +k}}catch(e){}return 1+(Math.random()*2147000000|0)})();
 /* every map: matches get two tall cliffs that ground units can only pass by ramps (not the campaign or Shardloop) */
-const CLIFF=!(CAMP||CAMP2||CAMP3||CAMP4||CAMP5||CAMP6)&&!(typeof window!='undefined'&&window.name=='sfloop'),LIFT=HILLS||CLIFF,CL=[1200,2420],RAMPS=[500,1900,3300],CLH=110;
+const CLIFF=!(CAMP||CAMP2||CAMP3||CAMP4||CAMP5||CAMP6)&&!(typeof window!='undefined'&&window.name=='sfloop'),LIFT=HILLS||CLIFF,CLH=110;
+/* each new layout draws its own cliff lines and ramp places */
+const CRN=(()=>{let s=(SEED%2147483646*31+11)%2147483646+1;const f=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<12;i++)f();return(a,b)=>a+f()*(b-a)})();
+const CL=[CRN(1040,1200)|0,CRN(2400,2560)|0],RAMPS=CL.map(()=>[CRN(360,900)|0,CRN(1550,2250)|0,CRN(2900,3440)|0]),R_OF=c=>RAMPS[c===CL[0]?0:1];
+const CW=[CRN(90,160),CRN(.0019,.0031),CRN(0,6.28),CRN(35,65),CRN(.005,.0076),CRN(0,6.28),CRN(0,6.28),CRN(0,6.28)].map(v=>+v.toFixed(5));
 /* ragged cliff line, and broad ramps that wind through it and flare at both mouths */
-const cqOff=x=>150*Math.sin(x*.0024)+55*Math.sin(x*.0061+1.7)+16*Math.sin(x*.023)+9*Math.sin(x*.057+2),cq=(x,z)=>z+cqOff(x),RLEN=235;
+const cqOff=x=>CW[0]*Math.sin(x*CW[1]+CW[2])+CW[3]*Math.sin(x*CW[4]+CW[5])+16*Math.sin(x*.023+CW[6])+9*Math.sin(x*.057+CW[7]),cq=(x,z)=>z+cqOff(x),RLEN=235;
 const rampU=(x,q,c,r)=>{const d=q-c;return[Math.abs(x-r-55*Math.sin(d*.011+r*.002)),185+70*Math.min(1,(d/230)**2)]};
-const rampM=(x,q,c)=>{let m=0;for(const r of RAMPS){const[u,hw]=rampU(x,q,c,r);m=Math.max(m,1-smooth_(hw-45,hw+65,u))}return m};
+const rampM=(x,q,c)=>{let m=0;for(const r of R_OF(c)){const[u,hw]=rampU(x,q,c,r);m=Math.max(m,1-smooth_(hw-45,hw+65,u))}return m};
 const lvl=(x,z)=>{const q=cq(x,z);return q<CL[0]?2:q<CL[1]?1:0};
-const cliffAt=(x,z,r=8)=>{const q=cq(x,z);return CL.some(c=>Math.abs(q-c)<42+r*.6&&!RAMPS.some(k=>{const[u,hw]=rampU(x,q,c,k);return u<hw-r*.5}))};
+const cliffAt=(x,z,r=8)=>{const q=cq(x,z);return CL.some(c=>Math.abs(q-c)<42+r*.6&&!R_OF(c).some(k=>{const[u,hw]=rampU(x,q,c,k);return u<hw-r*.5}))};
 const cliffH=(x,z)=>{const q=cq(x,z);let h=0;for(const c of CL){const w=34+(RLEN-34)*rampM(x,q,c);h+=CLH*(1-smooth_(c-w,c+w,q))}return h};
 const edgeK=(x,z)=>x<-4000?0:smooth_(30,60,Math.max(Math.abs(x),Math.abs(z)));
 const camH=()=>{const X=pov?pov.x:rigc.x===null?cam.x:rigc.x,Y=pov?pov.y:rigc.x===null?cam.y:rigc.y;return CLIFF&&!pov?[-150,-100,-50,0,50,100,150].reduce((a,d)=>a+terrH(X,Y+d),0)/7:terrH(X,Y)};
 const baseH=SANDMAP?(x,z)=>(26*Math.pow(.5+.5*Math.sin(z*.0065+1.8*Math.sin(x*.0017)),3)+8*(.5+.5*Math.sin(x*.009)*Math.sin(z*.011))):(x,z)=>STATION?0:3*Math.sin(x*.011)*Math.sin(z*.013);
 const terrH=CLIFF?(x,z)=>(cliffH(x,z)+baseH(x,z))*edgeK(x,z):FROSTMAP?(x,z)=>{const q=terrZ(x,z);return(58*(1-smooth_(1080,1320,q))+58*(1-smooth_(2300,2540,q))+5*Math.sin(x*.011)*Math.sin(z*.013))*(x<-4000?0:smooth_(30,60,Math.max(Math.abs(x),Math.abs(z))))}:SANDMAP?(x,z)=>(26*Math.pow(.5+.5*Math.sin(z*.0065+1.8*Math.sin(x*.0017)),3)+8*(.5+.5*Math.sin(x*.009)*Math.sin(z*.011)))*(x<-4000?0:smooth_(30,60,Math.max(Math.abs(x),Math.abs(z)))):()=>0;
-const TERR_GL=CLIFF?`float rampM(float x,float q,float c){float d=q-c;float k=min(1.,(d/230.)*(d/230.));float hw=185.+70.*k;float m=0.;
- m=max(m,1.-smoothstep(hw-45.,hw+65.,abs(x-500.-55.*sin(d*.011+1.))));m=max(m,1.-smoothstep(hw-45.,hw+65.,abs(x-1900.-55.*sin(d*.011+3.8))));m=max(m,1.-smoothstep(hw-45.,hw+65.,abs(x-3300.-55.*sin(d*.011+6.6))));return m;}
-float terrH(vec2 p){float q=p.y+150.*sin(p.x*.0024)+55.*sin(p.x*.0061+1.7)+16.*sin(p.x*.023)+9.*sin(p.x*.057+2.);float h=0.;
- float w=34.+201.*rampM(p.x,q,1200.);h+=110.*(1.-smoothstep(1200.-w,1200.+w,q));w=34.+201.*rampM(p.x,q,2420.);h+=110.*(1.-smoothstep(2420.-w,2420.+w,q));
+const GF=v=>v.toFixed(5);
+const TERR_GL=CLIFF?`float rm1(float x,float d,float r){float k=min(1.,(d/230.)*(d/230.));float hw=185.+70.*k;return 1.-smoothstep(hw-45.,hw+65.,abs(x-r-55.*sin(d*.011+r*.002)));}
+float terrH(vec2 p){float q=p.y+${GF(CW[0])}*sin(p.x*${GF(CW[1])}+${GF(CW[2])})+${GF(CW[3])}*sin(p.x*${GF(CW[4])}+${GF(CW[5])})+16.*sin(p.x*.023+${GF(CW[6])})+9.*sin(p.x*.057+${GF(CW[7])});float h=0.,d,w;
+${CL.map((c,i)=>` d=q-${GF(c)};w=34.+201.*max(max(rm1(p.x,d,${GF(RAMPS[i][0])}),rm1(p.x,d,${GF(RAMPS[i][1])})),rm1(p.x,d,${GF(RAMPS[i][2])}));h+=110.*(1.-smoothstep(${GF(c)}-w,${GF(c)}+w,q));`).join('\n')}
  ${SANDMAP?'float a=.5+.5*sin(p.y*.0065+1.8*sin(p.x*.0017));h+=26.*a*a*a+8.*(.5+.5*sin(p.x*.009)*sin(p.y*.011));':STATION?'':'h+=3.*sin(p.x*.011)*sin(p.y*.013);'}
  return h*(p.x<-4000.?0.:smoothstep(30.,60.,max(abs(p.x),abs(p.y))));}
 `:FROSTMAP?`float terrH(vec2 p){float q=p.y+150.*sin(p.x*.0024)+55.*sin(p.x*.0061+1.7);return(58.*(1.-smoothstep(1080.,1320.,q))+58.*(1.-smoothstep(2300.,2540.,q))+5.*sin(p.x*.011)*sin(p.y*.013))*(p.x<-4000.?0.:smoothstep(30.,60.,max(abs(p.x),abs(p.y))));}
@@ -605,7 +610,6 @@ const MSPOTS=[...quad([[850,300]]).map(p=>[...p,'ext']),...quad([[800,1200]]).ma
 const MACHINE={ext:['Extractor','#e8b45a'],heal:['Repair beacon','#5affb0'],eye:['Watch array','#8ad4ff'],obe:['Obelisk','#ff5a4a']};
 const BASES=[[330,H-340],[W-330,340],[330,340],[W-330,H-340],[W/2,H-340],[W/2,340]],RELICS=[['ossuary',W/2,1150],['ossuary',W/2,H-1150],['foundry',450,1660],['foundry',W-450,H-1660],['aerie',W/2-400,H/2],['aerie',W/2+400,H/2]];
 /* station map: a fresh layout each visit; fair because every quarter mirrors the others. Seed 0 is the old fixed layout */
-const SEED=(()=>{try{const k=localStorage.getItem('sf_seed');if(k!==null){localStorage.removeItem('sf_seed');return +k}}catch(e){}return 1+(Math.random()*2147000000|0)})();
 function shuffleLayout(seed){let s=seed%2147483646+1;const rn=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<8;i++)rn();
 const HX=W/2,HY=H/2,flip=(x,y,i)=>[i&1?W-x:x,i&2?H-y:y];
 // [clearance radius, distance kept from a home base, apply]
@@ -643,11 +647,19 @@ if(CAMP){let z=(SEED||7)%2147483646+1;const rn=()=>(z=z*16807%2147483647)/214748
  BASES[0]=[360,3240];
  /* ore at home, and at each checkpoint so a forward outpost can be planted there */
  CRYSTALS.push([230,3040],[230,3440],[650,3470],[a1[0]-40,a1[1]-200],[a1[0]+60,a1[1]+200],[a2[0]+190,a2[1]-60],[a2[0]-150,a2[1]+150]);WELLS.push([660,3010],[a2[0]+60,a2[1]-210])}
-if(CLIFF){const out=(x,y,m)=>{const q=terrZ(x,y);for(const c of CL)if(Math.abs(q-c)<m)return y+(q<c?c-m-q:c+m-q);return y};
+if(CLIFF){const bad=(x,y,r)=>CL.some(c=>{const q=cq(x,y),d=Math.abs(q-c);return d<70+r||d<RLEN+20+r&&(rampM(x,q,c)>0||rampM(x-r,q,c)>0||rampM(x+r,q,c)>0)});
+ /* loose scenery standing in a ramp is simply taken away */
  for(const l of[ROCKS,CLIFFS,MONOS,PITS,LAKES])for(let i=l.length-1;i>=0;i--){const[x,y,r]=l[i],q=cq(x,y);if(CL.some(c=>Math.abs(q-c)<RLEN+30+r&&rampM(x,q,c)>0))l.splice(i,1)}
- for(const l of[CRYSTALS,WELLS,VENTS,NESTS,MSPOTS,TURRETS,ROCKS,CLIFFS,MONOS,PITS,LAKES])for(const p of l)p[1]=out(p[0],p[1],80+(typeof p[2]=='number'?p[2]:25));
- for(const p of RELICS){p[2]=out(p[1],p[2],140);const q=cq(p[1],p[2]);for(const c of CL)if(Math.abs(q-c)<RLEN+60&&rampM(p[1],q,c)>.2)p[2]+=q<c?c-RLEN-60-q:c+RLEN+60-q}
- for(const p of RUINS.concat(CITY)){const cy=p[1]+p[3]/2;p[1]+=out(p[0]+p[2]/2,cy,80+Math.max(p[2],p[3])/2)-cy}
+ const items=[],add_=(p,x,y,r,set,drop)=>items.push({p,x,y,r,set,drop});
+ for(const[l,r]of[[CRYSTALS,45],[WELLS,45],[VENTS,60],[NESTS,80],[MSPOTS,70],[TURRETS,60]])for(const p of l)add_(p,p[0],p[1],r,(x,y)=>{p[0]=x;p[1]=y});
+ for(const p of RELICS)add_(p,p[1],p[2],85,(x,y)=>{p[1]=x;p[2]=y});
+ for(const l of[ROCKS,CLIFFS,MONOS,PITS,LAKES])for(const p of l)add_(p,p[0],p[1],p[2],(x,y)=>{p[0]=x;p[1]=y},l);
+ for(const l of[RUINS,CITY])for(const p of l)add_(p,p[0]+p[2]/2,p[1]+p[3]/2,Math.hypot(p[2],p[3])/2,(x,y)=>{p[0]=x-p[2]/2;p[1]=y-p[3]/2},l);
+ const open=(it,x,y,gap)=>x>it.r+30&&y>it.r+30&&x<W-it.r-30&&y<H-it.r-30&&Math.abs(y-H/2)>it.r+55&&Math.hypot(x-W/2,y-H/2)>it.r+175&&!bad(x,y,it.r)&&
+  BASES.every(([a,b])=>Math.hypot(x-a,y-b)>it.r+230)&&items.every(o=>o===it||o.gone||Math.hypot(x-o.x,y-o.y)>it.r+o.r+gap);
+ for(const it of items.filter(it=>bad(it.x,it.y,it.r)).sort((a,b)=>b.r-a.r)){let found=null;
+  for(const gap of[18,4]){for(let k=1;k<=60&&!found;k++)for(let a=0;a<24&&!found;a++){const t=a/24*6.283+k*.13,x=it.x+Math.cos(t)*k*20,y=it.y+Math.sin(t)*k*20;if(open(it,x,y,gap))found=[x|0,y|0]}if(found)break}
+  if(found){it.x=found[0];it.y=found[1];it.set(...found)}else if(it.drop){it.gone=true;const i=it.drop.indexOf(it.p);if(i>=0)it.drop.splice(i,1)}}
 }
 /* is a footprint of radius r touching a cliff face or a ramp? */
 const cliffNear=(x,y,r)=>{if(!CLIFF)return false;const q=cq(x,y);return CL.some(c=>Math.abs(q-c)<60+r||Math.abs(q-c)<RLEN+r&&rampM(x,q,c)>0)};
@@ -677,9 +689,9 @@ for(let t=0,n=0;t<600&&n<2;t++){const x=80+rn()*(W/2-160),y=80+rn()*(H/2-240),r=
 for(const f of made)for(const [fx,fy] of[[0,0],[1,0],[0,1],[1,1]]){const m=([x,y])=>[fx?W-x:x,fy?H-y:y],pts=f.pts.map(m),end=m(f.at||f.pts[f.pts.length-1]);
   if(pts.length){FLOWS.push(pts);for(const [x,y] of pts)LAVA.push([x,y,15])}LPOOLS.push([end[0],end[1],f.pr]);LAVA.push([end[0],end[1],f.pr*.9])}}
 /* the Frozen Coast has no lava: where the pools would be, the ice is thin */
-const ICE=FROSTMAP?LPOOLS.map(([x,y,r])=>({x,y,r:r*1.15,s:0,broke:0})):[];if(CLIFF)for(const p of ICE)for(const c of CL){const q=terrZ(p.x,p.y),m=70+p.r;if(Math.abs(q-c)<m)p.y+=q<c?c-m-q:c+m-q}
+const ICE=FROSTMAP?LPOOLS.map(([x,y,r])=>({x,y,r:r*1.15,s:0,broke:0})):[];if(CLIFF)for(const p of ICE)for(const c of CL){const q=cq(p.x,p.y),m=70+p.r;if(Math.abs(q-c)<m)p.y+=q<c?c-m-q:c+m-q}
 const SINK=SANDMAP||MARSHMAP?LPOOLS.map(([x,y,r])=>({x,y,r:r*1.1})):[];if(HILLS)LAVA.length=FLOWS.length=LPOOLS.length=0;
-if(CLIFF)for(const p of SINK)for(const c of CL){const q=terrZ(p.x,p.y),m=70+p.r;if(Math.abs(q-c)<m)p.y+=q<c?c-m-q:c+m-q}
+if(CLIFF)for(const p of SINK)for(const c of CL){const q=cq(p.x,p.y),m=70+p.r;if(Math.abs(q-c)<m)p.y+=q<c?c-m-q:c+m-q}
 /* mission 2's road from the home hive to the volcano, kept clear of rock and ruin */
 const ROAD=[[640,3150],[900,2900],[1220,3200],[1760,3300],[2350,3120],[2850,2720],[2560,2260],[2040,2430],[1900,2080]];
 const nearRoad=(x,y)=>{let d=1e9;for(let i=1;i<ROAD.length;i++){const [ax,ay]=ROAD[i-1],[bx,by]=ROAD[i],u=bx-ax,v=by-ay,k=Math.max(0,Math.min(1,((x-ax)*u+(y-ay)*v)/(u*u+v*v)));d=Math.min(d,Math.hypot(x-ax-u*k,y-ay-v*k))}return d};
@@ -701,7 +713,7 @@ if(CAMP4||CAMP5||CAMP6){const drop_=(l,f)=>{for(let i=l.length-1;i>=0;i--)if(f(l
  const off=(x,y)=>Math.min(...(CAMP6?HEARTS:CAMP5?TOMBS:BEACONS).map(([a,b])=>Math.hypot(x-a,y-b)));
  for(const l of[LAKES,PITS,ROCKS,CLIFFS,MONOS,CONES])drop_(l,([x,y,r])=>off(x,y)<r+190);
  for(const l of[RUINS,CITY])drop_(l,([x,y,w,h])=>off(x+w/2,y+h/2)<Math.hypot(w,h)/2+180);drop_(VENTS,([x,y])=>off(x,y)<170)}
-function taken(px,py,r){return LAVA.some(([a,b,q])=>Math.hypot(px-a,py-b)<q+r)||blocked(px,py,r)||BRIDGES.some(b=>Math.abs(px-b)<85+r&&Math.abs(py-H/2)<125+r)||SITES.some(([a,b,q])=>Math.hypot(px-a,py-b)<q+r)}
+function taken(px,py,r){return cliffNear(px,py,r)||LAVA.some(([a,b,q])=>Math.hypot(px-a,py-b)<q+r)||blocked(px,py,r)||BRIDGES.some(b=>Math.abs(px-b)<85+r&&Math.abs(py-H/2)<125+r)||SITES.some(([a,b,q])=>Math.hypot(px-a,py-b)<q+r)}
 const G=35,COLS=Math.ceil(W/G),ROWS=Math.ceil(H/G);
 function blocked(px,py,r=8){const inC=([a,b,q])=>Math.hypot(px-a,py-b)<q+r;
 return px<0||py<0||px>W||py>H||CLIFF&&cliffAt(px,py,r)||CAMP&&(campOut(px,py)>-r*.6||barred(px,py,r))||(Math.abs(py-H/2)<45+r&&!BRIDGES.some(b=>Math.abs(px-b)<70-r))||Math.hypot(px-W/2,py-H/2)<150+r||GATES.some(g=>g.closed&&Math.abs(px-g.x)<70+r&&Math.abs(py-g.y)<10+r)||LAKES.some(inC)||PITS.some(inC)||ROCKS.some(inC)||CLIFFS.some(inC)||MONOS.some(inC)||CONES.some(inC)||RUINS.concat(CITY).some(([a,b,w,h])=>px>a-r&&px<a+w+r&&py>b-r&&py<b+h+r)}
@@ -722,7 +734,7 @@ for(const [u,v] of STEPS){const nx=cx+u,ny=cy+v,m=ny*COLS+nx;if(nx<0||ny<0||nx>=
 const p=[];for(let c=best;c!=s0;c=came[c])p.unshift(mid(c));return p}
 const flies=e=>'wpljvEFG'.includes(e.type)&&!(e.type=='p'&&graft(e.own));
 function go(e,p,dt,stop){if(dist(e,p)<=stop)return true;
- if(CLIFF&&!flies(e)&&cliffAt(e.x,e.y,0)){const q=terrZ(e.x,e.y),c=q<(CL[0]+CL[1])/2?CL[0]:CL[1];e.y+=(q<c?-1:1)*(e.sp||60)*dt;return false}
+ if(CLIFF&&!flies(e)&&cliffAt(e.x,e.y,0)){const q=cq(e.x,e.y),c=q<(CL[0]+CL[1])/2?CL[0]:CL[1];e.y+=(q<c?-1:1)*(e.sp||60)*dt;return false}
 let open=true;if(!flies(e)){const k=cell(p);if(e.ck!=k||clock>=e.ct){e.ck=k;e.ct=clock+.25+Math.random()*.1;e.cv=clear(e,p)}open=e.cv}
 if(!open){const k=cell(p);if(!e.path||e.key!=k&&clock>=e.pt){e.key=k;e.pt=clock+.8;e.path=route(e,p)}
 while(e.path.length&&dist(e,e.path[0])<8)e.path.shift();if(!e.path.length){e.path=null;return dist(e,p)<90}p=e.path[0];stop=0}else e.path=null;
@@ -1304,7 +1316,7 @@ function draw(){const v=view(),d=Math.min(devicePixelRatio,2);
 const now=performance.now();
 if(o.width!=Math.round(v.w*d)||o.height!=Math.round(v.h*d)){o.width=v.w*d;o.height=v.h*d;R.setSize(v.w,v.h,false);P.aspect=v.w/v.h;P.updateProjectionMatrix()}
 if(pov&&(pov.hp<=0||over)){const died=pov.hp<=0;povOff();if(died)say('Your unit has fallen')}
-director(Math.min(.05,Math.max(.001,(now-prevT)/1000)));S.fog.near=430*(window.SF_FOGZ||zoom);S.fog.far=1150*(window.SF_FOGZ||zoom);sun.position.set(cam.x-350,600,cam.y-200);sun.target.position.set(cam.x,0,cam.y);
+director(Math.min(.05,Math.max(.001,(now-prevT)/1000)));S.fog.near=430*(window.SF_FOGZ||zoom);S.fog.far=1150*(window.SF_FOGZ||zoom);if(pov){S.fog.near=Math.min(S.fog.near,190);S.fog.far=Math.min(S.fog.far,1060)}sun.position.set(cam.x-350,600,cam.y-200);sun.target.position.set(cam.x,0,cam.y);
 ripple.offset.set(clock*.03,clock*.05);flora.forEach((g,i)=>g.rotation.z=Math.sin(clock*1.4+i)*.09);
 const dt=Math.min(.05,(now-prevT)/1000);prevT=now;effects(dt);
 paintFog();drawCaps();drawEnv();
@@ -1929,7 +1941,7 @@ for(const q of[c.map((v,j)=>v+u[j]*1.5),c.map((v,j)=>v+w[j]),c.map((v,j)=>v-u[j]
 const grow=(a,dir,len,rad,depth)=>{const mid=a.map((q,k)=>q+dir[k]*len*.5+(wr()-.5)*len*.22),end=a.map((q,k)=>q+dir[k]*len+(wr()-.5)*len*.22);tube(a,mid,rad,rad*.82);tube(mid,end,rad*.82,rad*.6);
 if(depth<=0){if(wr()<.75)leaf(end);return}const n=depth>1?3:2;for(let i=0;i<n;i++){const t=wr()*6.283,nd=[dir[0]+Math.cos(t)*.85,dir[1]*.55+wr()*.55,dir[2]+Math.sin(t)*.85],l=Math.hypot(...nd);grow(i?mid.map((q,k)=>q+(end[k]-q)*wr()):end,nd.map(q=>q/l),len*(.62+wr()*.16),rad*.52,depth-1)}};
 grow([0,0,0],[0,1,0],.45,.075,3);for(let i=0;i<5;i++){const t=i*1.26+wr();tube([0,.09,0],[Math.cos(t)*.2,0,Math.sin(t)*.2],.04,.008)}return rawGeo(pos,col)}
-function swayMaterial(bend,push){const m=new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true,side:THREE.DoubleSide});m.onBeforeCompile=sh=>{sh.uniforms.uT=WT;sh.uniforms.uWind=WW;sh.uniforms.uPush={value:PUSH};
+function swayMaterial(bend,push){const m=new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true,side:THREE.DoubleSide});m.defines={HAZE:''};m.onBeforeCompile=sh=>{sh.uniforms.uT=WT;sh.uniforms.uWind=WW;sh.uniforms.uPush={value:PUSH};
 sh.vertexShader='uniform float uT,uWind;uniform vec3 uPush[12];\n'+sh.vertexShader.replace('#include <project_vertex>',`vec4 mvPosition=vec4(transformed,1.);
 #ifdef USE_INSTANCING
  mvPosition=instanceMatrix*mvPosition;
@@ -7082,6 +7094,7 @@ const off_=(p,x,y)=>Math.hypot(Math.max(Math.abs(x-p.x)-PW_/2,0),Math.max(Math.a
 /* nothing may sit on or crowd a plot: resources, wells, vents, relics, nests, guns, hazards */
 const clash=p=>{const hit=(x,y,m)=>off_(p,x,y)<m;
  if(A.concat(K||[]).some(q=>q&&hit(q.x,q.y,55)))return 'resource';
+ if(cliffNear(p.x,p.y,100))return 'hazard';
  if(VENTS.some(([a,b])=>hit(a,b,55))||MACH.some(q=>hit(q.x,q.y,50))||CAPS.some(q=>hit(q.x,q.y,60))||NESTS.some(([a,b])=>hit(a,b,75))||TURRETS.some(([a,b])=>hit(a,b,50)))return 'site';
  if(LAVA.some(([a,b,q])=>hit(a,b,q+12))||[...ICE,...SINK].some(q=>hit(q.x,q.y,q.r+12))||(window.SF_MARSH&&SF_MARSH.vents.some(q=>hit(q.x,q.y,66))))return 'hazard';
  return ''};
@@ -8279,7 +8292,7 @@ const frostGround=cv=>{const g=cv&&cv.getContext('2d');if(!g||!g.createImageData
   const lip=steep>.25&&(CLIFF?(h>96&&h<108)||(h>206&&h<218):(h>50&&h<58)||(h>108&&h<115));if(lip){r=238;gg=244;b=255}
   if(CLIFF){const q=cq(x,z);for(const c of CL){const d=q-c;if(Math.abs(d)>300)continue;const m=rampM(x,q,c)*(1-smooth_(220,300,Math.abs(d)));if(m<=0)continue;
    const snow=190+n*12+fine*14;r+=(snow-r)*m;gg+=(snow+9-gg)*m;b+=(snow+24-b)*m;
-   for(const k of RAMPS){const u=Math.abs(x-k-55*Math.sin(d*.011+k*.002)-22*Math.sin(d*.027)),t=(1-smooth_(30,95+25*n,u))*m*(.75+.25*fine);
+   for(const k of R_OF(c)){const u=Math.abs(x-k-55*Math.sin(d*.011+k*.002)-22*Math.sin(d*.027)),t=(1-smooth_(30,95+25*n,u))*m*(.75+.25*fine);
     const grit=Math.sin(x*.09+z*.05)*Math.sin(z*.11-x*.03)>.45;r+=((grit?104:146)-r)*t;gg+=((grit?98:142)-gg)*t;b+=((grit?96:150)-b)*t}}}
   const k=(j*nw+i)*4;p[k]=r;p[k+1]=gg;p[k+2]=b;p[k+3]=255}
  tg.putImageData(d,0,0);g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.imageSmoothingEnabled=true;g.drawImage(t,0,0,cv.width,cv.height);g.setTransform(cv.width/W,0,0,cv.height/H,0,0);
@@ -8381,14 +8394,14 @@ safe('cliffs',()=>{if(!CLIFF)return;const data=cliffData(),m=new THREE.MeshStand
  for(const[x,z,r]of data.solids)SOL.add(x,z,r,0)});
 
 /* ----- avalanches down the two faces ----- */
-const FACES=[1200,2420],off=x=>150*Math.sin(x*.0024)+55*Math.sin(x*.0061+1.7),LEN=400,HALF=115;
+const FACES=CLIFF?CL:[1200,2420],avZ=CLIFF?cq:terrZ,off=CLIFF?cqOff:x=>150*Math.sin(x*.0024)+55*Math.sin(x*.0061+1.7),LEN=400,HALF=115;
 let av=null,avT=35,strip=null,balls=null,last=0,warnedIce=0,warnedSnow=false,chill=0,was='';
 safe('avalanche art',()=>{strip=new THREE.Mesh(new THREE.PlaneGeometry(HALF*2,LEN,4,12),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.3,depthWrite:false}));strip.rotation.x=-Math.PI/2;strip.visible=false;S.add(strip);
  balls=new THREE.Group();const geo=new THREE.IcosahedronGeometry(1,0);for(let i=0;i<34;i++){const q=put(balls,geo,i%5?snow:ice,0,0,0);q.userData={x:Math.random()*2-1,d:Math.random(),r:7+Math.random()*17}}balls.visible=false;S.add(balls)});
 const ground=e=>e.sp&&e.hp>0&&!flies(e);
 const hurt=(e,n)=>{e.hp-=n};
-const spawn=()=>{const near=E.filter(e=>ground(e)&&e.own!=9&&FACES.some(f=>Math.abs(terrZ(e.x,e.y)-f-40)<180));let x,face;
- if(near.length&&Math.random()<.75){const u=near[Math.random()*near.length|0];x=u.x;face=FACES.reduce((a,b)=>Math.abs(terrZ(u.x,u.y)-a)<Math.abs(terrZ(u.x,u.y)-b)?a:b)}
+const spawn=()=>{const near=E.filter(e=>ground(e)&&e.own!=9&&FACES.some(f=>Math.abs(avZ(e.x,e.y)-f-40)<180));let x,face;
+ if(near.length&&Math.random()<.75){const u=near[Math.random()*near.length|0];x=u.x;face=FACES.reduce((a,b)=>Math.abs(avZ(u.x,u.y)-a)<Math.abs(avZ(u.x,u.y)-b)?a:b)}
  else{const A=mode=='loop'&&window.SF_LOOP&&SF_LOOP.state();
   if(A){/* a Shardloop area only shows part of the map: fall where the player is */x=A.x0+150+Math.random()*1200;const here=FACES.filter(f=>f-off(x)>A.y0+60&&f-off(x)<A.y0+1350);if(!here.length)return;face=here[Math.random()*here.length|0]}
   else{x=260+Math.random()*(W-520);face=FACES[Math.random()*2|0]}}
@@ -8411,7 +8424,7 @@ const hazards=dt=>{
  /* avalanches come more often in a blizzard */
  if(!av){if((avT-=dt*(storm?1.8:1))<=0){avT=55+Math.random()*30;spawn()}return}
  av.t+=dt;if(av.t<3.2)return;const front=(av.t-3.2)/1.7*LEN;
- for(const e of E){if(!ground(e)||av.hit.has(e)||Math.abs(e.x-av.x)>HALF)continue;const d=terrZ(e.x,e.y)-av.q0;if(d<0||d>Math.min(front,LEN))continue;av.hit.add(e);hurt(e,75);e.slow=clock+3;
+ for(const e of E){if(!ground(e)||av.hit.has(e)||Math.abs(e.x-av.x)>HALF)continue;const d=avZ(e.x,e.y)-av.q0;if(d<0||d>Math.min(front,LEN))continue;av.hit.add(e);hurt(e,75);e.slow=clock+3;
   if(!blocked(e.x,e.y+55,e.r||8))e.y+=55;if(visAt(e))burst(e.x,10,e.y,12,0xffffff,80)}
  if(front>LEN+60)av=null};
 {const old=step;step=function(dt){boltT=1e9;rainT=1e9;old(dt);if(running&&!over&&mode!='tut'&&!(window.SF_MENU&&SF_MENU.demo()))safe('hazards',()=>hazards(dt))}}
@@ -9453,7 +9466,7 @@ function cliffData(){
    for(let i=0;i<3;i++){const s=rn(6,17),dz=rn(36,62);rock(x+rn(-24,24),base+s*.35,z+dz,s*rn(1,1.5),s*.7,s,stone(),rn()<.6)}
    if(rn()<.5)rock(x+rn(-20,20),base+2,z+rn(34,50),rn(22,40),rn(6,10),rn(14,22),[220,232,248],false)} /* drift at the foot */
   /* ramp mouths: spurs of rock stepping down both sides, loose stones and dry tussocks */
-  for(const r of RAMPS)for(const side of[-1,1])for(let d=-215;d<=215;d+=43){
+  for(const r of R_OF(c))for(const side of[-1,1])for(let d=-215;d<=215;d+=43){
    const m=r+55*Math.sin(d*.011+r*.002),hw=185+70*Math.min(1,(d/230)**2),x=m+side*(hw+rn(14,48)),z=zAt(x,c+d),near=1-Math.abs(d)/260,s=14+24*near+rn(-4,8),y=terrH(x,z);
    rock(x,y+s*.35,z,s*rn(.9,1.3),s*rn(.8,1.15),s,stone(),true);if(s>24)solids.push([x,z,s*.8]);
    for(let i=0;i<2;i++){const sx=x-side*rn(12,60),sz=zAt(sx,c+d+rn(-22,22)),t=rn(3,8);rock(sx,terrH(sx,sz)+t*.4,sz,t*1.3,t*.8,t,stone(),rn()<.5)}
@@ -9550,7 +9563,7 @@ function themeCliffData(theme){
     if(rn()<.14){const mx=x+rn(-16,16),mz=z+rn(40,54);for(let i=0;i<3;i++){const bx=mx+rn(-10,10),bz=mz+rn(-8,8),by=y0+rn(12,24);tube([[mx,y0,mz],[(mx+bx)/2,by,(mz+bz)/2],[bx,by-2,bz]],1.4,.7,[90,130,70],4);rock(bx,by-4,bz,3.6,4.4,3.6,[120,255,190])}}}
   }
   /* ---- ramp mouths: framing spurs, loose stones and dressing down both sides ---- */
-  for(const r of RAMPS)for(const side of[-1,1])for(let d=-215,k=0;d<=215;d+=43,k++){
+  for(const r of R_OF(c))for(const side of[-1,1])for(let d=-215,k=0;d<=215;d+=43,k++){
    const m=r+55*Math.sin(d*.011+r*.002),hw=185+70*Math.min(1,(d/230)**2),x=m+side*(hw+rn(14,48)),z=zAt(x,c+d),near=1-Math.abs(d)/260,s=14+24*near+rn(-4,8),y=terrH(x,z),yaw=yawAt(x);
    const gz_=(gx,o)=>zAt(gx,c+d+o);
    if(s>24)solids.push([x,z,s*.8]);
@@ -9623,7 +9636,7 @@ function themeCliffData(theme){
    if(rn()<.35){const px=x+rn(-18,18),pz=z+rn(66,80);slab(px,y0+1,y0+2,pz,rn(8,13),rn(6,10),[44,108,70],[76,150,84]);if(rn()<.4)shroom(px,y0+1,pz,rn(4,8),rn(2.5,4),[150,255,220])}}
  }
  /* ramp edges: pebble trails and small dressing right along the shoulder */
- for(const r of RAMPS)for(const side of[-1,1])for(let d=-200;d<=200;d+=25){const m=r+55*Math.sin(d*.011+r*.002),hw=185+70*Math.min(1,(d/230)**2),x=m+side*(hw+rn(-22,6)),z=zAt(x,c+d),y=terrH(x,z),s=rn(1.8,4.2);
+ for(const r of R_OF(c))for(const side of[-1,1])for(let d=-200;d<=200;d+=25){const m=r+55*Math.sin(d*.011+r*.002),hw=185+70*Math.min(1,(d/230)**2),x=m+side*(hw+rn(-22,6)),z=zAt(x,c+d),y=terrH(x,z),s=rn(1.8,4.2);
   rock(x,y+s*.4,z,s*1.3,s*.75,s,theme=='ashen'?[92,76,70]:theme=='station'?[112,120,134]:theme=='jungle'?[118,100,70]:theme=='dune'?[190,132,80]:[110,124,112]);
   if(rn()<.35){const gx=x+side*rn(6,20),gz=zAt(gx,c+d+rn(-9,9)),gy=terrH(gx,gz);
    if(theme=='station'){box(gx,gy+1.5,gz,rn(10,18),3,rn(3,6),[70,78,94],rn(0,3.14))}
@@ -9657,7 +9670,7 @@ safe('ground',()=>{const st={ashen:{face:[34,24,22],lip:[150,126,116],ramp:[96,7
    else if(d>36&&d<120&&m<.5){col=[8,6,8];a=(1-(d-36)/84)*.5*(1-m)}
    else if(d<-30&&d>-58&&m<.5){col=st.lip;a=.6*(1-m)*(1-Math.abs(d+44)/16)}
    if(m>0){let cc=st.ramp.map(v=>v*(.94+n*.1+fine*.12)),aa=m*.82;
-    for(const k of RAMPS){const u=Math.abs(x-k-55*Math.sin(d*.011+k*.002)-22*Math.sin(d*.027)),tt=(1-smooth_(30,95+25*n,u))*m*(.75+.25*fine);if(tt>0){const grit=Math.sin(x*.09+z*.05)*Math.sin(z*.11-x*.03)>.45,to=grit?st.grit:st.trail;cc=cc.map((v,h)=>v+(to[h]-v)*tt);
+    for(const k of R_OF(c)){const u=Math.abs(x-k-55*Math.sin(d*.011+k*.002)-22*Math.sin(d*.027)),tt=(1-smooth_(30,95+25*n,u))*m*(.75+.25*fine);if(tt>0){const grit=Math.sin(x*.09+z*.05)*Math.sin(z*.11-x*.03)>.45,to=grit?st.grit:st.trail;cc=cc.map((v,h)=>v+(to[h]-v)*tt);
        if(theme=='station'&&((z/26|0)%2==0)&&u>52&&u<66){cc=[70,220,255];aa=.8}else if(theme=='station'&&(z%30)<4&&u<90){cc=st.grit;aa=.9}}}
     if(aa>a){col=cc;a=aa}else if(col){col=col.map((v,h)=>v+(cc[h]-v)*aa)}}}
   const o=(j*nw+i)*4;if(col){p[o]=col[0];p[o+1]=col[1];p[o+2]=col[2];p[o+3]=Math.min(1,a)*255}}
@@ -9667,8 +9680,48 @@ safe('ground',()=>{const st={ashen:{face:[34,24,22],lip:[150,126,116],ramp:[96,7
 safe('backdrop',()=>{if(sky&&sky.material){sky.material.defines=Object.assign({},sky.material.defines,{NO_TERR:''});sky.material.needsUpdate=true}});
 })();
 
+/* ---------- atmospheric haze: mist lies on the low ground and thins as the land climbs; drifting wisps on HD ---------- */
+(()=>{
+const safe=(n,f)=>{try{f()}catch(e){console.error('haze '+n,e)}};
+const LOOK={ashen:{c:'.62,.36,.24',k:.34,w:0xb87858,fleck:0xffa050,rise:16},station:{c:'.42,.56,.74',k:.30,w:0x9cc0e8,puff:true},
+ jungle:{c:'.34,.70,.58',k:.31,w:0x90e8c8,fleck:0xc8ffd8,rise:5},frost:{c:'.86,.91,.96',k:.32,w:0xeef6ff},
+ dune:{c:'.85,.68,.46',k:.29,w:0xe8c48c,speed:34},marsh:{c:'.34,.74,.64',k:.40,w:0x8ce8d4}};
+const L=LOOK[MAP]||LOOK.ashen,K=+(L.k*(CLIFF?1:.5)).toFixed(3),TOP=CLIFF?'170.':'48.';
+window.SF_HAZE={K,L};
+safe('shader',()=>{const C_=typeof THREE!='undefined'&&THREE.ShaderChunk;if(!C_||!C_.fog_fragment)return;
+ const decl='\n#ifdef USE_FOG\n varying vec3 vHaze;\n#endif';
+ C_.fog_pars_vertex+=decl;C_.fog_pars_fragment+=decl;
+ C_.fog_vertex+='\n#ifdef USE_FOG\n vHaze=mvPosition.xyz*mat3(viewMatrix)+cameraPosition;\n#endif';
+ C_.fog_fragment=`#ifdef USE_FOG
+#if defined(STANDARD)||defined(HAZE)
+ {float hn=sin(vHaze.x*.011+2.*sin(vHaze.z*.007))*sin(vHaze.z*.013+vHaze.x*.003);
+  float hk=${K}*(1.-smoothstep(0.,${TOP},vHaze.y))*(.76+.42*hn)*step(-4000.,vHaze.x);
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(vec3(${L.c}),fogColor,.28),clamp(hk,0.,.55));}
+#endif
+#endif
+`+C_.fog_fragment});
+/* drifting banks, vent puffs and floating flecks: HD only */
+safe('wisps',()=>{const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d');
+ for(let i=0;i<26;i++){const a=i*2.4,r=34*Math.sqrt(i/26),x=64+Math.cos(a)*r,y=64+Math.sin(a)*r*.7,q=g.createRadialGradient(x,y,0,x,y,26);q.addColorStop(0,'rgba(255,255,255,.2)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,128,128)}
+ const tex=new THREE.CanvasTexture(cv),group=new THREE.Group(),list=[];let seed=4111;const rn=()=>(seed=seed*16807%2147483647)/2147483647;
+ const N=L.puff?40:30;
+ for(let i=0;i<N;i++){const x=rn()*W;let z=rn()*H;
+  if(CLIFF&&i<(L.puff?30:20)){const c=CL[i&1];z=c+62+rn()*70-cqOff(x)}
+  const w=L.puff?70+rn()*70:230+rn()*220,m=new THREE.MeshBasicMaterial({map:tex,color:L.w,transparent:true,opacity:0,depthWrite:false}),q=new THREE.Mesh(new THREE.PlaneGeometry(w,w*.55),m);
+  q.rotation.x=-Math.PI/2;q.position.set(x,13+rn()*9,z);q.renderOrder=3;q.userData.warm=true;group.add(q);list.push({q,x,z,w,ph:rn()*6.3,v:(L.speed||9)*(.5+rn()),o:.34+rn()*.2})}
+ S.add(group);
+ let pts=null,fp=null;if(L.fleck){const F=150,a=new Float32Array(F*3);fp=[];for(let i=0;i<F;i++)fp.push([rn()*900-450,rn()*150,rn()*900-450,rn()*6.3]);
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(a,3));pts=new THREE.Points(geo,new THREE.PointsMaterial({color:L.fleck,size:3.2,transparent:true,opacity:.75,depthWrite:false}));pts.frustumCulled=false;pts.userData.warm=true;S.add(pts)}
+ let t=0;const old=gfxFrame;gfxFrame=function(dt){old(dt);safe('frame',()=>{group.visible=HD;if(pts)pts.visible=HD;if(!HD)return;const d=Math.min(.05,dt||.016);t+=d;
+  for(const b of list){if(L.puff){const k=(t*.22+b.ph/6.3)%1;b.q.position.y=8+k*46;b.q.scale.setScalar(.4+k*1.1);b.q.material.opacity=b.o*Math.sin(k*3.14159)}
+    else{b.x+=b.v*d;if(b.x>W+b.w/2)b.x=-b.w/2;let z=b.z;if(CLIFF){const i=list.indexOf(b);if(i<20)z=b.z+cqOff(b.z0===undefined?(b.z0=b.x):b.z0)-cqOff(b.x)}b.q.position.set(b.x,b.q.position.y,z+Math.sin(t*.25+b.ph)*18);
+     const edge=Math.min(1,Math.max(0,Math.min(b.x+b.w/2,W+b.w/2-b.x)/200));b.q.material.opacity=b.o*edge*(.75+.25*Math.sin(t*.4+b.ph))}}
+  if(pts){const a=pts.geometry.attributes.position;for(let i=0;i<fp.length;i++){const f=fp[i];f[1]+=L.rise*d;if(f[1]>150)f[1]-=150;
+     a.setXYZ(i,cam.x+f[0]+Math.sin(t*.6+f[3])*14,f[1]+4,cam.y+f[2]+Math.cos(t*.5+f[3])*14)}a.needsUpdate=true}})}});
+})();
+
 /* ---------- version shown on the menu screens: raise SF_VERSION with every update ---------- */
-{const SF_VERSION=183,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
+{const SF_VERSION=185,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
 css.textContent='#sfVer{position:fixed;z-index:60;right:calc(env(safe-area-inset-right,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 8px);display:none;pointer-events:none;padding:3px 9px;border:1px solid #ffc24a88;border-radius:9px;background:#0d090ad9;color:#ffd98a;font:bold 12px Cinzel,serif}body.inmenu #sfVer{display:block}';
 if(document.head){document.head.appendChild(css);document.body.appendChild(el)}}
 </script></body></html>
