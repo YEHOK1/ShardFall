@@ -3345,6 +3345,7 @@ L_(5,'Body cam',()=>'Tap Body cam to see through your unit, then tap Exit cam.',
 L_(6,'Levels and strikes',()=>'Read on: kills earn XP, up to level 10.','The Strikes button unlocks attacks at levels 2, 4, 6 and 8. Tap one, then tap the target. Aim at tight groups or towers.'),
 L_(6,'Passive powers',()=>'Read on: these work on their own.','Level 3: less damage taken. 5: units slowly heal. 7: extra bloodstone. 9: more damage. 10: strikes recharge faster. Tap a blue circle on the wheel to read it.'),
 L_(6,'Crownfall',()=>'Read on: a game type you can pick before a match.','A hill appears after a minute. Hold it alone to score a point a second. It moves after 60 points, and 180 wins.'),
+L_(6,'Convoy War',()=>'Read on: a game type you can pick before a match.','One team escorts a siege crawler down each lane and the other destroys them. A crawler rolls only with fighters beside it and halts when enemies are close. Each lane has three crawlers. Bases cannot be destroyed.'),
 L_(6,'Drop ships and hazards',()=>'Read on.','In most battles, machine drop ships arrive every 5 minutes. Shoot the ship down. Stay out of red warning circles, and remember storms slow ground units.'),
 L_(6,'Timing your attack',()=>'You are ready. Open the Strategy guide below for build orders and counters.','Defend the first wave, expand, upgrade, then hit with everything while the enemy is rebuilding.')];
 const GUIDE=()=>[['Opening build',['Train 3 to 4 '+tn('h')+'s first','Add a '+tn('p')+' for moonlight','Watchtower facing the enemy',broodWords('Forge, then your first upgrade'),'Build a second base on a glowing plot and capture a nearby site']],
@@ -4411,8 +4412,8 @@ surv:svg(76,sky('hbC','#0d0204','#3a060a')+`<rect width="320" height="76" fill="
 <circle cx="160" cy="40" r="26" fill="#ff8a5a" opacity=".16"/>`+shard(160,40,1.25,'#ffd9a0')+`<path d="M132 70 150 58M188 70 170 58M160 76V66" stroke="#ff6a4a" stroke-width="2"/>`)}})();
 /* a thorned iron claw for each corner of a frame */
 const HUB_CLAWS=['tl','tr','bl','br'].map(k=>`<i class="claw ${k}" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M2 2H36L24 7 30 11 15 11 11 15 11 30 7 24 2 36Z"/><circle cx="7" cy="7" r="2.4"/></svg></i>`).join('');
-const hubHtml=()=>`<div class="hubWrap"><button data-hub="camp" class="card hubBox hubCamp">${HUB_CLAWS}<span class="hubArt">${HUB_ART.camp}</span><strong>Campaign</strong><em>The long descent</em><small>Story missions with objectives. Build a base, train an army and push down the trail.</small></button>
-<section class="hubBox hubMulti" aria-label="Multiplayer">${HUB_CLAWS}<span class="hubArt">${HUB_ART.multi}</span><h3>Multiplayer</h3><em>War of the hives</em>${card('data-hub="mode" data-crown="0"','Skirmish','Battles against the computer: one on one, teams or free for all.')+card('data-hub="mode" data-crown="1"','Crownfall','Hold the moving hill for points. First side to 180 wins.')}</section>
+const hubHtml=()=>`<div class="hubWrap"><button data-hub="camp" class="card hubBox hubCamp">${HUB_CLAWS}<span class="hubArt">${HUB_ART.camp}</span><strong>Campaign</strong><em>Descend. Endure. Reclaim.</em><small>Story missions with objectives. Build a base, train an army and push down the trail.</small></button>
+<section class="hubBox hubMulti" aria-label="Multiplayer">${HUB_CLAWS}<span class="hubArt">${HUB_ART.multi}</span><h3>Multiplayer</h3><em>War of the hives</em>${card('data-hub="mode" data-crown="0"','Skirmish','Battles against the computer: one on one, teams or free for all.')+card('data-hub="mode" data-crown="1"','Crownfall','Hold the moving hill for points. First side to 180 wins.')+card('data-hub="mode" data-crown="2"','Convoy War','One team escorts siege crawlers, the other destroys them. 1 v 1, 2 v 2 or 3 v 3.')}</section>
 <button data-m="surv" class="card hubBox hubSurv">${HUB_CLAWS}<span class="hubArt">${HUB_ART.surv}</span><strong>${MODE_NAMES.surv}</strong><em>The endless night</em><small>${ABOUT.surv}${sv.best?' Best: wave '+sv.best+'.':''}</small></button>
 ${card('data-m="tut"',MODE_NAMES.tut,ABOUT.tut)}</div>`;
 const card=(attr,name,sub,on)=>`<button ${attr} class="card${on?' on':''}"><strong>${name}</strong>${sub?`<small>${sub}</small>`:''}</button>`;
@@ -4437,9 +4438,10 @@ function show(name){screen=name;const i=STEPS.indexOf(name);
  if(name=='title'){$('mHd').textContent=HD?'HD on':'HD off';$('mSnd').textContent=muted?'Sound off':'Sound on';if(typeof contLabel=='function')contLabel();return}
  $('mHead').textContent=HEAD[name];
  $('mDots').textContent=i<0?'':STEPS.map((s,n)=>n<=i?'●':'○').join(' ');
- $('mSum').textContent=i<1?'':[crownPick()&&pick.mode!='surv'?'Crownfall':'',MODE_NAMES[pick.mode],i>1?MAPS[MAP][0]:'',i>2?FACS[pick.f][0]:'',i>3?'vs '+(pick.e=='mix'?'Mixed':FACS[+pick.e][0]):''].filter(Boolean).join(' · ');
+ $('mSum').textContent=i<1?'':[pick.mode=='surv'?'':crownPick()?'Crownfall':window.SF_CV&&SF_CV.pick()?(SF_CV.role()=='defend'?'Convoy War: defend':'Convoy War: escort'):'',MODE_NAMES[pick.mode],i>1?MAPS[MAP][0]:'',i>2?FACS[pick.f][0]:'',i>3?'vs '+(pick.e=='mix'?'Mixed':FACS[+pick.e][0]):''].filter(Boolean).join(' · ');
  let h='';
- if(name=='mode')h=`<div class="grid">${Object.keys(MODE_NAMES).filter(m=>m!='surv'&&m!='tut').map(m=>card(`data-m="${m}"`,MODE_NAMES[m],ABOUT[m]+(m=='surv'&&sv.best?' Best: wave '+sv.best+'.':''),m==pick.mode)).join('')}</div>`;
+ const cvm=window.SF_CV&&SF_CV.pick();
+ if(name=='mode')h=(cvm?`<p class="hint">Your side</p><div class="pick">${[['escort','Escort'],['defend','Defend']].map(([k,n])=>`<button data-cv="${k}" class="${k==SF_CV.role()?'on':''}">${n}</button>`).join('')}</div><p class="hint">${SF_CV.role()=='escort'?'Your team drives a crawler into each enemy base.':'Enemy crawlers are coming. Destroy them.'}</p>`:'')+`<div class="grid">${Object.keys(MODE_NAMES).filter(m=>m!='surv'&&m!='tut'&&(!cvm||SF_CV.modes.includes(m))).map(m=>card(`data-m="${m}"`,MODE_NAMES[m],ABOUT[m]+(m=='surv'&&sv.best?' Best: wave '+sv.best+'.':''),m==pick.mode)).join('')}</div>`;
  if(name=='map')h=Object.keys(MAPS).map(m=>card(`data-map="${m}"`,MAPS[m][0],MAPS[m][1],m==MAP)).join('')+'<p class="hint">Each visit to a map shuffles its layout.</p>';
  if(name=='faction')h=FACS.map((f,n)=>card(`data-f="${n}"`,f[0],f[1],n==pick.f)).join('');
  if(name=='enemy')h=card('data-e="mix"','Mixed','Rivals use the factions you did not pick.',pick.e=='mix')+FACS.map((f,n)=>card(`data-e="${n}"`,f[0],'',pick.e===''+n)).join('');
@@ -4487,10 +4489,11 @@ for(const k of['set','del']){const old=store[k];store[k]=function(...a){if(!demo
     const v=view();zoom=v.w>v.h?1:1.6;cam.x=centre.x+Math.sin(now/5200)*45;cam.y=centre.y+40+Math.cos(now/6700)*40}catch(e){if(!end.warned){end.warned=1;console.warn('backdrop',e)}}}
  else if(demo)end();
  old()}}
-function play(level){const m=pick.mode;end();demo=false;keep=null;FAC=pick.f;PF=FAC==1;FOE=pick.e;mode=level=='tut'?'tut':m;put('sf_faction',FAC);put('sf_foe',FOE);screen='title';factionNames();window.SF_CROWN=crownPick()&&mode!='tut'&&mode!='surv';reset();begin(level=='tut'?'easy':level);document.body.classList.remove('inmenu')}
+function play(level){const m=pick.mode;end();demo=false;keep=null;FAC=pick.f;PF=FAC==1;FOE=pick.e;mode=level=='tut'?'tut':m;put('sf_faction',FAC);put('sf_foe',FOE);screen='title';factionNames();window.SF_CROWN=crownPick()&&mode!='tut'&&mode!='surv';window.SF_CONVOY=!!(window.SF_CV&&SF_CV.pick()&&SF_CV.modes.includes(mode));reset();begin(level=='tut'?'easy':level);document.body.classList.remove('inmenu')}
 root.onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation&&e.stopPropagation();const d=b.dataset;
  if(b.id=='tapStart')return show('hub');
  if(d.crown!==undefined)put('sf_crown',+d.crown);
+ if(d.cv){put('sf_cvrole',d.cv);return show('mode')}
  if(d.hub)return show(d.hub);
  if(b.id=='manualBtn'){tab=0;return show('manual')}
  if(d.cf!==undefined){pick.f=+d.cf;return show('camp')}
@@ -5063,7 +5066,7 @@ function list(){const L=[],add_=(ref,x,y,r,h,c,info,lift,quiet)=>L.push({ref,x,y
   add_(e,e.x,e.y,e.r,0,e.own?CSS[e.own]:'#ffc24a',()=>{const k=e.type=='gate'?'g':e.type=='spire'?'u':e.type,f=Math.max(0,facOf(e.own)),B=BUILD_[k];
    const st=(e.own?(foe?'Enemy':'Ally'):'Yours')+' · '+Math.ceil(e.hp)+' / '+Math.round(e.max)+' health'+(e.bt>0?' · building':'')+(e.q&&e.q.length?' · training '+e.q.length:'');
    let act=null;if(!e.own&&(e.type!='hive'||e.pad)&&e.type!='U'){const full=e.pad?SF_PAD.COST:costOf(e.type),n=Math.round(e.bt>0?full:full/2);act={label:(e.bt>0?'Cancel build  +◆':'Sell  +◆')+n,fn:()=>sell(e)}}
-   if(e.type=='V')return['Shield pylon','It feeds the Titan\'s shield. Destroy all three.',st,null];if(e.type=='U')return['Siege Core','Escort it to the volcano. It rolls only while your fighters are beside it.',st,null];const ally=e.own&&!foe,title=(e.own?(foe?'Enemy ':'Ally '):'')+(B?B[f]:'Structure'),about=!e.own?ABOUT_[k]||'':ally?'Belongs to your ally. You cannot command, sell or train from it.':k=='hive'?(e.pad?'An extra enemy base. Destroy it to weaken them.':'Enemy base. Destroy it to knock them out.'):'An enemy structure. Destroy it to weaken them.';return[title,about,st,act]},30,true)}
+   if(e.type=='V')return['Shield pylon','It feeds the Titan\'s shield. Destroy all three.',st,null];if(e.type=='U'&&e.cv)return['Siege crawler',(foe?'Destroy it before it reaches your side.':'It rolls only while your fighters are beside it, and halts when enemies are close.'),st,null];if(e.type=='U')return['Siege Core','Escort it to the volcano. It rolls only while your fighters are beside it.',st,null];const ally=e.own&&!foe,title=(e.own?(foe?'Enemy ':'Ally '):'')+(B?B[f]:'Structure'),about=!e.own?ABOUT_[k]||'':ally?'Belongs to your ally. You cannot command, sell or train from it.':k=='hive'?(e.pad?'An extra enemy base. Destroy it to weaken them.':'Enemy base. Destroy it to knock them out.'):'An enemy structure. Destroy it to weaken them.';return[title,about,st,act]},30,true)}
  const worker=GFN&&graft(0)?GFN:brood(0)?BN:null,nm=(k,d)=>(worker&&worker[k])||d;
  for(const k of K)if(k.n>0&&known(k))add_(k,k.x,k.y,44,70,COL.ore,()=>['Bloodstone deposit',nm('h','Gatherers')+(worker?'s':'')+' mine this and haul it to your base to pay for units and buildings.',Math.ceil(k.n)+' bloodstone left']);
  for(const k of A)if(k.n>0&&known(k))add_(k,k.x,k.y,46,90,COL.moon,()=>['Moonlight well','Send a '+nm('p','Censer')+' to draw moonlight. Heroes and elite units cost it.',Math.ceil(k.n)+' moonlight left']);
@@ -5609,6 +5612,7 @@ function arrow(){if(!M_||!running||over||pov)return;const [gx,gy]=CAMP3?goal3():
 let f=null;try{const part=String(window.name).split(':'),own=part[0]=='sfcamp';f=own?+part[1]:+localStorage.getItem('sf_faction')||0;DF=LEVELS[own&&part[2]||localStorage.getItem('sf_cdiff')]||LEVELS.medium}catch(e){f=f||0}window.name='';
 SF_MENU.pick.f=f||0;SF_MENU.pick.mode='camp';
 setTimeout(()=>{try{SF_MENU.play('normal');document.body.classList.remove('inmenu');started=true}catch(e){console.error(e)}},60);
+window.SF_COREMESH=coreMesh;
 if(CAMP2){const ob=build;build=function(e){if(e.type!='U')return ob(e);const g=coreMesh();S.add(g);return g};
  const od=draw;draw=function(){const c=M_&&M_.core;if(c&&coreView){coreView.b.rotation.y=-(c.a||0);coreView.ring.rotation.z=performance.now()/600}od()};
  const om=miniExtras;miniExtras=function(mx,sc){om(mx,sc);const c=M_&&M_.core;if(c&&c.hp>0){x.fillStyle='#ffc24a';x.fillRect(mx+c.x*sc-3,6+c.y*sc-3,6,6);x.strokeStyle='#000';x.lineWidth=1;x.strokeRect(mx+c.x*sc-3,6+c.y*sc-3,6,6)}}}
@@ -6586,4 +6590,63 @@ for(const id of ['bodyCam','exitCam','scopeBtn','pauseCam']){const el=$(id)||(id
 .hubBox>small{display:block;font-size:12.5px!important}.hubMulti .card{width:100%;margin:0!important;border:1px solid #2a6f7c!important;border-left:4px solid #2fe0d0!important;border-radius:2px!important;background:linear-gradient(90deg,#0d2a31,#0a0c10)!important}
 @media (orientation:landscape){.hubWrap{display:grid;grid-template-columns:1fr 1fr;align-items:start}.hubWrap>.hubSurv{grid-column:1}.hubWrap>.hubMulti{grid-column:2;grid-row:1/span 2}.hubWrap>.card:last-child{grid-column:1/-1}}`;
 if(document.head&&document.head.appendChild)document.head.appendChild(css)}
+/* ---------- Convoy War: one team escorts a siege crawler down each lane, the other hunts them ---------- */
+{const CV_TIME=720,CV_GRACE=60,CV_SPARES=3,CV_BACK=40,CV_SPEED=26,CV_MODES=['duel','two','three'];
+const cv_role=()=>{try{return localStorage.getItem('sf_cvrole')=='defend'?'defend':'escort'}catch(e){return 'escort'}};
+const cv_pick=()=>{try{return localStorage.getItem('sf_crown')=='2'}catch(e){return false}};
+let V=null,cv_ai=0;
+const cv_on=()=>window.SF_CONVOY&&CV_MODES.includes(mode)&&!(window.SF_MENU&&SF_MENU.demo());
+const cv_side=()=>V.atk==side(0);
+const cv_need=n=>n==1?1:2;
+function cv_setup(){const team=cv_role()=='escort'?TEAM[0]:TEAM.find(t=>t!=TEAM[0]),by=(a,b)=>BASES[a][0]-BASES[b][0],all=TEAM.map((_,p)=>p),
+ a=all.filter(p=>TEAM[p]==team).sort(by),d=all.filter(p=>TEAM[p]!=team).sort(by);
+ V={atk:team,t:CV_TIME,grace:CV_GRACE,said:false,lanes:a.map((p,i)=>({p,to:d[i%d.length],left:CV_SPARES,wait:0,s:1,won:false,cr:null,path:null}))};V.need=cv_need(V.lanes.length);
+ V.lanes.forEach((l,i)=>cv_spawn(l,i))}
+function cv_path(l){const h=hive(l.to),cr=l.cr;if(!h||!cr)return;const goal={x:h.x,y:h.y},p=route(cr,goal);l.path=[{x:cr.x,y:cr.y},...p,goal];l.s=1}
+function cv_spawn(l,i){const h=hive(l.p);if(!h)return;const u=add('U',l.p,h.x+(h.x<W/2?95:-95),h.y+(h.y<H/2?95:-95));u.cv=true;u.lane=i;u.a=Math.atan2(H/2-u.y,0);l.cr=u;cv_path(l)}
+const cv_possible=()=>V.lanes.reduce((n,l)=>n+(l.won||l.cr||l.left>0?1:0),0),cv_done=()=>V.lanes.filter(l=>l.won).length;
+const cv_end=atkWon=>{over=(atkWon?V.atk==side(0):V.atk!=side(0))?'Victory':'Defeat';say(atkWon?'The convoys broke through':'The convoys are stopped')};
+const cv_army=p=>E.filter(u=>u.own==p&&u.sp&&u.dmg&&u.hp>0&&u.type!='h'&&u.type!='p'&&u.inside==null);
+const cv_send=(u,at)=>{u.dest={x:at.x+Math.random()*140-70,y:at.y+Math.random()*140-70};u.am=true};
+function cv_tick(dt){V.t-=dt;V.grace-=dt;
+ for(const e of E)if(e.type=='hive')e.hp=e.max;
+ V.lanes.forEach((l,i)=>{if(l.won)return;let c=l.cr;
+  if(c&&(c.hp<=0||!E.includes(c))){l.cr=c=null;l.left--;l.wait=CV_BACK;sfx('boom',.7,.1);banner(cv_side()?'Your team lost a crawler':'Enemy crawler destroyed',l.left>0?'A new one rolls out in '+CV_BACK+' seconds':'That lane is finished',cv_side()?'#ff4a3a':'#ffc24a')}
+  if(!c){if(l.left>0&&(l.wait-=dt)<=0)cv_spawn(l,i);return}
+  c.dest=null;c.tg=c.tg&&c.tg.hp>0?c.tg:null;
+  let escort=false,block=false,threat=false;for(const u of E){if(u===c||!u.sp||u.hp<=0||u.own==9)continue;const d=dist(u,c);if(foeOf(l.p,u.own)){if(d<100&&u.dmg)block=true;if(d<190&&u.dmg)threat=true}else if(d<240&&(u.dmg||u.type=='H'))escort=true}
+  l.stuck=block?'blocked':escort?'':'alone';
+  if(escort&&!threat)c.hp=Math.min(c.max,c.hp+9*dt);
+  if(V.grace<=0&&escort&&!block&&l.path){let go_=CV_SPEED*dt;while(go_>0&&l.s<l.path.length){const q=l.path[l.s],d=Math.hypot(q.x-c.x,q.y-c.y);if(d<=go_){c.x=q.x;c.y=q.y;go_-=d;l.s++}else{c.a=Math.atan2(q.y-c.y,q.x-c.x);c.x+=(q.x-c.x)/d*go_;c.y+=(q.y-c.y)/d*go_;go_=0}}}
+  for(const u of E)if(u!==c&&u.sp&&!flies(u)){const d=dist(u,c),m=u.r+c.r;if(d<m&&d>0){const x=u.x+(u.x-c.x)/d*(m-d),y=u.y+(u.y-c.y)/d*(m-d);if(!blocked(x,y,u.r)){u.x=x;u.y=y}}}
+  const h=hive(l.to);if(h&&dist(c,h)<170){l.won=true;l.cr=null;c.hp=0;shake=12;booms.push({x:h.x,y:h.y,t:0,r:160});sfx('boom',1,.1);banner(cv_side()?'Your crawler broke through':'An enemy crawler broke through',cv_done()+' of '+V.need+' needed',cv_side()?'#ffc24a':'#ff4a3a')}});
+ if(cv_done()>=V.need)return cv_end(true);
+ if(cv_possible()<V.need||V.t<=0)return cv_end(false);
+ if((cv_ai-=dt)<=0){cv_ai=3;for(let p=1;p<TEAM.length;p++){const mine=V.lanes.find(l=>l.p==p);
+   if(mine){const c=mine.cr||V.lanes.map(l=>l.cr).find(Boolean);if(c)for(const u of cv_army(p))if(dist(u,c)>190)cv_send(u,c)}
+   else{const l=V.lanes.find(l=>l.to==p&&l.cr)||V.lanes.find(l=>l.cr),army=cv_army(p);if(l&&V.grace<=20&&army.length>=3)for(const u of army.slice(2))if(dist(u,l.cr)>150)cv_send(u,l.cr)}}}}
+{const old=reset;reset=function(){V=null;cv_ai=0;old.apply(this,arguments);if(cv_on()){cv_setup();menu()}}}
+{const old=step;step=function(dt){const on=cv_on()&&V&&running&&!over;if(on)for(const e of E)if(e.type=='hive')e.hp=e.max;old.apply(this,arguments);if(!on||over)return;
+ if(!V.said){V.said=true;banner('Convoy War',cv_side()?'Escort your crawler to the enemy base':'Destroy the convoy before it arrives','#ffc24a')}
+ cv_tick(dt)}}
+{const old=hurt;hurt=function(tg,dmg,e){if(cv_on()&&tg&&tg.type=='hive')return;return old.call(this,tg,dmg,e)}}
+{const old=pack;pack=function(){const d=JSON.parse(old.apply(this,arguments));if(window.SF_CONVOY&&V)d.convoy={atk:V.atk,t:V.t,grace:V.grace,need:V.need,lanes:V.lanes.map(l=>({p:l.p,to:l.to,left:l.left,wait:l.wait,won:l.won}))};return JSON.stringify(d)}}
+{const old=resume;resume=function(){let d=null;try{d=JSON.parse(store.get())}catch(e){}window.SF_CONVOY=!!(d&&d.convoy);const r=old.apply(this,arguments);
+ if(running&&d&&d.convoy){const k=d.convoy;V={atk:k.atk,t:k.t,grace:k.grace,need:k.need,said:false,lanes:k.lanes.map(l=>Object.assign({s:1,path:null},l))};V.lanes.forEach((l,i)=>{l.cr=E.find(u=>u.cv&&u.lane==i)||null;if(l.cr)cv_path(l)})}return r}}
+/* ----- status pill and minimap marks ----- */
+const cp=document.createElement('button');cp.id='cvPill';cp.hidden=true;
+cp.style.cssText='position:fixed;z-index:7;left:0;top:0;box-sizing:border-box;margin:0;min-height:0;width:max-content;padding:2px 8px;border-radius:3px 12px;border:2px solid #ffc24a;background:#0d090af2;color:#f4e9d8;font:bold 10px/1.35 system-ui;text-align:center;white-space:pre;box-shadow:0 0 8px #ffc24a66';
+document.body.appendChild(cp);
+let cv_look=0;
+cp.onclick=ev=>{ev.stopPropagation();if(!V||pov)return;const live=V.lanes.filter(l=>l.cr);if(!live.length)return;const c=live[cv_look++%live.length].cr;cam.x=c.x;cam.y=c.y;clamp()};
+function cv_place(){const st=$('stat'),hd=$('hd');if(!st||!st.offsetWidth)return;const r=st.getBoundingClientRect(),h=hd&&hd.offsetWidth?hd.getBoundingClientRect():null,w=cp.offsetWidth,edge=h&&h.top<r.bottom&&h.left>r.right?h.left-4:innerWidth-4;
+ let l=r.right+5,t=r.top;if(l+w>edge){l=Math.max(4,Math.min(r.right,innerWidth-4)-w);t=r.bottom+4}cp.style.left=Math.round(l)+'px';cp.style.top=Math.round(t)+'px'}
+{const old=draw;draw=function(){old.apply(this,arguments);const show=!!(cv_on()&&V&&running&&!over&&!document.body.classList.contains('inmenu'));if(cp.hidden!==!show)cp.hidden=!show;if(!show)return;
+ const m=Math.max(0,Math.ceil(V.t)),mine=V.lanes.find(l=>l.p==0&&l.cr),stuck=mine&&V.grace<=0?(mine.stuck=='blocked'?' · blocked':mine.stuck=='alone'?' · needs escort':''):'';
+ const t=(cv_side()?'ESCORT ':'DEFEND ')+cv_done()+'/'+V.need+' through · '+(m/60|0)+':'+String(m%60).padStart(2,'0')+'\n'+(V.grace>0?'Convoys roll in '+Math.ceil(V.grace)+'s':V.lanes.map(l=>l.won?'✔':l.cr?Math.ceil(l.cr.hp/l.cr.max*100)+'%':l.left>0?'↻':'✖').join('  ')+stuck);
+ if(cp.textContent!==t)cp.textContent=t;cv_place();
+ if(pov)return;const f=miniOff(),v=view(),sc=MW/W,mx=v.w-MW-6;for(const l of V.lanes){const c=l.cr;if(!c)continue;const px=f.x+mx+c.x*sc,py=f.y+6+c.y*sc;x.fillStyle=foeOf(0,c.own)?'#ff4a3a':'#ffc24a';x.fillRect(px-4,py-3,8,6);x.strokeStyle='#000';x.lineWidth=1.5;x.strokeRect(px-4,py-3,8,6)}}}
+window.SF_CV={pick:cv_pick,role:cv_role,modes:CV_MODES,state:()=>V};
+/* the crawler's model, outside the campaign that first used it */
+if(!CAMP2){const ob=build;build=function(e){if(e.type!='U'||!e.cv||!window.SF_COREMESH)return ob(e);const g=SF_COREMESH();S.add(g);return g}}}
 </script></body></html>
