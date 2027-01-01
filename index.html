@@ -4540,7 +4540,8 @@ function apply(){document.body.classList.toggle('lefty',SET.lefty);try{if(snd.be
 const onoff=v=>v?'on':'off';
 function settings(){const slider=(k,n)=>`<label><span>${n}</span><input type="range" min="0" max="100" data-k="${k}" value="${Math.round(SET[k]*100)}"></label>`;
  panel.innerHTML=`<h2>SETTINGS</h2><div>${slider('fx','Effects')}${slider('unit','Unit replies')}${slider('amb','Ambience')}
- <button data-t="shake">Screen shake: ${onoff(SET.shake)}</button><button data-t="lefty">Left-handed sticks: ${onoff(SET.lefty)}</button><button data-t="auto">Auto performance: ${onoff(SET.auto)}</button>
+ <button data-t="shake">Screen shake: ${onoff(SET.shake)}</button><button data-t="mac">Mac trackpad controls: ${onoff(SET.mac)}</button>${SET.mac?'<p style="font:12px/1.5 system-ui;margin:0;text-align:left">Two fingers: move the map · Pinch: zoom · Click and drag: select units · Click: move or attack<br>A army · B base · C unit cam · F strikes · P pause · Esc deselect<br>In unit cam: WASD move · drag or arrows aim · click or Space fire · 1 2 3 powers · V body cam · C exit</p>':''}
+ <button data-t="lefty">Left-handed sticks: ${onoff(SET.lefty)}</button><button data-t="auto">Auto performance: ${onoff(SET.auto)}</button>
  <button data-x="hd">${$('hd').textContent}</button><button data-x="mute">${$('mute').textContent}</button><button data-x="close">Back</button></div>`;panel.hidden=false}
 /* 10. records, achievements, colours */
 const ACH=[['win','First victory'],['hard','Win on hard'],['kills','500 enemies destroyed'],['facs','Win with all three factions'],['fast','Win in under 12 minutes'],['wave','Reach survival wave 10'],['m1','Win The Green Descent'],['m2','Win The Siege Core'],['m3','Win Titan Hunt'],['camp','Win all three campaign missions'],['brutal','Win a campaign mission on Brutal']];
@@ -6517,5 +6518,41 @@ const bs_old=step;step=function(dt){const c0=clock;bs_old.apply(this,arguments);
  if((bs_ai-=d)<=0){bs_ai=8;const top={easy:1,normal:2,hard:3}[level]||2;for(const s of TEAM.keys()){if(!s||!brains[s]||research[s])continue;const lv=bs_lv(s);if(lv<top&&clock>[240,480,720][lv]&&cash(s)>BCOST[lv][0]+600)startResearch(s,'b')}}}
 {const old=reset;reset=function(){bs_wait.length=0;bs_t=0;bs_ai=30;old()}}
 window.SF_BASE={lv:bs_lv,wait:bs_wait};
+}
+/* ---------- Mac trackpad and keyboard controls, switched on in Settings ---------- */
+if(document.addEventListener){
+const mc_on=()=>!!SET.mac,mc_live=()=>mc_on()&&running&&!over,mc_ui=t=>!!(t&&t.closest&&t.closest('button,input,.stick,#sfSel,#dock,#bar,#tools,#wheel,.sfp,#tutMenu,#start'));
+const mc_zoom=z=>{zoom=Math.max(.6,Math.min(2.4,z))},mc_look=(dx,dy)=>{yaw+=dx;pitch=Math.max(-.5,Math.min(.6,pitch+dy))};
+document.addEventListener('wheel',e=>{if(!mc_live()||paused)return;if(!pov&&e.target!==o)return;if(pov&&mc_ui(e.target))return;e.preventDefault();
+ if(pov)return mc_look(e.deltaX*.004,-e.deltaY*.002);
+ if(e.ctrlKey)return mc_zoom(zoom*Math.exp(e.deltaY*.01));
+ const k=430/view().h*zoom*camK();cam.x+=e.deltaX*k;cam.y+=e.deltaY*k*1.25;clamp()},{passive:false});
+/* Safari reports a pinch as a gesture rather than a wheel */
+let mc_z=1;
+document.addEventListener('gesturestart',e=>{if(!mc_live()||pts.size)return;e.preventDefault();mc_z=zoom},{passive:false});
+document.addEventListener('gesturechange',e=>{if(!mc_live()||pts.size)return;e.preventDefault();mc_zoom(mc_z/(e.scale||1))},{passive:false});
+/* click and drag draws a selection box */
+{const old=o.onpointerdown;o.onpointerdown=function(e){const m=mc_on()&&e.pointerType=='mouse'&&!pov&&!boxMode;if(m)boxMode=true;const r=old.apply(this,arguments);if(m)boxMode=false;return r}}
+o.oncontextmenu=e=>e.preventDefault();
+/* in unit cam: hold the click to fire, drag to aim */
+let mc_drag=false;
+document.addEventListener('pointerdown',e=>{if(!mc_live()||!pov||paused||e.pointerType!='mouse'||mc_ui(e.target))return;mc_drag=true;firing=tapShot=true});
+document.addEventListener('pointermove',e=>{if(mc_drag&&pov)mc_look((e.movementX||0)*.005,-(e.movementY||0)*.003)});
+document.addEventListener('pointerup',()=>{if(mc_drag){mc_drag=false;firing=false}});
+const mc_held=new Set(),mc_axis=(a,b)=>(mc_held.has(b)?1:0)-(mc_held.has(a)?1:0);
+const mc_sticks=()=>{pad.L.x=mc_axis('KeyA','KeyD');pad.L.y=mc_axis('KeyW','KeyS');pad.R.x=mc_axis('ArrowLeft','ArrowRight');pad.R.y=mc_axis('ArrowUp','ArrowDown')};
+const mc_tap=id=>{const e=$(id);if(e&&!e.hidden)e.click()};
+document.addEventListener('keydown',e=>{if(!mc_on()||!running||over||e.metaKey||e.ctrlKey||e.altKey||e.target&&e.target.tagName=='INPUT')return;const c=e.code;
+ if(c=='KeyP'){e.preventDefault();return mc_tap(paused?'resume':pov?'pauseCam':'pause')}
+ if(paused)return;
+ if(pov){if(/^(Key[WASD]|Arrow)/.test(c)){e.preventDefault();mc_held.add(c);mc_sticks()}
+  else if(c=='Space'){e.preventDefault();if(!e.repeat){firing=tapShot=true}}
+  else if(/^Digit[123]$/.test(c))pwPlayer(+c[5]-1);else if(c=='KeyV')mc_tap('bodyCam');else if(c=='KeyC'||c=='Escape'){mc_held.clear();povOff()}return}
+ if(/^Arrow/.test(c)){e.preventDefault();const s=70*zoom;cam.x+=c=='ArrowLeft'?-s:c=='ArrowRight'?s:0;cam.y+=c=='ArrowUp'?-s:c=='ArrowDown'?s:0;clamp()}
+ else if(c=='KeyA')mc_tap('k_all');else if(c=='KeyB')mc_tap('k_base');else if(c=='KeyC')mc_tap('k_cam');else if(c=='KeyF')mc_tap('strikeBtn');
+ else if(c=='Escape'){const w=$('wheel');if(w&&!w.hidden){w.hidden=true;return}if(place){place=null}else sel=[];menu()}
+ else if(c=='Equal')mc_zoom(zoom*.85);else if(c=='Minus')mc_zoom(zoom*1.18)});
+document.addEventListener('keyup',e=>{const c=e.code;if(mc_held.delete(c))mc_sticks();if(c=='Space'&&mc_on())firing=false});
+window.addEventListener&&window.addEventListener('blur',()=>{if(mc_held.size){mc_held.clear();mc_sticks()}mc_drag=false;firing=false});
 }
 </script></body></html>
