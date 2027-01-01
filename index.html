@@ -221,13 +221,26 @@ const STATION=MAP=='station',JUNGLE=MAP=='jungle',FROSTMAP=MAP=='frost',SANDMAP=
 /* ---------- Frozen Coast terrain: beach, middle shelf and clifftop. Height is drawn only; rules stay flat ---------- */
 const terrZ=(x,z)=>z+150*Math.sin(x*.0024)+55*Math.sin(x*.0061+1.7);
 const smooth_=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
+/* ---------- campaign places: every mission climbs from the low ground to the high and ranges over the whole map ---------- */
+const ROAD=[[640,3150],[1500,3000],[2500,3100],[3300,2900],[3350,2500],[3400,2100],[3400,1550],[3300,1300],[3300,800],[2300,600],[1300,650],[600,800],[550,1100],[400,1500],[400,2100],[1000,2200],[1900,2120]];
+const TPATH=[[3300,2850],[3300,2200],[3400,2050],[3400,1550],[3200,1350],[3200,780],[2400,650],[1300,650],[600,780],[600,1350],[400,1550],[400,2050],[500,2200],[500,2850],[1800,2950]],PYLONS=[[650,600],[3150,600],[3000,2950]];
+const BEACONS=[[3100,2950],[650,1420],[2600,600]];
+const TOMBS=[[3150,2920],[550,1420],[2800,580]];
+const HEARTS=[[3150,2880],[650,1420],[2700,600]];
+const CAMPN=CAMP?1:CAMP2?2:CAMP3?3:CAMP4?4:CAMP5?5:CAMP6?6:0;
+/* ramps sit where each mission's road climbs: upper cliff first, then lower */
+const CRAMPS=[null,[[550,1900,3300],[700,1900,3400]],[[550,1900,3300],[500,1900,3350]],[[600,1900,3200],[500,1900,3300]],[[650,1900,3000],[500,1900,3200]],[[550,1900,3000],[500,1900,3200]],[[650,1900,3000],[500,1900,3200]]];
+/* ground the obstacles and outposts must leave free for the mission */
+const KEEP=[];{const along=(l,loop)=>{for(let i=0;i<l.length-(loop?0:1);i++){const[a,b]=l[i],[c,d]=l[(i+1)%l.length],n=Math.ceil(Math.hypot(c-a,d-b)/120);for(let k=0;k<n;k++)KEEP.push([a+(c-a)*k/n,b+(d-b)*k/n,120])}};
+ if(CAMP2)along(ROAD);if(CAMP3){along(TPATH,true);for(const[x,y]of PYLONS)KEEP.push([x,y,230])}
+ if(CAMP4||CAMP5||CAMP6)for(const[x,y]of CAMP6?HEARTS:CAMP5?TOMBS:BEACONS)KEEP.push([x,y,260])}
 const SEED=(()=>{try{const k=localStorage.getItem('sf_seed');if(k!==null){localStorage.removeItem('sf_seed');return +k}}catch(e){}return 1+(Math.random()*2147000000|0)})();
 /* every map: matches get two tall cliffs that ground units can only pass by ramps (not the campaign or Shardloop) */
-const CLIFF=!(CAMP||CAMP2||CAMP3||CAMP4||CAMP5||CAMP6)&&!(typeof window!='undefined'&&window.name=='sfloop'),LIFT=HILLS||CLIFF,CLH=110;
+const CLIFF=!(typeof window!='undefined'&&window.name=='sfloop'),LIFT=HILLS||CLIFF,CLH=110;
 /* each new layout draws its own cliff lines and ramp places */
 const CRN=(()=>{let s=(SEED%2147483646*31+11)%2147483646+1;const f=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<12;i++)f();return(a,b)=>a+f()*(b-a)})();
-const CL=[CRN(1040,1200)|0,CRN(2400,2560)|0],RAMPS=CL.map(()=>[CRN(360,900)|0,CRN(1550,2250)|0,CRN(2900,3440)|0]),R_OF=c=>RAMPS[c===CL[0]?0:1];
-const CW=[CRN(90,160),CRN(.0019,.0031),CRN(0,6.28),CRN(35,65),CRN(.005,.0076),CRN(0,6.28),CRN(0,6.28),CRN(0,6.28)].map(v=>+v.toFixed(5));
+const CL=CAMPN?[1100,2500]:[CRN(1040,1200)|0,CRN(2400,2560)|0],RAMPS=CAMPN?CRAMPS[CAMPN]:CL.map(()=>[CRN(360,900)|0,CRN(1550,2250)|0,CRN(2900,3440)|0]),R_OF=c=>RAMPS[c===CL[0]?0:1];
+const CW=CAMPN?[80,.0024,0,35,.0061,1.7,0,2]:[CRN(90,160),CRN(.0019,.0031),CRN(0,6.28),CRN(35,65),CRN(.005,.0076),CRN(0,6.28),CRN(0,6.28),CRN(0,6.28)].map(v=>+v.toFixed(5));
 /* ragged cliff line, and broad ramps that wind through it and flare at both mouths */
 const cqOff=x=>CW[0]*Math.sin(x*CW[1]+CW[2])+CW[3]*Math.sin(x*CW[4]+CW[5])+16*Math.sin(x*.023+CW[6])+9*Math.sin(x*.057+CW[7]),cq=(x,z)=>z+cqOff(x),RLEN=235;
 const rampU=(x,q,c,r)=>{const d=q-c;return[Math.abs(x-r-55*Math.sin(d*.011+r*.002)),185+70*Math.min(1,(d/230)**2)]};
@@ -640,14 +653,14 @@ function campOut(x,y){let d=routeDist(x,y)-HALF;for(const [a,b,r] of ARENA)d=Mat
 const barred=(x,y,r)=>BARS.some(g=>g.shut&&Math.abs((x-g.x)*g.u+(y-g.y)*g.v)<26+r&&Math.abs((y-g.y)*g.u-(x-g.x)*g.v)<HALF+70);
 if(CAMP){let z=(SEED||7)%2147483646+1;const rn=()=>(z=z*16807%2147483647)/2147483647;for(let i=0;i<9;i++)rn();const j=(n=70)=>(rn()-.5)*2*n;
  for(const l of[LAKES,PITS,RUINS,CLIFFS,MONOS,ROCKS,VENTS,CRYSTALS,WELLS,NESTS,TURRETS,MSPOTS,RELICS,CONES])l.length=0;
- const a1=[1700+j(),3220+j(40),330],a2=[3050+j(),2360+j(40),340],a3=[660+j(50),2360+j(40),360];ARENA.push([500,3220,390],a1,a2,a3);
- ROUTE.push([360,3240],[980+j(),3120+j()],[a1[0],a1[1]],[2380+j(),3320+j()],[3150+j(50),3150+j()],[3420,2760+j()],[a2[0],a2[1]],[2350+j(),2250+j()],[1560+j(),2530+j()],[a3[0],a3[1]]);
- for(const [i,k] of[[2,3],[6,7]]){const [ax,ay]=ROUTE[i],[bx,by]=ROUTE[k],l=Math.hypot(bx-ax,by-ay),u=(bx-ax)/l,v=(by-ay)/l;BARS.push({x:ax+u*430,y:ay+v*430,u,v,shut:true})}
- for(let y=1870;y<3700;y+=125)for(let x=-60;x<W+80;x+=125){const px=x+j(45),py=y+j(45),o=campOut(px,py);if(o<55||o>190)continue;const r=Math.round(Math.min(o+12,62+rn()*48));ROCKS.push([px,py,r])}
+ const a1=[2000+j(20),3150+j(20),330],a2=[2850+j(20),1450+j(20),340],a3=[900+j(20),620+j(20),360];ARENA.push([500,3220,390],a1,a2,a3);
+ ROUTE.push([360,3240],[1100,3120],[a1[0],a1[1]],[3000,3150],[3400,2850],[3400,2050],[3400,1550],[a2[0],a2[1]],[1900,1420],[1900,700],[a3[0],a3[1]]);
+ for(const [i,k] of[[2,3],[7,8]]){const [ax,ay]=ROUTE[i],[bx,by]=ROUTE[k],l=Math.hypot(bx-ax,by-ay),u=(bx-ax)/l,v=(by-ay)/l;BARS.push({x:ax+u*430,y:ay+v*430,u,v,shut:true})}
+ for(let y=-60;y<3700;y+=125)for(let x=-60;x<W+80;x+=125){const px=x+j(45),py=y+j(45),o=campOut(px,py);if(o<55||o>190)continue;const r=Math.round(Math.min(o+12,62+rn()*48));ROCKS.push([px,py,r])}
  BASES[0]=[360,3240];
  /* ore at home, and at each checkpoint so a forward outpost can be planted there */
  CRYSTALS.push([230,3040],[230,3440],[650,3470],[a1[0]-40,a1[1]-200],[a1[0]+60,a1[1]+200],[a2[0]+190,a2[1]-60],[a2[0]-150,a2[1]+150]);WELLS.push([660,3010],[a2[0]+60,a2[1]-210])}
-if(CLIFF){const bad=(x,y,r)=>CL.some(c=>{const q=cq(x,y),d=Math.abs(q-c);return d<70+r||d<RLEN+20+r&&(rampM(x,q,c)>0||rampM(x-r,q,c)>0||rampM(x+r,q,c)>0)});
+if(CLIFF&&!CAMP){const bad=(x,y,r)=>KEEP.some(([a,b,k])=>Math.hypot(x-a,y-b)<k+r)||CL.some(c=>{const q=cq(x,y),d=Math.abs(q-c);return d<70+r||d<RLEN+20+r&&(rampM(x,q,c)>0||rampM(x-r,q,c)>0||rampM(x+r,q,c)>0)});
  /* loose scenery standing in a ramp is simply taken away */
  for(const l of[ROCKS,CLIFFS,MONOS,PITS,LAKES])for(let i=l.length-1;i>=0;i--){const[x,y,r]=l[i],q=cq(x,y);if(CL.some(c=>Math.abs(q-c)<RLEN+30+r&&rampM(x,q,c)>0))l.splice(i,1)}
  const items=[],add_=(p,x,y,r,set,drop)=>items.push({p,x,y,r,set,drop});
@@ -693,22 +706,17 @@ const ICE=FROSTMAP?LPOOLS.map(([x,y,r])=>({x,y,r:r*1.15,s:0,broke:0})):[];if(CLI
 const SINK=SANDMAP||MARSHMAP?LPOOLS.map(([x,y,r])=>({x,y,r:r*1.1})):[];if(HILLS)LAVA.length=FLOWS.length=LPOOLS.length=0;
 if(CLIFF)for(const p of SINK)for(const c of CL){const q=cq(p.x,p.y),m=70+p.r;if(Math.abs(q-c)<m)p.y+=q<c?c-m-q:c+m-q}
 /* mission 2's road from the home hive to the volcano, kept clear of rock and ruin */
-const ROAD=[[640,3150],[900,2900],[1220,3200],[1760,3300],[2350,3120],[2850,2720],[2560,2260],[2040,2430],[1900,2080]];
 const nearRoad=(x,y)=>{let d=1e9;for(let i=1;i<ROAD.length;i++){const [ax,ay]=ROAD[i-1],[bx,by]=ROAD[i],u=bx-ax,v=by-ay,k=Math.max(0,Math.min(1,((x-ax)*u+(y-ay)*v)/(u*u+v*v)));d=Math.min(d,Math.hypot(x-ax-u*k,y-ay-v*k))}return d};
 if(CAMP2){const drop_=(l,f)=>{for(let i=l.length-1;i>=0;i--)if(f(l[i]))l.splice(i,1)};
  for(const l of[LAKES,PITS,ROCKS,CLIFFS,MONOS,CONES])drop_(l,([x,y,r])=>nearRoad(x,y)<r+110);
  for(const l of[RUINS,CITY])drop_(l,([x,y,w,h])=>nearRoad(x+w/2,y+h/2)<Math.hypot(w,h)/2+100);drop_(VENTS,([x,y])=>nearRoad(x,y)<120)}
 /* mission 3: the Titan's round and the pylons that shield it, kept clear of buildings and rock */
-const TPATH=[[1150,2750],[2300,2620],[2300,1800],[2300,1050],[1500,900],[1500,1800],[1500,2450]],PYLONS=[[850,2420],[2950,2760],[1900,620]];
 if(CAMP3){const drop_=(l,f)=>{for(let i=l.length-1;i>=0;i--)if(f(l[i]))l.splice(i,1)};
  const off=(x,y)=>{let d=1e9;for(let i=0;i<TPATH.length;i++){const [ax,ay]=TPATH[i],[bx,by]=TPATH[(i+1)%TPATH.length],u=bx-ax,v=by-ay,k=Math.max(0,Math.min(1,((x-ax)*u+(y-ay)*v)/(u*u+v*v)));d=Math.min(d,Math.hypot(x-ax-u*k,y-ay-v*k))}
   for(const [a,b] of PYLONS)d=Math.min(d,Math.hypot(x-a,y-b)-90);return d};
  for(const l of[LAKES,PITS,ROCKS,CLIFFS,MONOS,CONES])drop_(l,([x,y,r])=>off(x,y)<r+100);
  for(const l of[RUINS,CITY])drop_(l,([x,y,w,h])=>off(x+w/2,y+h/2)<Math.hypot(w,h)/2+95);drop_(VENTS,([x,y])=>off(x,y)<120)}
 /* mission 4: three signal fires from the beach to the clifftop, with open ground round each */
-const BEACONS=[[1250,2780],[2550,1450],[1800,560]];
-const TOMBS=[[700,1500],[3100,1900],[2000,620]];
-const HEARTS=[[750,1750],[2950,2250],[2300,650]];
 if(CAMP4||CAMP5||CAMP6){const drop_=(l,f)=>{for(let i=l.length-1;i>=0;i--)if(f(l[i]))l.splice(i,1)};
  const off=(x,y)=>Math.min(...(CAMP6?HEARTS:CAMP5?TOMBS:BEACONS).map(([a,b])=>Math.hypot(x-a,y-b)));
  for(const l of[LAKES,PITS,ROCKS,CLIFFS,MONOS,CONES])drop_(l,([x,y,r])=>off(x,y)<r+190);
@@ -4831,7 +4839,7 @@ function settings(){const slider=(k,n)=>`<label><span>${n}</span><input type="ra
  <button data-t="lefty">Left-handed sticks: ${onoff(SET.lefty)}</button><button data-t="auto">Auto performance: ${onoff(SET.auto)}</button>
  <button data-x="hd">${$('hd').textContent}</button><button data-x="mute">${$('mute').textContent}</button><button data-x="close">Back</button></div>`;panel.hidden=false}
 /* 10. records, achievements, colours */
-const ACH=[['win','First victory'],['hard','Win on hard'],['kills','500 enemies destroyed'],['facs','Win with all three factions'],['fast','Win in under 12 minutes'],['wave','Reach survival wave 10'],['m1','Win The Green Descent'],['m2','Win The Siege Core'],['m3','Win Titan Hunt'],['m4','Win Signal Fires'],['m5','Win The Sunken King'],['camp','Win all three campaign missions'],['brutal','Win a campaign mission on Brutal']];
+const ACH=[['win','First victory'],['hard','Win on hard'],['kills','500 enemies destroyed'],['facs','Win with all three factions'],['fast','Win in under 12 minutes'],['wave','Reach survival wave 10'],['m1','Win The Green Descent'],['m2','Win The Siege Core'],['m3','Win Titan Hunt'],['m4','Win Signal Fires'],['m5','Win The Sunken King'],['m6','Win The Drowned Reliquary'],['camp','Win the first five campaign missions'],['brutal','Win a campaign mission on Brutal']];
 const COLORS={gold:['Gold',0x27496b,'#e8b45a',0xffc24a,null],ivory:['Ivory',0x8d877a,'#f4efe0',0xfff2d0,'win'],ice:['Ice',0x1d6f7a,'#6ff2ff',0x6ff2ff,'kills'],rose:['Rose',0x8a2c4a,'#ff8fb0',0xff7aa0,'hard'],ember:['Ember',0x8a4312,'#ff8a2a',0xff8a2a,'facs'],jade:['Jade',0x1f6b48,'#3dffb0',0x3dffb0,'m1'],cobalt:['Cobalt',0x1c2f8a,'#7d9bff',0x6a8cff,'m2'],silver:['Silver',0x6b7482,'#d6e2f4',0xcfe0ff,'m3'],crimson:['Crimson',0x741418,'#ff5050',0xff3a3a,'camp'],obsidian:['Obsidian',0x1c1924,'#d8ccff',0xa890ff,'brutal']};
 /* wear the chosen colour: armour, map and health bars, and lights (before any model is built) */
 {const c=COLORS[rec.color];if(c&&rec.color!='gold'&&(!c[4]||rec.ach[c[4]])){HEX[0]=c[1];CSS[0]=c[2];LIT[0]=c[3];TINT[0]=c[1]}}
@@ -4855,7 +4863,7 @@ addBtn($('paused'),'Settings',settings,'setBtn2');
 /* 2 + 10. match report */
 const report=el('div','sfReport','sfp');report.hidden=true;
 const fresh=()=>({kills:0,lost:0,ore:0,aether:0,made:0,done:false});let MS=sv.ms=fresh(),seenU=new WeakSet(),overAt=0,hits=[],flashes=[];window.SF_HITS=()=>hits;
-function finishMatch(){const win=over=='Victory',t=clock,unlocked=[];const give=k=>{if(!rec.ach[k]){rec.ach[k]=1;unlocked.push(ACH.find(a=>a[0]==k)[1])}};
+function finishMatch(){const win=over=='Victory',t=clock,unlocked=[];const give=k=>{const h=ACH.find(a=>a[0]==k);if(h&&!rec.ach[k]){rec.ach[k]=1;unlocked.push(h[1])}};
  rec.games++;rec.kills+=MS.kills;if(win){rec.wins++;rec.facs[FAC]=1;if(mode!='surv'){if(!rec.fast[level]||t<rec.fast[level])rec.fast[level]=t;give('win');if(level=='hard')give('hard');if(t<720)give('fast')}}
  /* campaign: which mission was just won, and how hard it was */
  if(win&&mode=='camp'&&window.SF_CAMP){const {n,diff}=SF_CAMP.info();give('m'+n);if(diff=='Brutal')give('brutal');if(rec.ach.m1&&rec.ach.m2&&rec.ach.m3&&rec.ach.m4&&rec.ach.m5)give('camp')}
@@ -6099,15 +6107,15 @@ function think_(dt){const S_=squad();
 const coreLen=(()=>{const a=[0];for(let i=1;i<ROAD.length;i++)a.push(a[i-1]+Math.hypot(ROAD[i][0]-ROAD[i-1][0],ROAD[i][1]-ROAD[i-1][1]));return a})();
 const at_=s=>{let i=1;while(i<ROAD.length-1&&coreLen[i]<s)i++;const k=Math.max(0,Math.min(1,(s-coreLen[i-1])/(coreLen[i]-coreLen[i-1]))),[ax,ay]=ROAD[i-1],[bx,by]=ROAD[i];return{x:ax+(bx-ax)*k,y:ay+(by-ay)*k,a:Math.atan2(by-ay,bx-ax)}};
 const INTRO2='Stay beside the Siege Core to move it. Get it to the volcano.';
-const CHP={Easy:8500,Medium:6500,Hard:5800,Brutal:5200},SHIP={Easy:2,Medium:3,Hard:4,Brutal:6},CSPD=24;
+const CHP={Easy:8500,Medium:6500,Hard:5800,Brutal:5200},SHIP={Easy:2,Medium:3,Hard:4,Brutal:6},CSPD=40;
 /* leg ends (road index), and ambush points as a share of the whole road */
-const RELAY=[3,6],AMB=[.1,.23,.45,.57,.77,.9];
-function side_(p,d,sgn){for(let k=0;k<8;k++){const a=p.a+sgn*1.5708+(k%2?1:-1)*k*.2,x=p.x+Math.cos(a)*d,y=p.y+Math.sin(a)*d;if(y>H/2+120&&!blocked(x,y,30))return[x,y]}return[p.x,p.y+d]}
+const RELAY=[5,10],AMB=[.1,.23,.45,.57,.77,.9];
+function side_(p,d,sgn){for(let k=0;k<8;k++){const a=p.a+sgn*1.5708+(k%2?1:-1)*k*.2,x=p.x+Math.cos(a)*d,y=p.y+Math.sin(a)*d;if(x>80&&x<W-80&&y>80&&y<H-80&&lvl(x,y)==lvl(p.x,p.y)&&!blocked(x,y,30))return[x,y]}return[p.x,p.y+d]}
 function ambush(n){const C_=M_.core,p=at_(Math.min(coreLen[coreLen.length-1],M_.s+240)),[x,y]=side_(p,330,n%2?1:-1),c=many(5+n*.8|0);
  for(let i=0;i<c;i++){const e=foe_(n>1&&i%4==3?'s':'t',x+(i%3)*30,y+(i/3|0)*30,'amb');e.tg=C_;e.hunt=i%3==0}
  if(n>=2){const h=foe_('x',x-30,y-20,'amb');h.tg=C_;h.hunt=true}if(n>=4)foe_('s',x+40,y+40,'amb').tg=C_;
  say(n%2?'Ambush from the flank!':'Raiders in the ash. Protect the Core!');sfx('horn',.8,1)}
-function ship_(){const p=M_.core,a=Math.random()*6.283;for(let k=0;k<14;k++){const t=a+k*.9,x=p.x+Math.cos(t)*340,y=p.y+Math.sin(t)*340;if(x>100&&x<W-100&&y>H/2+150&&y<H-120&&!blocked(x,y,60))return window.SF_DROP&&SF_DROP.at(x,y,SHIP[DF.name])}}
+function ship_(){const p=M_.core,a=Math.random()*6.283;for(let k=0;k<14;k++){const t=a+k*.9,x=p.x+Math.cos(t)*340,y=p.y+Math.sin(t)*340;if(x>100&&x<W-100&&y>120&&y<H-120&&!blocked(x,y,60))return window.SF_DROP&&SF_DROP.at(x,y,SHIP[DF.name])}}
 function setup2(){GATES=[];eruptIn=100;money=DF.money+400;aether=60;E=E.filter(e=>e.type=='bug'||e.own==0&&e.type!='t');sel=[];
  resolid();const [sx,sy]=BASES[0];
  unit('p',0,sx-40,sy-100);unit('c',0,sx+190,sy-10);['t','t'].forEach((t,i)=>unit(t,0,sx+214+i*36,sy-60));unit('s',0,sx+270,sy+30);
@@ -8390,7 +8398,7 @@ safe('thin ice',()=>{for(const p of ICE){const m=new THREE.MeshBasicMaterial({ma
 safe('cliffs',()=>{if(!CLIFF)return;const data=cliffData(),m=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.85,metalness:.05,side:THREE.DoubleSide,emissive:0x0c1018});
  m.defines=Object.assign({},m.defines,{NO_TERR:''});m.userData.snow=1;
  for(const c of data.chunks){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(c.p),3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(c.c),3));g.computeVertexNormals();
-  const q=new THREE.Mesh(g,m);q.receiveShadow=true;q.userData.warm=true;keep.add(q);S.add(q)}
+  const q=new THREE.Mesh(g,m);q.receiveShadow=true;q.userData.warm=true;S.add(q)}
  for(const[x,z,r]of data.solids)SOL.add(x,z,r,0)});
 
 /* ----- avalanches down the two faces ----- */
@@ -9721,7 +9729,7 @@ safe('wisps',()=>{const cv=document.createElement('canvas');cv.width=cv.height=1
 })();
 
 /* ---------- version shown on the menu screens: raise SF_VERSION with every update ---------- */
-{const SF_VERSION=185,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
+{const SF_VERSION=186,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
 css.textContent='#sfVer{position:fixed;z-index:60;right:calc(env(safe-area-inset-right,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 8px);display:none;pointer-events:none;padding:3px 9px;border:1px solid #ffc24a88;border-radius:9px;background:#0d090ad9;color:#ffd98a;font:bold 12px Cinzel,serif}body.inmenu #sfVer{display:block}';
 if(document.head){document.head.appendChild(css);document.body.appendChild(el)}}
 </script></body></html>
