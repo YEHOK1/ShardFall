@@ -11697,7 +11697,7 @@ function ready(el_,what){chime();flash(el_);window.SF_LASTREADY=what}
 {const old=reset;reset=function(){mend.clear();was=new WeakMap();cool=new WeakMap();strikes=[];return old.apply(this,arguments)}}
 window.SF_MEND=mend;
 })();
-{const SF_VERSION=277,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
+{const SF_VERSION=278,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
 css.textContent='#sfVer{position:fixed;z-index:60;right:calc(env(safe-area-inset-right,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 8px);display:none;pointer-events:none;padding:3px 9px;border:1px solid #ffc24a88;border-radius:9px;background:#0d090ad9;color:#ffd98a;font:bold 12px Cinzel,serif}body.inmenu #sfVer{display:block}';
 if(document.head){document.head.appendChild(css);document.body.appendChild(el)}}
 /* scenery slider */
@@ -12259,4 +12259,37 @@ function mapThings(mx,sc){const at=(p)=>[mx+p.x*sc,6+p.y*sc],known=p=>seen[fi(p.
   if(flies(e)){poly([[a,b-2.8],[a+3,b+2],[a,b+.6],[a-3,b+2]],col,'#000');continue}
   x.beginPath();x.arc(a,b,e.r>13?2.2:1.5,0,7);x.fillStyle=col;x.fill();x.lineWidth=.6;x.strokeStyle='#000';x.stroke()}
  for(const p of loot)if(known(p)){const[a,b]=at(p);x.fillStyle=Math.sin(clock*8)>0?'#fff':'#ffe08a';x.fillRect(a-1,b-1,2,2)}}
+
+/* ---------- gatherer buttons: one tap takes the nearest, two taps take them all ---------- */
+(()=>{
+if(!document.head||!document.body||!document.body.appendChild)return;
+const css=document.createElement('style');css.textContent=`#sfGather{position:fixed;z-index:6;display:flex;gap:6px}#sfGather[hidden]{display:none}
+#sfGather button{position:relative;width:46px;height:46px;min-width:0;min-height:0;margin:0;padding:0;border-radius:10px;border:2px solid var(--f);background:radial-gradient(circle at 50% 40%,#2a1c18,#0a0708 75%);box-shadow:0 0 8px var(--f),inset 0 0 8px #000;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overflow:visible}
+#sfGather button:active{transform:scale(.9)}#sfGather button.none{opacity:.4}#sfGather button.on{border-color:#fff;box-shadow:0 0 12px #fff,0 0 20px var(--f)}
+#sfGather img,#sfGather svg{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:contain;pointer-events:none}#sfGather img[hidden]{display:none}
+#sfGather i{position:absolute;right:-5px;bottom:-5px;min-width:17px;height:17px;border-radius:9px;background:#0b0708;border:1px solid var(--f);color:#fff;font:700 10px/16px system-ui;font-style:normal;text-align:center;padding:0 2px}`;
+document.head.appendChild(css);
+const EMBLEM={h:'<svg viewBox="0 0 24 24"><path d="M12 2l6 8-6 12-6-12z" fill="#ff9a3a" stroke="#ffe0b0"/><path d="M12 2v20M6 10h12" stroke="#a04a10" fill="none"/></svg>',
+ p:'<svg viewBox="0 0 24 24"><path d="M16 3a9.5 9.5 0 1 0 5 15 8 8 0 0 1-5-15z" fill="#8ac4ff" stroke="#e0f0ff"/></svg>'};
+const box=document.createElement('div');box.id='sfGather';box.hidden=true;document.body.appendChild(box);
+const mine=t=>E.filter(e=>e.own==0&&e.type==t&&e.sp&&e.hp>0&&e.inside==null);
+let last={t:'',at:0};
+function pick(t){if(!running||over)return;const list=mine(t),name=b_name({type:t,own:0}),now=performance.now(),twice=last.t==t&&now-last.at<400;last={t,at:twice?0:now};
+ if(!list.length)return say('No '+name+' yet. Train one from Tools.');
+ if(twice){sel=list;say('All '+name+' selected: '+list.length)}
+ else{sel=[list.reduce((a,b)=>Math.hypot(b.x-cam.x,b.y-cam.y)<Math.hypot(a.x-cam.x,a.y-cam.y)?b:a)];say(name+' selected. Tap twice for all.')}
+ voice('select');menu()}
+const made=['h','p'].map(t=>{const b=document.createElement('button'),img=document.createElement('img'),n=document.createElement('i');img.alt='';img.hidden=true;b.innerHTML=EMBLEM[t];b.appendChild(img);b.appendChild(n);
+ b.onclick=ev=>{ev.stopPropagation();pick(t)};box.appendChild(b);return{t,b,img,n,pic:''}});
+function paint(){const cl=document.body.classList,m=window.SF_HUD&&SF_HUD.map,on=running&&!over&&!pov&&m&&mode!='deep'&&!['inmenu','viewing','cine','deep'].some(k=>cl.contains&&cl.contains(k))&&!(window.SF_MENU&&SF_MENU.demo());
+ box.hidden=!on;if(!on)return;const f=facOf(0),col=CSS[0];
+ for(const g of made){const list=mine(g.t),count=String(list.length),one=g.b.style;if(g.n.textContent!==count)g.n.textContent=count;
+  one.setProperty&&one.setProperty('--f',col);g.b.className=!list.length?'none':list.some(u=>sel.includes(u))?'on':'';
+  const src=window.SF_PICS?SF_PICS.get(g.t,f):'';if(src!==g.pic){g.pic=src||'';if(src)g.img.src=src;g.img.hidden=!src;const art=g.b.querySelector&&g.b.querySelector('svg');if(art)art.style.display=src?'none':''}
+  const label=b_name({type:g.t,own:0});if(g.b.title!==label){g.b.title=label;g.b.setAttribute('aria-label',label+': tap for the nearest, twice for all')}}
+ const cx=m.x+MW/2,cy=m.y+H*MW/W/2;box.style.left=Math.max(6,Math.round(cx-MR))+'px';box.style.top=Math.round(cy-MR-56)+'px'}
+{const old=draw;draw=function(){old.apply(this,arguments);try{paint()}catch(e){console.error(e)}}}
+{const old=reset;reset=function(){old();box.hidden=true}}
+window.SF_GATHER={pick,box};
+})();
 </script></body></html>
