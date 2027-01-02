@@ -11221,7 +11221,7 @@ function setup(){const run=get('sf_deeprun')||{f:0,diff:'normal'};
 addEventListener('keydown',e=>{if(on()&&running&&'1234'.includes(e.key))take(L.squad[+e.key-1])});
 if(String(window.name)=='sfdeep'){window.name='';const r=get('sf_deeprun');if(r)setTimeout(()=>{try{SF_MENU.pick.f=r.f;SF_MENU.pick.mode='deep';SF_MENU.play('normal');document.body.classList.remove('inmenu');history.replaceState(null,'',location.pathname+location.search)}catch(e){console.error(e);window.SF_SHOW&&SF_SHOW(e.message+' | '+e.stack)}},80)}
 })();
-{const SF_VERSION=256,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
+{const SF_VERSION=258,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
 css.textContent='#sfVer{position:fixed;z-index:60;right:calc(env(safe-area-inset-right,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 8px);display:none;pointer-events:none;padding:3px 9px;border:1px solid #ffc24a88;border-radius:9px;background:#0d090ad9;color:#ffd98a;font:bold 12px Cinzel,serif}body.inmenu #sfVer{display:block}';
 if(document.head){document.head.appendChild(css);document.body.appendChild(el)}}
 /* scenery slider */
@@ -11527,6 +11527,8 @@ function unitsApart(){const U=[];for(const e of E)if(e.hp>0&&e.sp&&e.type!='bug'
 {const css=document.createElement('style');css.textContent=`#eyeEdge u{position:absolute;inset:0;text-decoration:none;background:radial-gradient(ellipse 78% 66% at 50% 47%,transparent 46%,rgba(255,196,130,.07) 53%,rgba(255,236,204,.2) 58%,rgba(150,196,255,.12) 62%,transparent 70%)}
 @media (orientation:portrait){#eyeEdge u{background:radial-gradient(ellipse 86% 72% at 50% 47%,transparent 55%,rgba(255,196,130,.07) 62%,rgba(255,236,204,.18) 67%,rgba(150,196,255,.11) 71%,transparent 79%)}}
 @media (orientation:landscape){#eyeEdge u{background:radial-gradient(ellipse 68% 72% at 50% 47%,transparent 36%,rgba(255,196,130,.08) 44%,rgba(255,236,204,.22) 49%,rgba(150,196,255,.13) 54%,transparent 63%)}}
+/* unit cam wears the same dark edge, blur, ring and flare as body cam */
+body.pov #eyeEdge{display:block}
 #flare{position:absolute;inset:0;overflow:hidden;text-decoration:none}#flare em{position:absolute;left:0;top:0;border-radius:50%;will-change:transform,opacity}
 #flare em:nth-child(1){width:150px;height:150px;margin:-75px;background:radial-gradient(circle,rgba(255,250,232,.95) 0,rgba(255,214,150,.5) 9%,rgba(255,170,90,.16) 32%,transparent 70%)}
 #flare em:nth-child(2){width:420px;height:8px;margin:-4px -210px;background:radial-gradient(ellipse,rgba(205,230,255,.85) 0,rgba(110,170,255,.35) 30%,transparent 70%)}
@@ -11535,7 +11537,7 @@ function unitsApart(){const U=[];for(const e of E)if(e.hp>0&&e.sp&&e.type!='bug'
 #flare em:nth-child(5){width:18px;height:18px;margin:-9px;background:radial-gradient(circle,rgba(255,190,120,.5) 0,rgba(255,150,80,.28) 55%,transparent 72%)}`;
  const box=document.getElementById('flare');
  if(css&&document.head&&box){document.head.appendChild(css);const parts=[...(box.children||[])],SUN=-.9;let fl=0,was=0;
-  const old=draw;draw=function(){old.apply(this,arguments);try{if(!document.body.classList.contains('eye')||!pov||parts.length<5)return;const now=performance.now(),dt=Math.min(.05,(now-(was||now))/1000);was=now;
+  const old=draw;draw=function(){old.apply(this,arguments);try{if(!document.body.classList.contains('pov')||!pov||parts.length<5)return;const now=performance.now(),dt=Math.min(.05,(now-(was||now))/1000);was=now;
     const w=box.clientWidth,h=box.clientHeight,d=Math.atan2(Math.sin(SUN-yaw),Math.cos(SUN-yaw));fl+=((pov.flash>0?1:0)-fl)*(1-Math.exp(-dt*(pov.flash>0?30:9)));
     const sx=w*(.5+.34*Math.sin(d)),sy=h*Math.max(.1,Math.min(.55,.2+pitch*.35)),k=.38+.5*Math.max(0,Math.cos(d))**2+fl*.2,cx=w*.5,cy=h*.5;
     [0,0,.62,1.35,1.78].forEach((t,i)=>{const el=parts[i];el.style.transform=`translate3d(${(sx+(cx-sx)*t).toFixed(1)}px,${(sy+(cy-sy)*t).toFixed(1)}px,0)`;el.style.opacity=Math.min(1,k*(i<2?1:.85)).toFixed(2)})}catch(e){}}}}
