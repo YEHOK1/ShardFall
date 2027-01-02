@@ -602,6 +602,12 @@ for(let i=strikes.length-1;i>=0;i--)if(clock>strikes[i].done)strikes.splice(i,1)
 const strikes=[];
 // ---- unit cam: third-person control of one unit ----
 let pov=null,yaw=0,pitch=0,firing=false,aimed=null,body1=false,headIn=false,tapShot=false;const pad={L:{x:0,y:0},R:{x:0,y:0}};
+/* the trigger: dragging to look never fires unless something is locked. A tap, or holding still, fires on purpose */
+const TRIG={on:false,moved:false,fired:false,t:0,x:0,y:0,
+ down(x,y,off){this.on=true;this.moved=!!off;this.fired=false;this.t=performance.now();this.x=x;this.y=y},
+ move(x,y){if(this.on&&Math.hypot(x-this.x,y-this.y)>6)this.moved=true},
+ up(cancel){if(this.on&&!cancel&&!this.moved&&!this.fired&&performance.now()-this.t<=350)tapShot=true;this.on=false},
+ pull(locked){return this.on&&(!!locked||!this.moved&&performance.now()-this.t>350)}};
 const alt=e=>e.type=='p'&&graft(e.own)?0:e.type=='S'?105:e.type=='w'?48:e.type=='j'?16:e.type=='p'?26:e.type=='l'?95:'EFG'.includes(e.type)?({E:40,F:52,G:70})[e.type]:e.type=='v'?60:0;
 function aimTarget(e){let best=null,score=1e9;const R=Math.max(e.rng,40);for(const u of E){if(u.hp<=0||!foeOf(0,u.own)||!visAt(u))continue;const d=dist(e,u);if(d>R+u.r)continue;
 let a=Math.atan2(u.y-e.y,u.x-e.x)-yaw;a=Math.abs(Math.atan2(Math.sin(a),Math.cos(a)));if(a<.24+u.r/Math.max(d,1)&&a*200+d+(u.type=='bug'?400:0)<score){score=a*200+d+(u.type=='bug'?400:0);best=u}}return best}
@@ -630,10 +636,10 @@ const v=Math.hypot(e.vx,e.vy);
 if(v>3){const nx=Math.max(10,Math.min(W-10,e.x+e.vx*dt)),ny=Math.max(10,Math.min(H-10,e.y+e.vy*dt)),free=(a,b)=>flies(e)||!blocked(a,b,e.r*.6);
  if(free(nx,e.y))e.x=nx;if(free(e.x,ny))e.y=ny;e.walk=(e.walk||0)+v*dt*.18*heft(e)}
 e.a=yaw;aimed=look.lock&&dist(e,look.lock)<=Math.max(e.rng,40)+look.lock.r?look.lock:aimTarget(e);
-if((firing||tapShot)&&e.wait<=0){tapShot=false;if(aimed){attack(e,aimed);e.a=yaw}else{const R=Math.max(e.rng,40);e.wait=e.cd;e.flash=.14;shots.push({a:e,b:{x:e.x+fx*R,y:e.y+fy*R,own:9,sp:1,type:''},l:.1})}}}
+if((firing||tapShot||TRIG.pull(aimed))&&e.wait<=0){tapShot=false;TRIG.fired=true;if(aimed){attack(e,aimed);e.a=yaw}else{const R=Math.max(e.rng,40);e.wait=e.cd;e.flash=.14;shots.push({a:e,b:{x:e.x+fx*R,y:e.y+fy*R,own:9,sp:1,type:''},l:.1})}}}
 function povOn(){const u=sel.find(u=>!u.own&&u.type=='c')||sel.find(u=>!u.own&&u.sp&&u.dmg);if(!u)return say('Select a fighting unit first');
 pov=u;yaw=u.a||0;pitch=0;look.lock=look.skip=look.rx=null;look.vx=look.vy=look.push=0;sel=[];inspect=null;place=null;box=down=null;if(!u.dest&&u.tg&&u.tg.hp>0&&dist(u,u.tg)>u.rng)u.dest={x:u.tg.x,y:u.tg.y};u.tg=null;u.atk=u.am=false;u.mvT=null;document.body.classList.add('pov');$('hud').hidden=false;P.fov=62;P.updateProjectionMatrix();menu()}
-function povOff(){if(!pov)return;const u=pov;pov=null;firing=tapShot=body1=headIn=false;document.body.classList.remove('cine');$('bodyCam').textContent='Body cam';for(const k of['L','R']){pad[k].x=pad[k].y=0;$('knob'+k).style.transform=''}
+function povOff(){if(!pov)return;const u=pov;pov=null;firing=tapShot=body1=headIn=TRIG.on=false;document.body.classList.remove('cine');$('bodyCam').textContent='Body cam';for(const k of['L','R']){pad[k].x=pad[k].y=0;$('knob'+k).style.transform=''}
 if(u.hp>0&&u.mvT!=null&&clock-u.mvT<.6){for(let k=2.4;k>.3;k-=.4){const x_=Math.max(10,Math.min(W-10,u.x+u.mvx*u.sp*k)),y_=Math.max(10,Math.min(H-10,u.y+u.mvy*u.sp*k));if(flies(u)||!blocked(x_,y_,u.r*.6)){u.dest={x:x_,y:y_};u.path=null;break}}}u.mvT=null;
 document.body.classList.remove('pov');$('hud').hidden=true;fogMesh.visible=true;P.fov=45;P.updateProjectionMatrix();zoom=2.4;if(u.hp>0){sel=[u];cam.x=u.x;cam.y=u.y}clamp();menu()}
 function povCamera(){const e=pov,fx=Math.cos(yaw),fz=Math.sin(yaw),r=Math.max(e.r,9),back=r*3+52,side=r*.8+9,y=alt(e)+r*2.2+26;
@@ -1681,8 +1687,8 @@ let last=performance.now();
 function loop(t){if(tick++%10==0)menu();const dt=Math.min(.05,(t-last)/1000);last=t;requestAnimationFrame(loop);try{if(running&&!over&&!paused)step(dt);draw()}catch(e){console.warn(e);SF_SHOW(e&&e.message+' | '+e.stack||e)}if(tick==90)try{localStorage.setItem('sf_boot','ok')}catch(e){}}
 for(const k of['L','R']){const base=$('st'+k),knob=$('knob'+k);let id=null;
 const set=ev=>{const b=base.getBoundingClientRect();let dx=ev.clientX-b.left-b.width/2,dy=ev.clientY-b.top-b.height/2;const d=Math.hypot(dx,dy),q=d>40?40/d:1;dx*=q;dy*=q;pad[k].x=dx/40;pad[k].y=dy/40;knob.style.transform=`translate(${dx}px,${dy}px)`};
-base.onpointerdown=ev=>{ev.preventDefault();id=ev.pointerId;base.setPointerCapture(id);set(ev);if(k=='R')firing=tapShot=true};base.onpointermove=ev=>{if(ev.pointerId==id)set(ev)};
-base.onpointerup=base.onpointercancel=ev=>{if(ev.pointerId!=id)return;id=null;pad[k].x=pad[k].y=0;knob.style.transform='';if(k=='R')firing=false}}
+base.onpointerdown=ev=>{ev.preventDefault();id=ev.pointerId;base.setPointerCapture(id);set(ev);if(k=='R')TRIG.down(ev.clientX,ev.clientY,Math.hypot(pad.R.x,pad.R.y)>.4)};base.onpointermove=ev=>{if(ev.pointerId==id){set(ev);if(k=='R')TRIG.move(ev.clientX,ev.clientY)}};
+base.onpointerup=base.onpointercancel=ev=>{if(ev.pointerId!=id)return;id=null;pad[k].x=pad[k].y=0;knob.style.transform='';if(k=='R'){firing=false;TRIG.up(ev.type=='pointercancel')}}}
 $('bodyCam').onclick=()=>{body1=!body1;$('bodyCam').textContent=body1?'Third person':'Body cam';if(body1&&GFXERR)say('HD off: '+GFXERR.split('\n')[0].slice(0,110))};
 $('exitCam').onclick=povOff;$('hud').oncontextmenu=ev=>ev.preventDefault();
 // ---- graphics layer: merging is always on; the new look sits behind the HD switch ----
@@ -4339,7 +4345,7 @@ function bloomOverlay(v){const hot=erupting>0?1:eruptIn<12?.6:0;
 /* ---------- pause and resume, faction label ---------- */
 let paused=false;
 function showFaction(){factionNames();const q=$('start').querySelectorAll('[data-f]');for(const b of q)b.classList.toggle('on',+b.dataset.f===FAC);for(const b of $('start').querySelectorAll('[data-e]'))b.classList.toggle('on',b.dataset.e==FOE);const a=$('facAbout');if(a)a.textContent=['Armoured soldiers: single, tougher troopers with rifles.','Alien swarm: troopers hatch in weaker pairs, beasts for infantry.','Flesh and machine: units self-repair, nerve weapons slow, big cores arc between foes.'][FAC]}
-function setPause(v){if(v&&(!running||over))return;paused=v;$('paused').hidden=!v;firing=tapShot=false;for(const k of['L','R']){pad[k].x=pad[k].y=0;const n=$('knob'+k);if(n&&n.style)n.style.transform=''}
+function setPause(v){if(v&&(!running||over))return;paused=v;$('paused').hidden=!v;firing=tapShot=TRIG.on=false;for(const k of['L','R']){pad[k].x=pad[k].y=0;const n=$('knob'+k);if(n&&n.style)n.style.transform=''}
  if(master)master.gain.value=v||muted?0:.8;}
 $('pause').onclick=$('pauseCam').onclick=()=>setPause(true);$('resume').onclick=()=>setPause(false);$('quit').onclick=()=>{setPause(false);reset()};
 if(document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});
@@ -7978,9 +7984,10 @@ document.addEventListener('gesturechange',e=>{if(!mc_live()||pts.size)return;e.p
 o.oncontextmenu=e=>e.preventDefault();
 /* in unit cam: hold the click to fire, drag to aim */
 let mc_drag=false;
-document.addEventListener('pointerdown',e=>{if(!mc_live()||!pov||paused||e.pointerType!='mouse'||mc_ui(e.target))return;mc_drag=true;firing=tapShot=true});
+document.addEventListener('pointerdown',e=>{if(!mc_live()||!pov||paused||e.pointerType!='mouse'||mc_ui(e.target))return;mc_drag=true;TRIG.down(e.clientX,e.clientY)});
+document.addEventListener('pointermove',e=>{if(mc_drag)TRIG.move(e.clientX,e.clientY)});
 document.addEventListener('pointermove',e=>{if(mc_drag&&pov)mc_look((e.movementX||0)*.005,-(e.movementY||0)*.003)});
-document.addEventListener('pointerup',()=>{if(mc_drag){mc_drag=false;firing=false}});
+document.addEventListener('pointerup',()=>{if(mc_drag){mc_drag=false;firing=false;TRIG.up()}});
 const mc_held=new Set(),mc_axis=(a,b)=>(mc_held.has(b)?1:0)-(mc_held.has(a)?1:0);
 const mc_sticks=()=>{pad.L.x=mc_axis('KeyA','KeyD');pad.L.y=mc_axis('KeyW','KeyS');pad.R.x=mc_axis('ArrowLeft','ArrowRight');pad.R.y=mc_axis('ArrowUp','ArrowDown')};
 const mc_tap=id=>{const e=$(id);if(e&&!e.hidden)e.click()};
@@ -8546,7 +8553,7 @@ L(5,'Unit cam','Take direct control of one fighter.',()=>{stock();tut.mine=tSpaw
  S('Tap <b>one of your troopers</b>.',()=>AT(trooper(),14,26),()=>picked().some(u=>u.dmg),{on:()=>{clear();look(trooper())}}),
  S('Tap <b>Unit cam</b>.',()=>vis($('k_cam'))?{el:$('k_cam')}:picked().length?UI(()=>$('k_cam')):AT(trooper(),14,26,'Tap <b>a trooper</b>.'),()=>!!pov),
  S('Drag the <b>left stick</b> to walk.',()=>pov?{el:$('stL'),tag:'DRAG'}:{el:$('k_cam'),say:'Tap a trooper, then <b>Unit cam</b>.'},()=>{if(!pov)return false;if(tut.u!==pov){tut.u=pov;tut.px=pov.x;tut.py=pov.y}return Math.hypot(pov.x-tut.px,pov.y-tut.py)>50},{on:()=>{tut.u=null}}),
- S('Drag anywhere on the <b>right half</b> of the screen to look. <b>Tap or hold</b> there to fire. Try it, then press Next.',()=>pov?{el:$('stR')}:null),
+ S('Drag anywhere on the <b>right half</b> of the screen to look. <b>Tap</b>, or <b>hold still</b>, to fire. Dragging to look only fires when a target is locked. Try it, then press Next.',()=>pov?{el:$('stR')}:null),
  S('Tap a <b>power button</b>.',()=>pov?{el:$q('#powers button')}:{el:$('k_cam'),say:'Tap a trooper, then <b>Unit cam</b>.'},()=>!!(pov&&pov.pcd&&pov.pcd.some(t=>t>clock))),
  S('Tap <b>Body cam</b> to see through your unit\'s eyes.',()=>pov?{el:$('bodyCam')}:{el:$('k_cam'),say:'Tap a trooper, then <b>Unit cam</b>.'},()=>!!(pov&&body1)),
  S('Tap <b>Exit cam</b> to return to command view.',()=>({el:$('exitCam')}),()=>!pov)),
@@ -9511,15 +9518,15 @@ document.head.appendChild(css);
 })();
 /* ---------- unit and body cam: the whole right half works as the right stick ---------- */
 {if(document.addEventListener){let id=null,ox=0,oy=0;const knob=()=>$('knobR');
-const end=()=>{if(id===null)return;id=null;firing=false;pad.R.x=pad.R.y=0;const k=knob();if(k)k.style.transform=''};
+const end=(cancel=true)=>{if(id===null)return;id=null;firing=false;TRIG.up(cancel);pad.R.x=pad.R.y=0;const k=knob();if(k)k.style.transform=''};
 /* a border round every button, stick and panel so a near miss never fires or swings the view */
 const near=(x_,y_)=>[...document.querySelectorAll('button,.stick,#stat,#popChip,#loopPill')].some(b=>{if(b.closest('[hidden]'))return false;const r=b.getBoundingClientRect();return r.width&&r.height&&x_>r.left-16&&x_<r.right+16&&y_>r.top-16&&y_<r.bottom+16});
 document.addEventListener('pointerdown',e=>{if(!pov||paused||!running||over||id!==null||e.pointerType=='mouse')return;const t=e.target;if(!t||!['c','o','hud','wrap'].includes(t.id))return;
  const left=document.body.classList.contains('lefty'),mid=innerWidth/2;
  if(left?e.clientX>mid-12:e.clientX<mid+12)return;if(e.clientY<110||e.clientY>innerHeight-10||e.clientX<10||e.clientX>innerWidth-10||near(e.clientX,e.clientY))return;
- e.preventDefault();id=e.pointerId;ox=e.clientX;oy=e.clientY;pad.R.x=pad.R.y=0;firing=tapShot=true});
-document.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;if(!pov||paused)return end();let dx=e.clientX-ox,dy=e.clientY-oy;const d=Math.hypot(dx,dy),q=d>40?40/d:1;dx*=q;dy*=q;pad.R.x=dx/40;pad.R.y=dy/40;const k=knob();if(k)k.style.transform=`translate(${dx}px,${dy}px)`});
-for(const n of['pointerup','pointercancel'])document.addEventListener(n,e=>{if(e.pointerId===id)end()});
+ e.preventDefault();id=e.pointerId;ox=e.clientX;oy=e.clientY;pad.R.x=pad.R.y=0;TRIG.down(ox,oy)});
+document.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;if(!pov||paused)return end();TRIG.move(e.clientX,e.clientY);let dx=e.clientX-ox,dy=e.clientY-oy;const d=Math.hypot(dx,dy),q=d>40?40/d:1;dx*=q;dy*=q;pad.R.x=dx/40;pad.R.y=dy/40;const k=knob();if(k)k.style.transform=`translate(${dx}px,${dy}px)`});
+for(const n of['pointerup','pointercancel'])document.addEventListener(n,e=>{if(e.pointerId===id)end(n=='pointercancel')});
 {const old=povOff;povOff=function(){end();return old.apply(this,arguments)}}}}
 /* ---------- Sunken Reliquary: drowned alien ruins, sucking mire, gas geysers and miasma ---------- */
 (()=>{
@@ -11221,7 +11228,7 @@ function setup(){const run=get('sf_deeprun')||{f:0,diff:'normal'};
 addEventListener('keydown',e=>{if(on()&&running&&'1234'.includes(e.key))take(L.squad[+e.key-1])});
 if(String(window.name)=='sfdeep'){window.name='';const r=get('sf_deeprun');if(r)setTimeout(()=>{try{SF_MENU.pick.f=r.f;SF_MENU.pick.mode='deep';SF_MENU.play('normal');document.body.classList.remove('inmenu');history.replaceState(null,'',location.pathname+location.search)}catch(e){console.error(e);window.SF_SHOW&&SF_SHOW(e.message+' | '+e.stack)}},80)}
 })();
-{const SF_VERSION=258,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
+{const SF_VERSION=262,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
 css.textContent='#sfVer{position:fixed;z-index:60;right:calc(env(safe-area-inset-right,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 8px);display:none;pointer-events:none;padding:3px 9px;border:1px solid #ffc24a88;border-radius:9px;background:#0d090ad9;color:#ffd98a;font:bold 12px Cinzel,serif}body.inmenu #sfVer{display:block}';
 if(document.head){document.head.appendChild(css);document.body.appendChild(el)}}
 /* scenery slider */
@@ -11440,13 +11447,13 @@ function fuse(g,e){const keep=movers(g);let ord=0;
    let m;if(gl){if(!glowMat){glowMat=new THREE.MeshBasicMaterial({vertexColors:true});glowMat.vertexColors=true;glowMat.isMeshBasicMaterial=true;glowMat.side=2}m=glowMat}else m=solidMat(big.c.material);
    const one=new THREE.Mesh(geom,m);one.castShadow=!gl&&list.some(it=>it.c.castShadow);one.receiveShadow=!gl;one.userData.lux=1;one.userData.fused=gl?2:1;for(const it of list)it.p.remove(it.c);root.add(one)}}}
 /* close-up versions: level 1 = curved subdivision + hide relief, level 2 = again with fine scales. Only rounded surfaces are split; flat ornaments stay as they are */
-const ultra=new Map();
+const ultra=new Map(),peak=new Map();
 function hiGeo(lo,amp,size,freq){const A=lo.attributes.position.array,N=lo.attributes.normal.array,C=lo.attributes.color.array,U=lo.attributes.uv.array,ix=lo.index.array;
  const n=A.length/3,soft=new Uint8Array(n),bend=new Uint8Array(ix.length/3);for(let t=0;t<ix.length;t+=3){const a=ix[t]*3,b=ix[t+1]*3,c=ix[t+2]*3,ux=A[b]-A[a],uy=A[b+1]-A[a+1],uz=A[b+2]-A[a+2],vx=A[c]-A[a],vy=A[c+1]-A[a+1],vz=A[c+2]-A[a+2];let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;const l=Math.hypot(x,y,z);if(l<1e-9)continue;
    for(const k of[a,b,c])if(Math.abs(x*N[k]+y*N[k+1]+z*N[k+2])/l<.996){bend[t/3]=1;soft[a/3]=soft[b/3]=soft[c/3]=1}}
  const pos=Array.from(A),nor=Array.from(N),col=Array.from(C),uv=Array.from(U),out=[],mids=new Map(),sf=Array.from(soft);
  const mid=(a,b)=>{const key=a<b?a*2097152+b:b*2097152+a;let v=mids.get(key);if(v!==undefined)return v;v=pos.length/3;const p=[(A[a*3]+A[b*3])/2,(A[a*3+1]+A[b*3+1])/2,(A[a*3+2]+A[b*3+2])/2],m=p.slice();
-  for(const k of[a,b]){const d=(p[0]-A[k*3])*N[k*3]+(p[1]-A[k*3+1])*N[k*3+1]+(p[2]-A[k*3+2])*N[k*3+2];for(let j=0;j<3;j++)m[j]-=.35*d*N[k*3+j]}
+  for(const k of[a,b]){const d=(p[0]-A[k*3])*N[k*3]+(p[1]-A[k*3+1])*N[k*3+1]+(p[2]-A[k*3+2])*N[k*3+2];for(let j=0;j<3;j++)m[j]-=.42*d*N[k*3+j]}
   pos.push(m[0],m[1],m[2]);const x=N[a*3]+N[b*3],y=N[a*3+1]+N[b*3+1],z=N[a*3+2]+N[b*3+2],l=Math.hypot(x,y,z)||1;nor.push(x/l,y/l,z/l);col.push((C[a*3]+C[b*3])/2,(C[a*3+1]+C[b*3+1])/2,(C[a*3+2]+C[b*3+2])/2);uv.push((U[a*2]+U[b*2])/2,(U[a*2+1]+U[b*2+1])/2);sf.push(1);mids.set(key,v);return v};
  for(let t=0;t<ix.length;t+=3){const a=ix[t],b=ix[t+1],c=ix[t+2];if(!bend[t/3]){out.push(a,b,c);continue}const ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);out.push(a,ab,ca,ab,b,bc,ca,bc,c,ab,bc,ca)}
  if(amp){const f=freq/Math.max(4,size),V=pos.length/3;for(let v=0;v<V;v++){if(!sf[v])continue;const x=pos[v*3]*f,y=pos[v*3+1]*f,z=pos[v*3+2]*f,w=Math.sin(x*2.3+Math.sin(z*1.9))*Math.sin(y*2.7+Math.sin(x*1.3))*Math.sin(z*2.1+Math.sin(y*1.7)),r=(Math.abs(w)**.5)*Math.sign(w),d=r*amp;
@@ -11456,23 +11463,33 @@ function hiGeo(lo,amp,size,freq){const A=lo.attributes.position.array,N=lo.attri
   for(let t=0;t<out.length;t+=3){const p=out[t],q=out[t+1],r=out[t+2];if(!(sf[p]&&sf[q]&&sf[r]))continue;const ux=pos[q*3]-pos[p*3],uy=pos[q*3+1]-pos[p*3+1],uz=pos[q*3+2]-pos[p*3+2],vx=pos[r*3]-pos[p*3],vy=pos[r*3+1]-pos[p*3+1],vz=pos[r*3+2]-pos[p*3+2];let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;
    if(x*(nor[p*3]+nor[q*3]+nor[r*3])+y*(nor[p*3+1]+nor[q*3+1]+nor[r*3+1])+z*(nor[p*3+2]+nor[q*3+2]+nor[r*3+2])<0){x=-x;y=-y;z=-z}for(const v of[p,q,r]){const i=id[v]*3;sum[i]+=x;sum[i+1]+=y;sum[i+2]+=z}}
   for(let v=0;v<V;v++){if(!sf[v])continue;const i=id[v]*3,l=Math.hypot(sum[i],sum[i+1],sum[i+2]);if(l>1e-9){nor[v*3]=sum[i]/l;nor[v*3+1]=sum[i+1]/l;nor[v*3+2]=sum[i+2]/l}}}
+ {const V=pos.length/3,at=new Map();for(let v=0;v<V;v++){const k=Math.round(pos[v*3]*50)+','+Math.round(pos[v*3+1]*50)+','+Math.round(pos[v*3+2]*50);let l=at.get(k);if(!l)at.set(k,l=[]);l.push(v)}
+  const out_=nor.slice();for(const l of at.values()){if(l.length<2||l.length>48)continue;for(const v of l){let x=0,y=0,z=0;for(const w of l)if(nor[v*3]*nor[w*3]+nor[v*3+1]*nor[w*3+1]+nor[v*3+2]*nor[w*3+2]>.3){x+=nor[w*3];y+=nor[w*3+1];z+=nor[w*3+2]}const n_=Math.hypot(x,y,z);if(n_>1e-9){out_[v*3]=x/n_;out_[v*3+1]=y/n_;out_[v*3+2]=z/n_}}}
+  for(let i=0;i<nor.length;i++)nor[i]=out_[i]}
  const h=new THREE.BufferGeometry();h.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));h.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));h.setAttribute('color',new THREE.Float32BufferAttribute(col,3));h.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));h.setIndex(out);return h}
 const wildE=e=>e.own==9&&!e.boss&&!e.deepBoss&&!e.warden&&typeof e.type=='string'&&e.type.length==1&&(WILD.has(e.type)||'MNP'.includes(e.type));
 const near=new Set();let wait=0,budget=0;
 /* level 0 = overhead, 1 = close, 2 = closest two */
 const swap=(g,e,level)=>{const w=q=>{if(q.isMesh&&q.userData.fused==1){if(!level){if(q.userData.lo)q.geometry=q.userData.lo}else{const lo=q.userData.lo||q.geometry,amp=STATION?0:e.r*.042;
     let h=hiCache.get(lo);if(!h&&budget>0){budget-=1;h=hiGeo(lo,amp,e.r,7);hiCache.set(lo,h)}
-    if(h&&level==2){let u=ultra.get(lo);if(u){ultra.delete(lo);ultra.set(lo,u)}else if(budget>0){budget-=2;u=hiGeo(h,STATION?0:e.r*.017,e.r,19);ultra.set(lo,u)}if(u)h=u}
+    if(h&&level>=2){let u=ultra.get(lo);if(u){ultra.delete(lo);ultra.set(lo,u)}else if(budget>0){budget-=2;u=hiGeo(h,STATION?0:e.r*.017,e.r,19);ultra.set(lo,u)}if(u){h=u;q.userData.u=u}
+     if(level==3&&u){let t=peak.get(lo);if(!t&&budget>0&&u.index.array.length<=270000){budget-=3;t=hiGeo(u,STATION?0:e.r*.007,e.r,43);peak.set(lo,t)}if(t){peak.delete(lo);peak.set(lo,t);h=t}}}
     if(h){q.userData.lo=lo;q.geometry=h}}}(q.children||[]).forEach(w)};w(g)};
 window.SF_CLOSEUP=dt=>{wait-=dt;if(wait>0)return;wait=.15;budget=3;const want=new Map(),ul=!!window.SF_ULTRA,load=window.SF_LOAD||0;
  /* small parts are skipped when zoomed far out, or when frames are dropping */
  const slim=!pov&&(load>=1||(!ul&&typeof zoom!='undefined'&&zoom>1.35));if(slim!==lean){lean=slim;for(const g of merged.values())lod(g)}
- const at=pov||(ul&&typeof zoom!='undefined'&&zoom<.95?cam:null);
- if(at&&load<2){const l=[];for(const[e,g]of meshes)if(e.hp>0&&wildE(e)){const d=Math.hypot(e.x-at.x,e.y-at.y);if(d<(near.has(g)?480:420))l.push([d,e,g])}l.sort((a,b)=>a[0]-b[0]);l.slice(0,ul&&pov?8:6).forEach(([,e,g],i)=>want.set(g,[e,pov&&!load&&i<(ul?3:2)?2:1]))}
+ const at=pov||(typeof zoom!='undefined'&&zoom<(ul?.95:.8)?cam:null);
+ if(at&&load<2){const l=[];for(const[e,g]of meshes)if(e.hp>0&&wildE(e)){const d=Math.hypot(e.x-at.x,e.y-at.y);if(d<(near.has(g)?480:420))l.push([d,e,g])}l.sort((a,b)=>a[0]-b[0]);l.slice(0,ul&&pov?10:8).forEach(([d_,e,g],i)=>{const fine=pov&&!load&&i<(ul?5:3);
+  /* the nearest one earns the finest model after half a second in front of you */
+  g.dwell=fine&&i==0&&d_<260?(g.dwell||0)+1:0;want.set(g,[e,g.dwell>3?3:fine?2:1])})}
+ else for(const g of near)g.dwell=0;
  for(const g of near)if(!want.has(g)){swap(g,null,0);near.delete(g)}
- for(const[g,[e,level]]of want){near.add(g);try{swap(g,e,level)}catch(err){console.warn('closeup',err)}}
+ for(const[g,[e,level]]of want){near.add(g);try{swap(g,e,Math.min(level,2))}catch(err){console.warn('closeup',err)}}
+ /* the finest pass only spends what the others left over */
+ for(const[g,[e,level]]of want)if(level==3)try{swap(g,e,3)}catch(err){console.warn('closeup',err)}
  /* free the oldest finest models so memory stays bounded */
- if(ultra.size>48){const used=new Set();for(const g of near){const w=q=>{if(q.geometry)used.add(q.geometry);(q.children||[]).forEach(w)};w(g)}for(const[k,u]of ultra){if(ultra.size<=48)break;if(!used.has(u)){ultra.delete(k);if(u.dispose)u.dispose()}}}};
+ if(peak.size>6){const used=new Set();for(const g of near){const w=q=>{if(q.geometry)used.add(q.geometry);(q.children||[]).forEach(w)};w(g)}for(const[k,t]of peak){if(peak.size<=6)break;if(!used.has(t)){peak.delete(k);if(t.dispose)t.dispose()}}}
+ if(ultra.size>48){const used=new Set();for(const g of near){const w=q=>{if(q.geometry)used.add(q.geometry);if(q.userData&&q.userData.u)used.add(q.userData.u);(q.children||[]).forEach(w)};w(g)}for(const[k,u]of ultra){if(ultra.size<=48)break;if(!used.has(u)){ultra.delete(k);if(u.dispose)u.dispose()}}}};
 {const old=director;director=function(dt){old(dt);try{SF_CLOSEUP(dt||.016)}catch(err){console.warn('closeup',err)}}}
 const oldB=build;build=function(e){const g=oldB(e);if(wildE(e))try{fuse(g,e)}catch(err){console.warn('fuse',err)}return g};
 })();
