@@ -7189,7 +7189,7 @@ const PW_KIND={ /* what each power does, shown when it unlocks or is used */
  zone:'leaves a damaging field that slows',stun:'stuns enemies',pull:'drags enemies together',push:'throws enemies back',drain:'damages enemies and heals you'};
 /* each row: [Warhost name, Brood name, Graft name, kind, settings]. m = damage in seconds of the unit's normal fire, r = radius, d = seconds */
 const PW={
-H:[['Triage burst','Brood surge','Nanite flush','heal',{h:.3,r:110}],['Stim shot','Adrenal milk','Booster mist','haste',{d:6,r:90}],['Miracle kit','Life bloom','Full restore','heal',{h:.7,r:160}]],
+H:[['Triage burst','Brood surge','Nanite flush','heal',{h:.16,r:110}],['Stim shot','Adrenal milk','Booster mist','haste',{d:6,r:90}],['Miracle kit','Life bloom','Full restore','heal',{h:.38,r:160}]],
 h:[['Hustle','Scuttle','Overdrive','haste',{d:6,r:0}],['Take cover','Burrow hide','Brace frame','guard',{d:6,r:0}],['Patch up','Regrow','Self repair','heal',{h:.5,r:20}]],
 p:[['Hustle','Scuttle','Overdrive','haste',{d:6,r:0}],['Take cover','Burrow hide','Brace frame','guard',{d:6,r:0}],['Patch up','Regrow','Self repair','heal',{h:.5,r:20}]],
 t:[['Frag charge','Acid pop','Bile charge','shell',{m:3,r:45}],['Double time','Scurry','Overclock legs','haste',{d:6,r:70}],['Hold the line','Swarm instinct','Adrenal graft','rage',{d:6,r:90}]],
@@ -7679,10 +7679,10 @@ const vt_lvl=()=>window.SF_XP?SF_XP.state.lvl:1;
   e.age=(e.age||0)+d;const r=vt_rank(e);if(r>(e.vet||0)){e.vet=r;e.max*=1.08;e.hp=Math.min(e.max,e.hp*1.08+e.max*.1);if(e.own===0&&e.dmg&&(r==3||e.type=='c'))say((unitName(e.type,0)||NAMES[e.type])+' is now '+vt_name[r])}
   if(e.vet==3)e.hp=Math.min(e.max,e.hp+e.max*.01*d);if(e.own===0&&L>=5)e.hp=Math.min(e.max,e.hp+e.max*.008*d)}
  // medics: mend the worst hurt friend in reach, or walk over to one
- for(const m of E){if(m.type!='H'||!(m.hp>0)||m.pStun>clock)continue;let near=null,far=null,a=1,b=1,dn=0;
+ for(const m of E){if(mode=='deep'||m.type!='H'||!(m.hp>0)||m.pStun>clock)continue;let near=null,far=null,a=1,b=1,dn=0;
   for(const u of E){if(u===m||!u.sp||!(u.hp>0)||u.own==9||foeOf(m.own,u.own))continue;const k=u.hp/u.max;if(k>.995)continue;const q=dist(m,u);
    if(q<130+u.r){if(k<a){a=k;near=u}}else if(q<300&&k<b){b=k;far=u;dn=q}}
-  m.beam=near;if(near){near.hp=Math.min(near.max,near.hp+(D.H.heal+4*(m.vet||0))*d);m.a=Math.atan2(near.y-m.y,near.x-m.x);if(m.seekH){m.dest=null;m.seekH=false}}
+  m.beam=near;if(near){near.hp=Math.min(near.max,near.hp+(D.H.heal+2*(m.vet||0))*d);m.a=Math.atan2(near.y-m.y,near.x-m.x);if(m.seekH){m.dest=null;m.seekH=false}}
   else if(far&&!m.dest&&m.inside==null){m.dest={x:far.x,y:far.y};m.path=null;m.seekH=true}}}}
 {const old=march;march=function(list,p){for(const u of list)u.seekH=false;return old(list,p)}}
 // rank chevrons and healing beams
@@ -9863,7 +9863,7 @@ window.SF_MAPSHIP=()=>{const g=new THREE.Group(),h=new THREE.Group();g.add(h);pu
  window.SF_REBAL=list=>{for(const e of list){const o=OLD[e.type],n=D[e.type];if(!o||!e.max)continue;const k=n.hp/o.hp;e.max=Math.round(e.max*k);e.hp*=k;
    if(e.dmg&&o.dmg){e.dmg*=n.dmg/o.dmg;e.cd=(e.cd||o.cd)*n.cd/o.cd}}};
  for(const k in B){const d=D[k];if(!d)continue;const[hp,dmg,cd]=B[k];d.hp=hp;if(dmg!==undefined){d.dmg=dmg;d.cd=cd}}
- if(D.H)D.H.heal=30}
+ if(D.H)D.H.heal=14}
 {const old=begin;begin=function(l){old.apply(this,arguments);if(CLIFF&&mode!='tut')say('High ground: units up on the cliffs shoot and see farther. Cross by the ramps.')}}
 /* ---------- cliff faces and ramp edges: rock strata, snow caps, icicles, rubble and boulders ---------- */
 function cliffData(){
@@ -10153,7 +10153,7 @@ safe('wisps',()=>{const cv=document.createElement('canvas');cv.width=cv.height=1
 if(!document.head||!document.head.appendChild||!document.body.appendChild)return;
 const get=k=>{try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}};
 const ROLES=[['t','Light'],['x','Medium'],['f','Medium'],['H','Healer']],CEIL=128,WALL=104,HIGH=198,CELL=20;
-const DIFFS={easy:{name:'Easy',hp:.7,dmg:.6,hold:35},normal:{name:'Normal',hp:1,dmg:1,hold:45},hard:{name:'Hard',hp:1.35,dmg:1.3,hold:55}};
+const DIFFS={easy:{name:'Easy',hp:1.05,dmg:1.1,hold:45,n:1.15,bleed:45},normal:{name:'Normal',hp:1.5,dmg:1.7,hold:60,n:1.4,bleed:30},hard:{name:'Hard',hp:2.1,dmg:2.4,hold:70,n:1.7,bleed:22}};
 /* the six lords below, listed in the codex with the other bosses */
 if(window.SF_VIEW){const T={choir:['Underdeep 1 · The Buried Choir','A robed skeleton conductor ringed by singing skulls, waiting under the Ashen Wilds.'],warden:['Underdeep 2 · The Dead Reactor','A three-legged reactor guardian deep below the station.'],mother:['Underdeep 3 · The Root Warren','A bloated egg-bearing queen in the roots of the jungle.'],jarl:['Underdeep 4 · The Frozen Vault','An ice-crowned giant who sleeps in the vault under the coast.'],scarab:['Underdeep 5 · Tomb of the Sun','A winged sun king with four arms, risen from his scarab shell.'],eye:['Underdeep 6 · The Drowned Reliquary','One drowned eye held up by a nest of tentacles.']};
  setTimeout(()=>{for(const m of['ashen','station','jungle','frost','dune','marsh']){const B=MISSIONS[m].boss,[mission,d]=T[B.kind];SF_VIEW.bosses.push({id:'deep_'+B.kind,boss:true,deep:B.kind,n:B.name.replace(/^The /,''),mission,d,atk:'Ground slam: '+B.marks+' warned rings. '+B.cry+'.',dmg:B.dmg,rng:B.rng,sp:B.sp,hp:['easy','normal','hard'].map(k=>Math.round(B.hp*DIFFS[k].hp))})}},0)}
@@ -10701,9 +10701,19 @@ function spawnFoe(t,own,x,y,o={}){const e=add(t,own,x,y),d=DIFFS[L.diff];e.deep=
  e.max=e.hp=Math.round((o.hp||base[0])*d.hp);e.dmg=(o.dmg||base[1])*d.dmg;e.rng=o.rng||base[2];e.cd=o.cd||base[3];if(o.sp)e.sp=o.sp;e.awake=!!o.awake;e.home={x,y};return e}
 const cult=()=>1;
 function pack(room,list,o){const[a,b,c,d]=ROOMS[room];let s=room.length*977+list.length*31;const rn=()=>(s=s*16807%2147483647)/2147483647;
- for(const[t,n]of list)for(let i=0;i<n;i++){let x,y,k=0;do{x=a+60+rn()*(c-a-120);y=b+60+rn()*(d-b-120)}while(solid(x,y,18)&&++k<30);spawnFoe(t,t=='t'||t=='x'?cult():9,x,y,o)}}
+ for(const[t,n]of list)for(let i=0;i<Math.ceil(n*DIFFS[L.diff].n);i++){let x,y,k=0;do{x=a+60+rn()*(c-a-120);y=b+60+rn()*(d-b-120)}while(solid(x,y,18)&&++k<30);spawnFoe(t,t=='t'||t=='x'?cult():9,x,y,o)}}
 function setDoor(n,shut){if(DOORS[n].shut==shut)return;DOORS[n].shut=shut;resolid_();sfx('bigboom',.5,.2)}
-function revive(){const lead=pov||alive()[0];if(!lead)return;for(const u of L.squad){if(u.hp>0){u.hp=Math.min(u.max,u.hp+u.max*.35);continue}u.hp=Math.round(u.max*.6);u.x=lead.x;u.y=lead.y;u.pcd=null;u.tg=u.dest=u.path=null;if(!E.includes(u))E.push(u);say('A fallen squadmate is back on their feet')}}
+function revive(){for(const u of L.squad)if(u.hp>0)u.hp=Math.min(u.max,u.hp+u.max*.15)}
+/* a squadmate who runs out of health is down, not gone: someone has to kneel by them before the clock runs out */
+const downed=()=>L.squad.filter(u=>u.hp<=0&&!u.dead&&u.down>0);
+function haul(u,x,y){u.x=x;u.y=y;for(const c of corpses)if(c.e===u)c.g.position.set(x,c.g.position.y,y)}
+function raise(u,by){u.hp=Math.round(u.max*(by&&by.role=='H'?.5:.35));u.down=null;u.rv=0;u.heard=0;u.pcd=null;u.wait=1;u.tg=u.dest=u.path=u.hd=null;
+ corpses=corpses.filter(c=>c.e!==u||(S.remove(c.g),false));if(!E.includes(u))E.push(u);say(unitName(u)+' is back on their feet');sfx('pickup',1,.1)}
+function downs(dt){for(const u of L.squad){if(u.hp>0||u.dead)continue;
+ if(u.down==null){u.hp=0;u.down=DIFFS[L.diff].bleed;u.rv=0;E=E.filter(e=>e!==u);banner(unitName(u)+' is down','Reach them within '+u.down+' seconds','#ff5a3a');say(unitName(u)+' is down! Get to them');sfx('horn',.6,1)}
+ let rate=0,by=null;for(const a of alive())if((a===pov||a.role=='H')&&dist(a,u)<60){rate+=a===pov?1/3:1/5;if(!by||a.role=='H')by=a}
+ u.helped=rate>0;
+ if(rate){u.rv=(u.rv||0)+rate*dt;if(u.rv>=1)raise(u,by)}else{u.rv=Math.max(0,(u.rv||0)-dt*.25);if((u.down-=dt)<=0){u.down=0;u.dead=true;say(unitName(u)+' has died');banner(unitName(u)+' has died','They will not get back up','#c0261a');sfx('horn',.9,1)}}}}
 const targets=()=>E.filter(e=>e.quarry&&e.hp>0);
 const step_=()=>MIS.steps[L.stage];
 function stageText(){const s=step_();if(s.k=='use'){const n=braz.filter(b=>b.step===L.stage),lit=n.filter(b=>b.lit).length,c=n.find(b=>!b.lit&&b.charge>0);return s.text+(n.length>1?' ('+lit+'/'+n.length+')':'')+(c&&s.charge?' · '+Math.round(c.charge/s.charge*100)+'%':'')}
@@ -10712,6 +10722,7 @@ function stageText(){const s=step_();if(s.k=='use'){const n=braz.filter(b=>b.ste
 function stage(n){L.stage=n;L.t=0;const s=MIS.steps[n];
  if(n&&window.SF_XP)SF_XP.gain(250);
  for(const d of s.shut||[])setDoor(d,true);for(const d of s.open||[])setDoor(d,false);
+ if((s.shut||[]).length){const a=pov||alive()[0];if(a)for(const u of downed())haul(u,a.x+30,a.y+20)}
  revive();
  if(s.k=='hold'){L.hold=DIFFS[L.diff].hold*(MIS.steps.filter(q=>q.k=='hold').length>1?.8:1);L.wave=0;L.waves=0}
  if(s.k=='flee'){L.hold=Math.round(s.secs/PACE)*(L.diff=='easy'?1.3:L.diff=='hard'?.85:1);L.wave=2;L.waves=0}
@@ -10746,6 +10757,7 @@ const unitName=u=>b_name(u);
 function tick(dt){
  clock+=dt;L.time+=dt;weather='clear';weatherT=999;vis.fill(1);seen.fill(1);money=0;aether=0;
  if(L.end)return;
+ downs(dt);
  grid.clear();for(const e of E){const k=(e.x/200|0)*100+(e.y/200|0);let l=grid.get(k);if(!l)grid.set(k,l=[]);l.push(e)}
  booms=booms.filter(b=>(b.t+=dt)<.5);
  if(!pov||pov.hp<=0){const u=alive()[0];if(u){if(pov){say(unitName(pov)+' is down');swap(u)}else{L.enter-=dt;if(L.enter<=0){sel=[u];povOn()}}}else return finishRun(false)}
@@ -10757,6 +10769,8 @@ function tick(dt){
    /* take the wide spot, or close in a step at a time where the passage is tight */
     let slot={x:lead.x,y:lead.y};for(const k of[1,.65,.4]){const p={x:lead.x+(fx*side[0]-fy*side[1])*k,y:lead.y+(fy*side[0]+fx*side[1])*k};if(!solid(p.x,p.y,e.r)&&sight(lead,p)){slot=p;break}}
    const far=dist(e,lead);e.lost=far>220&&!sight(e,lead)?(e.lost||0)+dt:0;if(far>620||e.lost>4){e.x=lead.x;e.y=lead.y;e.path=null;e.lost=0}
+   const hurt_=e.role=='H'?downed().sort((p,q)=>p.down-q.down)[0]:null;
+   if(hurt_&&dist(e,hurt_)<700){if(dist(e,hurt_)>36){go(e,hurt_,dt,20);e.hd={x:hurt_.x,y:hurt_.y};e.hdT=clock}e.lost=0;continue}
    const tg=far<330?near(e,Math.max(e.rng,40)+50):null;
    if(tg&&e.role!='H'){if(dist(e,tg)<=Math.max(e.rng,30)+tg.r){e.a=Math.atan2(tg.y-e.y,tg.x-e.x);if(e.wait<=0)attack(e,tg)}else{go(e,tg,dt,Math.max(e.rng,30));e.hd={x:tg.x,y:tg.y};e.hdT=clock}}
    else{if(far>60){go(e,slot,dt,26);e.hd=slot;e.hdT=clock}if(tg&&e.wait<=0&&dist(e,tg)<=e.rng+tg.r)attack(e,tg)}}
@@ -10765,26 +10779,26 @@ function tick(dt){
    if(!tg){let bd=1e9;for(const u of alive()){const d=dist(e,u);if(d<bd){bd=d;tg=u}}if(tg)go(e,tg,dt,30);continue}
    if(dist(e,tg)<=e.rng+tg.r){e.a=Math.atan2(tg.y-e.y,tg.x-e.x);if(e.wait<=0){attack(e,tg);e.walk=e.walk||0}}else go(e,tg,dt,e.rng*.8)}}
  /* healer mends the most hurt squadmate */
- const med=L.squad[3];if(med.hp>0){let w=null,r=1;for(const u of alive()){const k=u.hp/u.max;if(k<r&&dist(med,u)<230){r=k;w=u}}L.mend=w;if(w){w.hp=Math.min(w.max,w.hp+16*dt);if((L.mt=(L.mt||0)-dt)<=0){L.mt=.45;shots.push({a:med,b:w,l:.12,heal:1})}}}
+ const med=L.squad[3];if(med.hp>0){let w=null,r=1;for(const u of alive()){const k=u.hp/u.max;if(k<r&&dist(med,u)<230){r=k;w=u}}L.mend=w;if(w){w.hp=Math.min(w.max,w.hp+7*dt);if((L.mt=(L.mt||0)-dt)<=0){L.mt=.45;shots.push({a:med,b:w,l:.12,heal:1})}}}
  /* keep bodies apart and inside the walls */
  const ES=E.filter(e=>e.hp>0&&e.sp);for(let i=0;i<ES.length;i++)for(let j=i+1;j<ES.length;j++){const a=ES[i],b=ES[j],dx=b.x-a.x,dy=b.y-a.y,m=a.r+b.r,d2=dx*dx+dy*dy;if(d2>=m*m||!d2)continue;const d=Math.sqrt(d2),k=(m-d)/d*.5;
   const move=(u,x,y)=>{if(u.deepBoss)return;if(!solid(x,y,u.r*.6)){u.x=x;u.y=y}};move(a,a.x-dx*k,a.y-dy*k);move(b,b.x+dx*k,b.y+dy*k)}
  spread(dt);unstick();
  shots=shots.filter(s=>(s.l-=dt)>0);
  /* fire vents flare on a beat, with a glow as warning */
- ventMesh.forEach((v,i)=>{const t=(clock+i*1.7)%7;v.warn=t>4.2&&t<5.2;v.live=t>=5.2&&t<6.4;if(v.live)for(const e of E)if(e.own==0&&e.hp>0&&Math.hypot(e.x-v.x,e.y-v.y)<42)e.hp-=22*dt});
+ ventMesh.forEach((v,i)=>{const t=(clock+i*1.7)%7;v.warn=t>4.2&&t<5.2;v.live=t>=5.2&&t<6.4;if(v.live)for(const e of E)if(e.own==0&&e.hp>0&&Math.hypot(e.x-v.x,e.y-v.y)<42)e.hp-=40*dt});
  /* the dead */
  for(const e of E)if(e.hp<=0){booms.push({x:e.x,y:e.y,t:0,r:e.r*2.2});if(e.own!=0){L.kills++;if(e.deepBoss)L.bossDead=true}}
  E=E.filter(e=>e.hp>0);if(pov&&pov.hp<=0){const u=alive()[0];if(!u)return finishRun(false);say(unitName(pov)+' is down');swap(u)}
  if(!alive().length)return finishRun(false);
  objectives(dt,lead)}
 function lightNode(b){b.lit=true;b.f&&(b.f.visible=true);b.gone&&(b.gone.visible=false);b.show&&(b.show.visible=true)}
-function wave(s,every){if((L.wave-=L.dt)>0)return;L.wave=every;s.spots.forEach(([x,y],i)=>{if(i%2==L.waves%2||L.waves>2)spawnFoe(i%4<2?'a':'b',9,x,y,{awake:true});if(s.k!='flee'||i<2)spawnFoe('a',9,x+30,y,{awake:true})});L.waves++;s.say&&say(s.say)}
+function wave(s,every){if((L.wave-=L.dt)>0)return;L.wave=every*.75;s.spots.forEach(([x,y],i)=>{if(i%2==L.waves%2||L.waves>2)spawnFoe(i%4<2?'a':'b',9,x,y,{awake:true});if(s.k!='flee'||i<2)spawnFoe('a',9,x+30,y,{awake:true})});L.waves++;s.say&&say(s.say)}
 function objectives(dt,lead){const s=step_();L.t+=dt;L.dt=dt;
  const within=room=>alive().some(u=>inR(ROOMS[room],u.x,u.y));
  for(const[room,list]of MIS.packs)if(!L.seenRoom[room]&&within(room)){L.seenRoom[room]=true;pack(room,list)}
  const arrived=()=>s.area?within(s.area)&&(!s.r||alive().some(u=>Math.hypot(u.x-s.at[0],u.y-s.at[1])<s.r)):alive().some(u=>u.y<s.past);
- const pull=()=>{for(const u of alive())if(s.area?!inR(ROOMS[s.area],u.x,u.y):u.y>s.past){u.x=lead.x;u.y=lead.y;u.path=null}};
+ const pull=()=>{for(const u of alive())if(s.area?!inR(ROOMS[s.area],u.x,u.y):u.y>s.past){u.x=lead.x;u.y=lead.y;u.path=null}for(const u of downed())if(s.area?!inR(ROOMS[s.area],u.x,u.y):u.y>s.past)haul(u,lead.x+30,lead.y+20)};
  if(s.k=='reach'){if(arrived()){if(s.gather||s.past&&MIS.steps[L.stage+1]&&MIS.steps[L.stage+1].k=='boss')pull();next()}}
  else if(s.k=='use'){const mine=braz.filter(b=>b.step===L.stage);for(const b of mine){if(b.lit)continue;const near_=alive().some(u=>u.own==0&&Math.hypot(u.x-b.x,u.y-b.y)<85);if(!near_)continue;
     if(s.charge&&!b.charge&&s.alarm){const close=[...s.alarm].sort((p,q)=>Math.hypot(p[0]-b.x,p[1]-b.y)-Math.hypot(q[0]-b.x,q[1]-b.y)).slice(0,3);for(const[x,y]of close)spawnFoe('a',9,x,y,{awake:true});say('They heard you')}
@@ -10848,6 +10862,7 @@ body.deep :is(#exitCam,#xp,#stat,#res,#sfTip,#squads,#tools,#sfSel,#wheel,#sfVer
 #dpSquad button img{position:absolute;inset:0 0 12px 0;width:100%;height:44px;object-fit:cover}#dpSquad button span{position:absolute;left:1px;right:1px;bottom:7px;font:700 8px/1.05 system-ui;text-shadow:0 0 3px #000,0 0 3px #000}
 #dpSquad button i{position:absolute;left:3px;right:3px;bottom:2px;height:4px;background:#000}#dpSquad button i em{display:block;height:100%}
 #dpSquad button.on{border-color:#ffc24a;box-shadow:0 0 12px #ffc24a}#dpSquad button.dead{filter:grayscale(1);opacity:.45}
+ #dpSquad button.down{border-color:#ff3a2a;animation:dpDown .8s ease-in-out infinite alternate}#dpSquad button.down img{filter:grayscale(1) brightness(.5)}@keyframes dpDown{to{box-shadow:0 0 14px #ff3a2a}}
 @media (orientation:landscape){#dpTop{top:calc(env(safe-area-inset-top,0px) + 4px);width:min(330px,40vw)}}
 @media (orientation:portrait){#dpTop{left:calc(env(safe-area-inset-left,0px) + 112px);transform:none;top:calc(env(safe-area-inset-top,0px) + 92px);width:calc(100vw - 178px)}#dpSquad{flex-direction:column;top:calc(env(safe-area-inset-top,0px) + 96px)}}
 body.deep :is(#top,#tabs,#bar,#dock,#cap,#alert){display:none!important}
@@ -10876,13 +10891,18 @@ function paint(){const live=running&&!document.body.classList.contains('inmenu')
  const t=stageText();if(ui.obj.textContent!==t)ui.obj.textContent=t;
  if(window.SF_XP){const X=SF_XP.state,[lo,hi]=SF_XP.span(),[tag,fill,num]=ui.xp.children,k='LV '+X.lvl,v=hi===undefined?'MAX':Math.floor(X.pts)+'/'+hi;if(tag.textContent!==k)tag.textContent=k;if(num.textContent!==v)num.textContent=v;fill.firstChild.style.width=(hi===undefined?100:Math.max(0,Math.min(100,(X.pts-lo)/(hi-lo)*100)))+'%'}
  const b=L.boss;ui.boss.hidden=!(step_().k=='boss'&&b&&b.hp>0);if(!ui.boss.hidden)ui.boss.lastChild.firstChild.style.width=100*b.hp/b.max+'%';
- ui.cards.forEach((c,i)=>{const u=L.squad[i],k=Math.max(0,u.hp/u.max),nm=unitName(u),sp=c.b.querySelector('span');if(sp.textContent!==nm)sp.textContent=nm;c.fill.style.width=100*k+'%';c.fill.style.background=hpCol(k);c.b.className=u===pov?'on':u.hp<=0?'dead':'';
+ ui.cards.forEach((c,i)=>{const u=L.squad[i],k=Math.max(0,u.hp/u.max),nm=unitName(u),sp=c.b.querySelector('span'),tx=u.dead?'DEAD':u.hp<=0?'DOWN '+Math.ceil(u.down||0):nm;if(sp.textContent!==tx)sp.textContent=tx;c.fill.style.width=100*k+'%';c.fill.style.background=hpCol(k);c.b.className=u===pov?'on':u.dead?'dead':u.hp<=0?'down':'';
   if(!c.pic&&window.SF_PICS){const p=SF_PICS.get(u.type,facOf(0));if(p){c.pic=p;c.img.src=p}}})}
 {const old=nameY;nameY=function(){return on()?(innerWidth>innerHeight?82:68):old.apply(this,arguments)}}
 {const old=draw;draw=function(){old.apply(this,arguments);if(!on())return;paint();
  if(!running||L.end)return;const v=view(),d=Math.min(devicePixelRatio,2),f=miniOff();x.setTransform(d,0,0,d,0,0);
  /* marks in the world */
  const ring=(px,py,r,col,fill)=>{x.beginPath();let n=0;for(let i=0;i<=24;i++){const q=proj(px+Math.cos(i*.2618)*r,3,py+Math.sin(i*.2618)*r);if(q.x<-900){n=0;continue}n++?x.lineTo(q.x,q.y):x.moveTo(q.x,q.y)}if(fill){x.fillStyle=fill;x.fill()}x.strokeStyle=col;x.lineWidth=2.5;x.stroke()};
+ for(const[n_,u]of downed().entries()){ring(u.x,u.y,60,u.helped?'#5dff7a':'#ff3a2a',u.helped?'#5dff7a22':'#ff3a2a18');const q=proj(u.x,34,u.y),off=!(q.x>=30&&q.x<=v.w-30),from=pov||L.squad[0],right=-Math.sin(yaw)*(u.x-from.x)+Math.cos(yaw)*(u.y-from.y);
+  /* behind you or off to one side: the marker waits on that edge of the screen */
+  const X=off?(right>0?v.w-46:46):q.x,Y=off?v.h*.52-n_*58:Math.max(70,Math.min(v.h-120,q.y));
+  x.fillStyle='#14080add';x.beginPath();x.arc(X,Y,17,0,7);x.fill();x.strokeStyle=u.helped?'#5dff7a':'#ff3a2a';x.lineWidth=4;x.beginPath();x.arc(X,Y,17,-1.571,-1.571+6.283*(u.helped?u.rv:u.down/DIFFS[L.diff].bleed));x.stroke();
+  x.fillStyle='#fff';x.fillRect(X-2.5,Y-9,5,18);x.fillRect(X-9,Y-2.5,18,5);x.font='bold 11px system-ui';x.textAlign='center';x.fillText(u.helped?'REVIVING':(off?(right>0?'DOWN ▶ ':'◀ DOWN '):unitName(u)+' · ')+Math.ceil(u.down)+'s',X,Y+32)}
  for(const m of L.marks)ring(m.x,m.y,MIS.boss.slam,MIS.boss.col,MIS.boss.col+'33');for(const q of targets()){const p=proj(q.x,96,q.y);if(p.x>0&&p.x<v.w&&p.y>0&&pov&&dist(q,pov)<700&&sight(pov,q)){x.font='bold 11px Cinzel,serif';x.textAlign='center';x.fillStyle='#ffd45a';x.shadowColor='#000';x.shadowBlur=4;x.fillText(q.quarry,p.x,p.y-8);x.fillStyle='#000a';x.fillRect(p.x-30,p.y-4,60,4);x.fillStyle='#ff5a3a';x.fillRect(p.x-30,p.y-4,60*q.hp/q.max,4);x.shadowBlur=0}}for(const v_ of ventMesh)if(v_.warn&&pov&&dist(v_,pov)<500)ring(v_.x,v_.y,42,'#ff9a38');
  const g=goal();if(g&&pov){const p=proj(g.x,90,g.y),a=Math.atan2(g.y-pov.y,g.x-pov.x)-yaw,off=Math.atan2(Math.sin(a),Math.cos(a));let px=p.x,py=p.y;if(px<30||px>v.w-30||Math.abs(off)>1.2){px=off>0?v.w-34:34;py=v.h*.4}py=Math.max(150,Math.min(v.h*.6,py));
   x.fillStyle='#ffc24a';x.strokeStyle='#000';x.lineWidth=2;x.beginPath();x.moveTo(px,py-9);x.lineTo(px+8,py);x.lineTo(px,py+9);x.lineTo(px-8,py);x.closePath();x.fill();x.stroke();x.font='bold 10px system-ui';x.textAlign='center';x.fillStyle='#fff';x.fillText(Math.round(dist(g,pov)/10)+'m',px,py+21)}
@@ -10928,7 +10948,7 @@ function setup(){const run=get('sf_deeprun')||{f:0,diff:'normal'};
   u.max=u.hp=hp;u.dmg=dmg;u.rng=rng;u.cd=cd;u.role=t;u.a=-Math.PI/2;u.deep=true;return u});
  L={f:run.f,diff:DIFFS[run.diff]?run.diff:'normal',squad,stage:0,t:0,time:0,kills:0,seenRoom:{},waves:0,enter:.6,marks:[],font:false,end:false};
  window.SF_DEEPTIER=1;resolid_();if(!ui)ui=makeUI();ui.done.hidden=true;document.body.classList.add('deep');
- cam.x=start[0];cam.y=start[1];say('Underdeep. Tap a portrait to switch between your squad.');banner(MIS.name,MIS.under,'#ffb347')}
+ cam.x=start[0];cam.y=start[1];say('Underdeep. Stand beside a downed squadmate to revive them.');banner(MIS.name,MIS.under,'#ffb347')}
 {const old=begin;begin=function(l){old(l);if(mode=='deep')setup()}}
 {const old=step;step=function(dt){old.apply(this,arguments);if(!on()||!running||L.end)return;
  if(!L.font&&alive().some(u=>Math.hypot(u.x-FONT[0],u.y-FONT[1])<60)&&alive().some(u=>u.hp<u.max*.8)){L.font=true;for(const u of alive())u.hp=u.max;say('The font restores your squad');sfx('pickup',1,.2)}}}
@@ -10937,7 +10957,7 @@ function setup(){const run=get('sf_deeprun')||{f:0,diff:'normal'};
 addEventListener('keydown',e=>{if(on()&&running&&'1234'.includes(e.key))take(L.squad[+e.key-1])});
 if(String(window.name)=='sfdeep'){window.name='';const r=get('sf_deeprun');if(r)setTimeout(()=>{try{SF_MENU.pick.f=r.f;SF_MENU.pick.mode='deep';SF_MENU.play('normal');document.body.classList.remove('inmenu');history.replaceState(null,'',location.pathname+location.search)}catch(e){console.error(e);window.SF_SHOW&&SF_SHOW(e.message+' | '+e.stack)}},80)}
 })();
-{const SF_VERSION=225,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
+{const SF_VERSION=228,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
 css.textContent='#sfVer{position:fixed;z-index:60;right:calc(env(safe-area-inset-right,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 8px);display:none;pointer-events:none;padding:3px 9px;border:1px solid #ffc24a88;border-radius:9px;background:#0d090ad9;color:#ffd98a;font:bold 12px Cinzel,serif}body.inmenu #sfVer{display:block}';
 if(document.head){document.head.appendChild(css);document.body.appendChild(el)}}
 </script></body></html>
