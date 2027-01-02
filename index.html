@@ -5563,7 +5563,7 @@ function layout(){const on=running&&!over&&!(window.SF_MENU&&SF_MENU.demo()),W_=
  lvl.hidden=mode=='tut'||!old_;const cls='f'+FAC;if(lvl.className!==cls)lvl.className=cls;
  if(old_){const t=old_.querySelector('span')||{textContent:''},m=/Lv (\d+) · (.*)/.exec(t.textContent);if(m){const a=lvl.querySelector('b'),b=lvl.querySelector('small'),h='LV '+m[1];if(a.textContent!==h)a.textContent=h;if(b.textContent!==m[2])b.textContent=m[2]}}
  paintTimers();
- const open=!document.body.classList.contains('nomenu'),dock=rect($('dock')),rightEdge=!pov&&land&&open&&dock&&dock.width>300?dock.left-4:W_-4;
+ const open=!document.body.classList.contains('nomenu'),dock=rect($('dock')),rightEdge=!pov&&land&&open&&!(window.SF_DOCK&&SF_DOCK.moved())&&dock&&dock.width>300?dock.left-4:W_-4;
  const tb=rect(top_),wrapR=$('wrap').getBoundingClientRect();
  let top=!pov&&tb?tb.bottom+4:Math.max(wrapR.top+nameY()+14,land?60:40+2*MR+8);
  /* notes keep clear of the menu column on the right */
@@ -8069,7 +8069,8 @@ const css=document.createElement('style');css.textContent='#popChip{position:fix
  const n=popUsed(0),m_=popMax(0),t=n+'/'+m_,b=pc.lastChild;if(b.textContent!==t){b.textContent=t;pc.classList.toggle('full',n>=m_-3)}
  const box=id=>{const e=$(id);if(!e||e.hidden)return null;const r=e.getBoundingClientRect();return r.width&&r.height?r:null};
  let left,top;const st=box('stat'),menuB=box('toTitle')||box('menuBtn'),cp=box('crownPill');
- if(innerWidth>innerHeight&&st){const after=cp&&cp.top<st.bottom?cp:st;left=after.right+6;top=st.top+Math.max(0,(st.height-30)/2)}else{const row=[...document.querySelectorAll('#top button')].map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height&&r.top<50).sort((p,q)=>p.left-q.left);
+ const lv=box('lvl'),an=st||lv;/* the campaign has no events bar, so the level is the anchor there */
+ if(innerWidth>innerHeight&&an){const after=cp&&cp.top<an.bottom?cp:an;left=after.right+6;top=an.top+Math.max(0,(an.height-30)/2)}else{const row=[...document.querySelectorAll('#top button')].map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height&&r.top<50).sort((p,q)=>p.left-q.left);
   const need=(pc.offsetWidth||84)+8,end_=row[row.length-1];left=end_?end_.right+5:8;top=end_?end_.top+(end_.height-pc.offsetHeight)/2:8;/* after the buttons, unless there is a real hole between them */
   for(let i=1;i<row.length;i++){const g=row[i].left-row[i-1].right;if(g>=need){left=row[i-1].right+(g-need)/2+4;top=row[i-1].top+(row[i-1].height-pc.offsetHeight)/2;break}}}
  const L=Math.round(left)+'px',T=Math.round(top)+'px';if(pc.style.left!==L)pc.style.left=L;if(pc.style.top!==T)pc.style.top=T}}
@@ -8890,7 +8891,7 @@ body.pov #dock,body.inmenu #dock,body.viewing #dock,body:has(#start:not([hidden]
 document.head.appendChild(css);
 const open=()=>running&&!over&&!pov&&!document.body.classList.contains('nomenu');
 /* the panel's resting box: offsetHeight ignores the grow and shrink animation */
-const box=()=>{const d=$('dock');if(!d||!d.offsetHeight)return null;const b=parseFloat(getComputedStyle(d).bottom)||0,l=parseFloat(getComputedStyle(d).left)||0;
+const box=()=>{const d=$('dock');if(!d||!d.offsetHeight||window.SF_DOCK&&SF_DOCK.moved())return null;const b=parseFloat(getComputedStyle(d).bottom)||0,l=parseFloat(getComputedStyle(d).left)||0;
  return{top:innerHeight-b-d.offsetHeight,right:l+d.offsetWidth}};
 /* the minimap steps aside while the box is open: up in portrait, across in landscape */
 let raw=SF_HUD.map;
@@ -11697,7 +11698,7 @@ function ready(el_,what){chime();flash(el_);window.SF_LASTREADY=what}
 {const old=reset;reset=function(){mend.clear();was=new WeakMap();cool=new WeakMap();strikes=[];return old.apply(this,arguments)}}
 window.SF_MEND=mend;
 })();
-{const SF_VERSION=278,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
+{const SF_VERSION=280,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
 css.textContent='#sfVer{position:fixed;z-index:60;right:calc(env(safe-area-inset-right,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 8px);display:none;pointer-events:none;padding:3px 9px;border:1px solid #ffc24a88;border-radius:9px;background:#0d090ad9;color:#ffd98a;font:bold 12px Cinzel,serif}body.inmenu #sfVer{display:block}';
 if(document.head){document.head.appendChild(css);document.body.appendChild(el)}}
 /* scenery slider */
@@ -12291,5 +12292,40 @@ function paint(){const cl=document.body.classList,m=window.SF_HUD&&SF_HUD.map,on
 {const old=draw;draw=function(){old.apply(this,arguments);try{paint()}catch(e){console.error(e)}}}
 {const old=reset;reset=function(){old();box.hidden=true}}
 window.SF_GATHER={pick,box};
+})();
+
+/* ---------- landscape: drag the open tools box by its edge and it stays where you leave it ---------- */
+(()=>{
+const dock=$('dock');if(!dock||!dock.appendChild||!document.head||!dock.addEventListener)return;
+const css=document.createElement('style');css.textContent=`.sfEdge{display:none}
+@media (orientation:landscape){
+.sfEdge{display:block;position:absolute;z-index:6;touch-action:none;cursor:move;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.sfEdge.t{left:-12px;right:-12px;top:-15px;height:20px}.sfEdge.b{left:-12px;right:-12px;bottom:-12px;height:16px}
+.sfEdge.l{top:0;bottom:0;left:-14px;width:19px}.sfEdge.r{top:0;bottom:0;right:-12px;width:16px}
+.sfEdge.t::after{content:'';position:absolute;left:50%;margin-left:-28px;top:9px;width:56px;height:6px;border-radius:4px;background:#5fd0ff;box-shadow:0 0 8px #5fd0ff,0 0 0 1px #000}
+body #dock.free{transform-origin:50% 50%!important}}`;
+document.head.appendChild(css);
+const KEY='sf_dockpos';let off={x:0,y:0},drag=null,lastTap=0;
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&isFinite(v.x)&&isFinite(v.y))off=v}catch(e){}
+const land=()=>innerWidth>innerHeight,moved=()=>land()&&!!(off.x||off.y);
+const put=(x_,y_)=>{dock.style.translate=x_||y_?x_+'px '+y_+'px':'';dock.classList.toggle('free',!!(x_||y_))};
+/* where the box would sit untouched, measured without the drag or the open animation */
+function home(){return{l:dock.offsetLeft,t:dock.offsetTop,w:dock.offsetWidth,h:dock.offsetHeight}}
+/* the whole box stays on the screen, grip included */
+function fit(o){const b=home();if(!b.w)return o;return{x:Math.round(Math.max(2-b.l,Math.min(innerWidth-2-b.w-b.l,o.x))),y:Math.round(Math.max(10-b.t,Math.min(innerHeight-2-b.h-b.t,o.y)))}}
+function apply(){if(!moved())return put(0,0);const p=fit(off);put(p.x,p.y)}
+for(const side of'tblr'){const e=document.createElement('div');e.className='sfEdge '+side;dock.appendChild(e);
+ e.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();if(!land())return;
+  const from=moved()?fit(off):{x:0,y:0};drag={id:ev.pointerId,px:ev.clientX,py:ev.clientY,from,go:false};try{e.setPointerCapture(ev.pointerId)}catch(err){}});
+ e.addEventListener('pointermove',ev=>{if(!drag||ev.pointerId!==drag.id)return;const dx=ev.clientX-drag.px,dy=ev.clientY-drag.py;if(!drag.go&&Math.hypot(dx,dy)<6)return;drag.go=true;off=fit({x:drag.from.x+dx,y:drag.from.y+dy});put(off.x,off.y)});
+ const end=ev=>{if(!drag||ev.pointerId!==drag.id)return;const went=drag.go;drag=null;
+  /* a double tap on an edge sends the box back to its corner */
+  if(!went){const now=performance.now();if(now-lastTap<400){off={x:0,y:0};put(0,0)}lastTap=now}
+  try{localStorage.setItem(KEY,JSON.stringify(off))}catch(err){}};
+ e.addEventListener('pointerup',end);e.addEventListener('pointercancel',end);
+ for(const t of['click','touchstart','touchend'])e.addEventListener(t,ev=>ev.stopPropagation(),{passive:true})}
+{const old=draw;draw=function(){old.apply(this,arguments);if(!drag&&!document.body.classList.contains('nomenu')&&dock.offsetWidth)apply()}}
+addEventListener('resize',()=>setTimeout(apply,250));
+window.SF_DOCK={moved,apply,get:()=>off};
 })();
 </script></body></html>
