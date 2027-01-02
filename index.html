@@ -612,6 +612,8 @@ const TRIG={on:false,moved:false,fired:false,t:0,x:0,y:0,
  up(cancel){if(this.on&&!cancel&&!this.moved&&!this.fired&&performance.now()-this.t<=350)tapShot=true;this.on=false},
  pull(locked){return this.on&&(!!locked||!this.moved&&performance.now()-this.t>350)}};
 const alt=e=>e.type=='p'&&graft(e.own)?0:e.type=='S'?105:e.type=='w'?48:e.type=='j'?16:e.type=='p'?26:e.type=='l'?95:'EFG'.includes(e.type)?({E:40,F:52,G:70})[e.type]:e.type=='v'?60:0;
+/* the middle of a target's body: where the lock, the scope and your shots point */
+const centreY=u=>{const a=alt(u),h=HT[u.type];return a>=26?a+(h&&h>a?(h-a)*.4:4):u.sp?a+Math.max(u.r*1.35,(h||32)*.55):Math.max(h?h*.45:0,Math.min(u.r*.9,40))};
 function aimTarget(e){let best=null,score=1e9;const R=Math.max(e.rng,40);for(const u of E){if(u.hp<=0||!foeOf(0,u.own)||!visAt(u))continue;const d=dist(e,u);if(d>R+u.r)continue;
 let a=Math.atan2(u.y-e.y,u.x-e.x)-yaw;a=Math.abs(Math.atan2(Math.sin(a),Math.cos(a)));if(a<.24+u.r/Math.max(d,1)&&a*200+d+(u.type=='bug'?400:0)<score){score=a*200+d+(u.type=='bug'?400:0);best=u}}return best}
 /* smooth look with lock-on: gentle near the centre of the stick, eased starts and stops */
@@ -628,7 +630,7 @@ function steer(e,r,dt){if((look.skipT-=dt)<=0)look.skip=null;
  look.lock=t||findLock(e);
  const k=1-Math.exp(-11*dt),slow=look.lock?.5:1;const zm=window.SF_ZOOM||1;const sn=SET.look||1;look.vx+=(curve(r.x)*1.55*slow*zm*sn-look.vx)*k;look.vy+=(curve(r.y)*.85*zm*sn-look.vy)*k;
  yaw+=look.vx*dt;pitch=Math.max(-.6,Math.min(.8,pitch-look.vy*dt));
- if(look.lock){const pull=1-Math.exp(-(Math.abs(r.x)>.5?2:7)*dt);yaw+=turnTo(look.lock)*pull;if(Math.abs(r.y)<.1)pitch+=(0-pitch)*(1-Math.exp(-3*dt))}}
+ if(look.lock){const pull=1-Math.exp(-(Math.abs(r.x)>.5?2:7)*dt);yaw+=turnTo(look.lock)*pull;if(Math.abs(r.y)<.1){if(window.SF_SCOPED){const u=look.lock,q=proj(u.x,centreY(u),u.y),h=view().h;if(q.x>-900)pitch=Math.max(-.6,Math.min(.8,pitch+Math.max(-.5,Math.min(.5,(h/2-q.y)/h))*(1-Math.exp(-6*dt))))}else pitch+=(0-pitch)*(1-Math.exp(-3*dt))}}}
 function drive(e,dt){const l=pad.L,r=pad.R;steer(e,r,dt);
 const fx=Math.cos(yaw),fy=Math.sin(yaw),mx=fx*-l.y-fy*l.x,my=fy*-l.y+fx*l.x,top=e.sp*(e.haste>clock?1.4:1)*(e.slow>clock?.5:1)*(weather=='storm'&&!flies(e)?.82:1)*PACE,m=Math.hypot(mx,my),push=m>.12;
 if(!push&&e.dest&&go(e,e.dest,dt,4))e.dest=null;
@@ -1558,12 +1560,13 @@ try{gunStep()}catch(e){console.error(e)}
 try{gfxFrame(dt);cineFrame()}catch(e){gfxFail(e)}
 try{renderScene()}catch(e){gfxFail(e);postOff=true;R.setRenderTarget(null);R.render(S,P)}
 x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,v.w,v.h);
+if(window.SF_TRAILS)try{SF_TRAILS(v)}catch(e){console.error(e);window.SF_TRAILS=null}
 const haze=(px,py,r,a,b)=>{const q=x.createRadialGradient(px,py,0,px,py,r);if(q){q.addColorStop(0,a);q.addColorStop(1,b);x.fillStyle=q;x.fillRect(px-r,py-r,r*2,r*2)}};
 if(!(pov&&HD))for(const [a,b] of LAMPS){const p=proj(a,37,b);if(p.x>-40&&p.x<v.w+40&&p.y>-40&&p.y<v.h+40)haze(p.x,p.y,34+Math.sin(clock*9+a)*3,'#ff9a3033','#ff9a3000')}
 if(!(pov&&HD))for(let i=0;i<9;i++){const p=proj((i*397+clock*(9+i%3*4))%(W+300)-150,8,(i*571)%H);haze(p.x,p.y,130,'#6d77741c','#6d777400')}
 
 if(!(pov&&HD))VENTS.forEach(([a,b],i)=>{const on=(clock+i*2)%6<2,p=proj(a,2,b),q=x.createRadialGradient(p.x,p.y,0,p.x,p.y,on?55:25);if(q){q.addColorStop(0,on?'#a6ff4daa':'#a6ff4d44');q.addColorStop(1,'#a6ff4d00');x.fillStyle=q;x.fillRect(p.x-60,p.y-60,120,120)}});
-for(const e of E){if(foeOf(0,e.own)&&!visAt(e)||headIn&&e===pov)continue;/* the locked target already wears its bar on the reticle or in the scope */if(pov&&e===look.lock&&!document.body.classList.contains('cine'))continue;const p=proj(e.x,HT[e.type]||32,e.y),col=CSS[e.own];if(e.hp<e.max||sel.includes(e)){const k=Math.max(0,e.hp/e.max);e.hpT=e.hpT===undefined||e.hpT<k?k:Math.max(k,e.hpT-.012);hpBar(p.x,p.y,k,col,e.sp?30:44,e.hpT)}
+for(const e of E){if(foeOf(0,e.own)&&!visAt(e)||headIn&&e===pov)continue;/* the locked target already wears its bar on the reticle or in the scope */if(pov&&e===look.lock&&!document.body.classList.contains('cine'))continue;const p=proj(e.x,HT[e.type]||32,e.y),col=CSS[e.own];if(e.hp<e.max||sel.includes(e)){const k=Math.max(0,e.hp/e.max);e.hpT=e.hpT===undefined||e.hpT<k?k:Math.max(k,e.hpT-.012);if(!SET.nobars)hpBar(p.x,p.y,k,col,e.sp?30:44,e.hpT)}
 if(sel.includes(e)){x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();for(let i=0;i<=20;i++){const q=proj(e.x+Math.cos(i*.314)*(e.r+8),2,e.y+Math.sin(i*.314)*(e.r+8));x.lineTo(q.x,q.y)}x.stroke()}}
 envOverlay(v);wildOverlay(v);
 overlayExtras();
@@ -1575,11 +1578,11 @@ mapThings(mx,sc);
 x.strokeStyle='#fff';x.lineWidth=1;if(!pov){x.save();x.translate(mx+cam.x*sc,6+cam.y*sc);x.rotate(-camRot);x.strokeRect(-v.w*zoom*.4*sc,-v.h*zoom*.45*sc,v.w*zoom*.8*sc,v.h*zoom*.8*sc);x.restore()}x.restore();x.beginPath();x.arc(ccx,ccy,MR,0,7);x.strokeStyle='#4dff88';x.lineWidth=3;x.shadowColor='#4dff88';x.shadowBlur=14;x.stroke();x.stroke();x.shadowBlur=0;x.restore();
 if(pov&&!document.body.classList.contains('cine')){const cx=v.w/2,cy=v.h*(body1?.5:.42);
 if(headIn&&!gun){const kick=pov.flash>0?12:0,gx=v.w*.6,gy=v.h+kick;x.fillStyle='#1c1a1e';x.strokeStyle='#6e675e';x.lineWidth=2;x.beginPath();x.moveTo(gx-8,gy-v.h*.24);x.lineTo(gx+14,gy-v.h*.25);x.lineTo(gx+62,gy);x.lineTo(gx-18,gy);x.closePath();x.fill();x.stroke();x.fillStyle=brood(pov.own)?'#8cff4a':graft(pov.own)?'#3affd8':'#ffc24a';x.fillRect(gx,gy-v.h*.19,7,v.h*.09);
-if(pov.flash>0){x.fillStyle='#ffd27acc';x.beginPath();x.arc(gx+3,gy-v.h*.27,14,0,7);x.fill()}}{const t=look.lock,q=t?proj(t.x,alt(t)+t.r,t.y):null,on=q&&q.x>0&&q.x<v.w&&q.y>0&&q.y<v.h,tx=on?q.x:cx,ty=on?q.y:cy,k=look.rx===null?1:1-Math.exp(-18*(rigc.dt||.016));
+if(pov.flash>0){x.fillStyle='#ffd27acc';x.beginPath();x.arc(gx+3,gy-v.h*.27,14,0,7);x.fill()}}{const t=look.lock,q=t?proj(t.x,centreY(t),t.y):null,on=q&&q.x>0&&q.x<v.w&&q.y>0&&q.y<v.h,tx=on?q.x:cx,ty=on?q.y:cy,k=look.rx===null?1:1-Math.exp(-18*(rigc.dt||.016));
 look.rx=look.rx===null?tx:look.rx+(tx-look.rx)*k;look.ry=look.ry===null?ty:look.ry+(ty-look.ry)*k;const rx=look.rx,ry=look.ry,col=aimed?'#ff4a3a':on?'#ffc24a':'#e6dccbcc';
 if(window.SF_FX)SF_FX();if(!(window.SF_RETICLE&&SF_RETICLE(rx,ry,col))){x.strokeStyle=col;x.lineWidth=2;x.beginPath();x.arc(rx,ry,aimed?11:8,0,7);x.moveTo(rx-18,ry);x.lineTo(rx-6,ry);x.moveTo(rx+6,ry);x.lineTo(rx+18,ry);x.stroke();}
 if(on){const s=22+Math.sin(clock*8)*2;x.beginPath();for(const [a,b] of[[-1,-1],[1,-1],[1,1],[-1,1]]){x.moveTo(rx+a*s,ry+b*(s-9));x.lineTo(rx+a*s,ry+b*s);x.lineTo(rx+a*(s-9),ry+b*s)}x.stroke();
-if(!window.SF_SCOPED){sfBar(rx,ry-s-12,t.hp/t.max,48,6,hpCol(t.hp/t.max),CSS[t.own]||'#c33',0,false)}}}
+if(!window.SF_SCOPED&&!SET.nobars){sfBar(rx,ry-s-12,t.hp/t.max,48,6,hpCol(t.hp/t.max),CSS[t.own]||'#c33',0,false)}}}
 x.font='12px system-ui';x.textAlign='center';x.fillStyle='#fff';x.fillText(aimed?'Locked':look.lock?'Move closer':'',cx,nameY())}
 if(box){const w=box.b.x-box.a.x,h=box.b.y-box.a.y;x.fillStyle='#7dffb022';x.fillRect(box.a.x,box.a.y,w,h);x.strokeStyle='#9dffc4';x.strokeRect(box.a.x,box.a.y,w,h)}
 if(ping&&clock-ping.t<.7){const p=proj(ping.x,2,ping.y),r=18*(1-(clock-ping.t)/.7)+4;x.strokeStyle=ping.red?'#ff4a3a':'#9dffc4';x.lineWidth=2;x.beginPath();x.ellipse(p.x,p.y,r,r*.6,0,0,7);x.stroke()}
@@ -2338,7 +2341,15 @@ for(int i=-4;i<=4;i++){float f=float(i),wt=.2*exp(-f*f/8.);vec3 c=texture2D(tSrc
  if(cut>0.){float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sat=(mx-mn)/max(mx,.001);
   c*=.7*max(smoothstep(cut,cut+.2,mx)*smoothstep(.5,.78,sat),.45*smoothstep(.9,1.,mn));}
  s+=c*wt;}gl_FragColor=vec4(s,1.);}`;
-const FINAL_F=`uniform highp sampler2D tDepth;uniform sampler2D tColor,tBloom;uniform vec2 px;uniform float inkD,near,far,time,hazeFrom,hazeAmt,aoAmt,hurt,blurAmt,bloomAmt;uniform vec2 motionV;uniform float ultraAmt;uniform vec3 hazeCol;uniform vec3 sunUv;
+/* detail layer: brings out surface texture, shades creases and outlines the near edge of every model */
+const DETAIL_F=` if(detailAmt>0.){vec2 o_=px*1.5;vec3 hi_=texture2D(tColor,vUv).rgb-(texture2D(tColor,vUv+vec2(o_.x,0.)).rgb+texture2D(tColor,vUv-vec2(o_.x,0.)).rgb+texture2D(tColor,vUv+vec2(0.,o_.y)).rgb+texture2D(tColor,vUv-vec2(0.,o_.y)).rgb)*.25;
+  col=max(col+clamp(hi_,-.14,.14)*1.25*detailAmt,0.);
+  float z_=lin(vUv),crease_=0.,edge_=0.;
+  for(int i=0;i<4;i++){float an_=float(i)*.785;vec2 r_=vec2(cos(an_),sin(an_))*px*3.;float p_=lin(vUv+r_),q_=lin(vUv-r_);
+   crease_+=clamp((z_-2./(1./p_+1./q_)-.5)/7.,0.,1.)*step(abs(p_-q_),40.);edge_=max(edge_,smoothstep(z_*.015+5.,z_*.015+26.,p_+q_-2.*z_));}
+  col*=1.-clamp(crease_*.22+edge_*.3,0.,.5)*detailAmt;}
+`;
+const FINAL_F=`uniform float detailAmt;uniform highp sampler2D tDepth;uniform sampler2D tColor,tBloom;uniform vec2 px;uniform float inkD,near,far,time,hazeFrom,hazeAmt,aoAmt,hurt,blurAmt,bloomAmt;uniform vec2 motionV;uniform float ultraAmt;uniform vec3 hazeCol;uniform vec3 sunUv;
 varying vec2 vUv;
 float lin(vec2 u){float d=texture2D(tDepth,u).x;return near*far/(far-d*(far-near));}
 float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
@@ -2355,7 +2366,7 @@ void main(){
   float z1=lin(vUv+o),z2=lin(vUv-o),zm=2./(1./z1+1./z2),d=z-zm;
   if(abs(z-z1)<60.&&abs(z-z2)<60.&&(z<10.8||min(z1,z2)>10.8)) occ+=clamp((d-.6)/9.,0.,1.);}
  col*=1.-clamp(occ/8.*2.4,0.,.72)*aoAmt*inkD;
- if(blurAmt>0.){vec2 d_=(vUv-.5)*blurAmt*.018;vec3 m_=(texture2D(tColor,vUv-d_).rgb+texture2D(tColor,vUv-d_*2.).rgb+texture2D(tColor,vUv-d_*3.).rgb)/3.;col=mix(col,m_,clamp(dot(vUv-.5,vUv-.5)*3.,0.,.8));}
+ `+DETAIL_F+` if(blurAmt>0.){vec2 d_=(vUv-.5)*blurAmt*.018;vec3 m_=(texture2D(tColor,vUv-d_).rgb+texture2D(tColor,vUv-d_*2.).rgb+texture2D(tColor,vUv-d_*3.).rgb)/3.;col=mix(col,m_,clamp(dot(vUv-.5,vUv-.5)*3.,0.,.8));}
  if(dot(motionV,motionV)>4e-7){vec3 s_=(texture2D(tColor,vUv-motionV).rgb+texture2D(tColor,vUv-motionV*.5).rgb+texture2D(tColor,vUv+motionV*.5).rgb+texture2D(tColor,vUv+motionV).rgb)*.25;col=max(col+(s_-texture2D(tColor,vUv).rgb)*.85,0.);}
  /* aerial perspective and sun shafts */
  float sky=step(far*.9,z);
@@ -2418,7 +2429,7 @@ let post=null,postOff=false,slowFor=0,lastFrame=0,hemi=null;
 function makePost(){if(!R.capabilities||!R.capabilities.isWebGL2)return null;const scene=new THREE.Scene(),cam2=new THREE.OrthographicCamera(-1,1,1,-1,0,1),quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2));quad.frustumCulled=false;scene.add(quad);
 const sm=(f,u)=>new THREE.ShaderMaterial({vertexShader:QUAD_V,fragmentShader:f,uniforms:u,depthTest:false,depthWrite:false});
 const blur=sm(BLUR_F,{tSrc:{value:null},dir:{value:new THREE.Vector2()},cut:{value:0}});
-const fin=sm(FINAL_F,{tColor:{value:null},tDepth:{value:null},tBloom:{value:null},px:{value:new THREE.Vector2()},near:{value:10},far:{value:3000},time:{value:0},hazeFrom:{value:520},hazeAmt:{value:.7},aoAmt:{value:.38},bloomAmt:{value:.9},inkD:{value:1},hurt:{value:0},blurAmt:{value:0},motionV:{value:new THREE.Vector2()},ultraAmt:{value:0},hazeCol:{value:new THREE.Color(0x6a5a68)},sunUv:{value:new THREE.Vector3()}});
+const fin=sm(FINAL_F,{tColor:{value:null},tDepth:{value:null},tBloom:{value:null},px:{value:new THREE.Vector2()},near:{value:10},far:{value:3000},time:{value:0},hazeFrom:{value:520},hazeAmt:{value:.7},aoAmt:{value:.38},bloomAmt:{value:.9},inkD:{value:1},hurt:{value:0},blurAmt:{value:0},motionV:{value:new THREE.Vector2()},ultraAmt:{value:0},detailAmt:{value:0},hazeCol:{value:new THREE.Color(0x6a5a68)},sunUv:{value:new THREE.Vector3()}});
 return{scene,cam2,quad,blur,fin,w:0,h:0,a:null,b:null,c:null}}
 function sizePost(w,h){for(const k of['a','b','c'])if(post[k])post[k].dispose();post.w=w;post.h=h;
 post.a=new THREE.WebGLRenderTarget(w,h);post.a.depthTexture=new THREE.DepthTexture(w,h,THREE.UnsignedIntType);
@@ -3377,7 +3388,7 @@ function muzzle(e){
  const g=meshes.get(e);if(!g||!g.body||!e.sp)return null;const [f,h,s0]=findTip(e,g),s=e.hand<0&&dualArms(Math.max(0,facOf(e.own)),e.type)?-s0:s0,a=e===pov?yaw:(e.a||0),c=Math.cos(a),n=Math.sin(a),k=g.scale.y||1;
  return new V(g.position.x+c*f-n*s,g.position.y+h*k,g.position.z+n*f+c*s)}
 function target(s){const b=s.b;
- if(s.a===pov){if(!b.type){const R=Math.max(pov.rng,40);return new V(b.x,Math.max(2,alt(pov)+pov.r*1.7+(pitch-.06)*R),b.y)}return new V(b.x,alt(b)+b.r,b.y)}
+ if(s.a===pov){if(!b.type){const R=Math.max(pov.rng,40);return new V(b.x,Math.max(2,alt(pov)+pov.r*1.7+(pitch-.06)*R),b.y)}return new V(b.x,centreY(b),b.y)}
  return new V(b.x,b.type=='w'?48:b.type=='l'?95:15,b.y)}
 function aimShots(){for(const s of shots){if(!s.a||!s.a.sp)continue;const q=fx.get(s);if(!q)continue;const a=muzzle(s.a);if(!a)continue;const n=target(s).sub(a),len=n.length(),r=s.a===pov?.45:1.1;
  q.position.copy(a).addScaledVector(n,.5);q.scale.set(r,len/2,r);q.quaternion.setFromUnitVectors(UP,n.normalize())}}
@@ -4545,14 +4556,14 @@ g3try('grade',()=>{const grade=` col=max(col,0.);col=mix(col,col*col*(3.-2.*col)
 `;
  if(post){post.fin.fragmentShader=FINAL_F.replace(/ \/\* grade:[\s\S]*?col\+=\(fract/,grade+' vec2 q=vUv-.5;\n col+=(fract');post.fin.needsUpdate=true}
  // the phone path: bloom, contact shade and grade in one pass
- const lite=SF_STYLE.lite();if(lite&&post){const u=post.fin.uniforms;lite.uniforms={tColor:u.tColor,tDepth:u.tDepth,px:u.px,near:u.near,far:u.far,hurt:u.hurt,motionV:u.motionV};
-  lite.fragmentShader=`uniform highp sampler2D tDepth;uniform sampler2D tColor;uniform vec2 px,motionV;uniform float near,far,hurt;varying vec2 vUv;
+ const lite=SF_STYLE.lite();if(lite&&post){const u=post.fin.uniforms;lite.uniforms={tColor:u.tColor,tDepth:u.tDepth,px:u.px,near:u.near,far:u.far,hurt:u.hurt,motionV:u.motionV,detailAmt:u.detailAmt};
+  lite.fragmentShader=`uniform float detailAmt;uniform highp sampler2D tDepth;uniform sampler2D tColor;uniform vec2 px,motionV;uniform float near,far,hurt;varying vec2 vUv;
 float lin(vec2 u){float d=texture2D(tDepth,u).x;return near*far/(far-d*(far-near));}
 float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
 void main(){vec3 col=texture2D(tColor,vUv).rgb,glow=vec3(0.);
  for(int i=0;i<4;i++){float a=float(i)*1.5708+.785;glow+=max(texture2D(tColor,vUv+vec2(cos(a),sin(a))*px*2.5).rgb-.9,0.);}
  col+=glow*.18;
- if(dot(motionV,motionV)>4e-7){vec3 s_=(texture2D(tColor,vUv-motionV).rgb+texture2D(tColor,vUv-motionV*.5).rgb+texture2D(tColor,vUv+motionV*.5).rgb+texture2D(tColor,vUv+motionV).rgb)*.25;col=max(col+(s_-texture2D(tColor,vUv).rgb)*.85,0.);}
+`+DETAIL_F+` if(dot(motionV,motionV)>4e-7){vec3 s_=(texture2D(tColor,vUv-motionV).rgb+texture2D(tColor,vUv-motionV*.5).rgb+texture2D(tColor,vUv+motionV*.5).rgb+texture2D(tColor,vUv+motionV).rgb)*.25;col=max(col+(s_-texture2D(tColor,vUv).rgb)*.85,0.);}
 `+grade+` col=mix(col,vec3(.55,.02,.01),clamp(hurt*dot(vUv-.5,vUv-.5)*1.8,0.,.6));gl_FragColor=vec4(clamp(col,0.,1.),1.);}`;lite.needsUpdate=true;post.liteOn=1}});
 
 {const old=renderScene;renderScene=function(){if(post&&typeof wld!='undefined')post.fin.uniforms.hurt.value=wld.hurt;old()}}
@@ -5184,8 +5195,8 @@ let fromGame=false;window.SF_INGAME_SETTINGS=()=>{fromGame=$('paused').hidden;if
 function apply(){document.body.classList.toggle('lefty',SET.lefty);document.body.classList.toggle('scen',!!SET.scen);document.body.classList.toggle('grit',!!SET.grit);try{if(snd.beds)for(const b of Object.values(snd.beds))b.g.gain.value=b.v*SET.amb}catch(e){}}
 const onoff=v=>v?'on':'off';
 function settings(){const slider=(k,n)=>`<label><span>${n}</span><input type="range" min="0" max="100" data-k="${k}" value="${Math.round(SET[k]*100)}"></label>`;
- panel.innerHTML=`<h2>SETTINGS</h2><div>${slider('fx','Effects')}${slider('unit','Unit replies')}${slider('amb','Ambience')}<label><span style="white-space:nowrap">Game speed <b>${Math.round((SET.speed||1)*100)}%</b></span><input type="range" min="50" max="200" step="25" data-k="speed" value="${Math.round((SET.speed||1)*100)}"></label><label><span style="white-space:nowrap">Look speed <b>${Math.round((SET.look||1)*100)}%</b></span><input type="range" min="30" max="200" step="10" data-k="look" value="${Math.round((SET.look||1)*100)}"></label><label><span>Motion blur <b>${Math.round(SF_BLUR*100)}%</b></span><input type="range" min="0" max="300" step="10" data-blur="1" value="${Math.round(SF_BLUR*100)}"></label>
- <button data-t="nofog">Fog of war: ${onoff(!SET.nofog)}</button><button data-t="shake">Screen shake: ${onoff(SET.shake)}</button><button data-t="grit">Gritty overlay: ${onoff(SET.grit)}</button><button data-t="mac">Mac trackpad controls: ${onoff(SET.mac)}</button>${SET.mac?'<p style="font:12px/1.5 system-ui;margin:0;text-align:left">Two fingers: move the map · Pinch: zoom · Twist, Option + scroll, or [ ] keys: turn the view · N: face north · Click and drag: select units · Double-click: select that type · Click: move or attack · Hover a build button: what it is<br>A army · B base (or walking base) · C unit cam · T tools · F strikes, then 1–4 to pick · Enter: confirm a build or strike · Esc cancel or deselect · P pause<br>In unit cam: WASD move · drag or arrows aim · click or Space fire · Q E R powers (1 2 3 too, outside Underdeep) · Z scope · V body cam · C exit<br>Underdeep: 1–4 switch squad member</p>':''}
+ panel.innerHTML=`<h2>SETTINGS</h2><div>${slider('fx','Effects')}${slider('unit','Unit replies')}${slider('amb','Ambience')}<label><span style="white-space:nowrap">Game speed <b>${Math.round((SET.speed||1)*100)}%</b></span><input type="range" min="50" max="200" step="25" data-k="speed" value="${Math.round((SET.speed||1)*100)}"></label><label><span style="white-space:nowrap">Look speed <b>${Math.round((SET.look||1)*100)}%</b></span><input type="range" min="30" max="200" step="10" data-k="look" value="${Math.round((SET.look||1)*100)}"></label><label><span>Motion blur <b>${Math.round(SF_BLUR*100)}%</b></span><input type="range" min="0" max="300" step="10" data-blur="1" value="${Math.round(SF_BLUR*100)}"></label>${[['detail','Model detail',SF_DETAIL],['trail','Motion trails',SF_TRAIL]].map(([k,n,q])=>`<label><span>${n} <b>${Math.round(q*100)}%</b></span><input type="range" min="0" max="150" step="10" data-fx2="${k}" value="${Math.round(q*100)}"></label>`).join('')}
+ <button data-t="nofog">Fog of war: ${onoff(!SET.nofog)}</button><button data-t="nobars">Health bars: ${onoff(!SET.nobars)}</button><button data-t="shake">Screen shake: ${onoff(SET.shake)}</button><button data-t="grit">Gritty overlay: ${onoff(SET.grit)}</button><button data-t="mac">Mac trackpad controls: ${onoff(SET.mac)}</button>${SET.mac?'<p style="font:12px/1.5 system-ui;margin:0;text-align:left">Two fingers: move the map · Pinch: zoom · Twist, Option + scroll, or [ ] keys: turn the view · N: face north · Click and drag: select units · Double-click: select that type · Click: move or attack · Hover a build button: what it is<br>A army · B base (or walking base) · C unit cam · T tools · F strikes, then 1–4 to pick · Enter: confirm a build or strike · Esc cancel or deselect · P pause<br>In unit cam: WASD move · drag or arrows aim · click or Space fire · Q E R powers (1 2 3 too, outside Underdeep) · Z scope · V body cam · C exit<br>Underdeep: 1–4 switch squad member</p>':''}
  <button data-t="scen">Scenery slider: ${onoff(SET.scen)}</button><button data-t="lefty">Left-handed sticks: ${onoff(SET.lefty)}</button><button data-t="auto">Auto performance: ${onoff(SET.auto)}</button>
  <button data-x="ultra">Ultra HD: ${onoff(window.SF_ULTRA)}</button><button data-x="fps">Frame rate readout: ${onoff(($('stats')||{style:{}}).style.display=='block')}</button><button data-x="hd">${$('hd').textContent}</button><button data-x="mute">${$('mute').textContent}</button>${fromGame?'':'<button data-x="intro">Watch the opening</button>'}<button data-x="close">Back</button></div>`;panel.hidden=false}
 /* 10. records, achievements, colours */
@@ -5195,10 +5206,10 @@ const COLORS={gold:['Gold',0x27496b,'#e8b45a',0xffc24a,null],ivory:['Ivory',0x8d
 {const c=COLORS[rec.color];if(c&&rec.color!='gold'&&(!c[4]||rec.ach[c[4]])){HEX[0]=c[1];CSS[0]=c[2];LIT[0]=c[3];TINT[0]=c[1]}}
 function records(){const t=s=>s?(s/60|0)+':'+String(s%60|0).padStart(2,'0'):'—';
  panel.innerHTML=`<h2>RECORDS</h2><div>${[['Matches',rec.games],['Victories',rec.wins],['Enemies destroyed',rec.kills],['Fastest win, easy',t(rec.fast.easy)],['Fastest win, normal',t(rec.fast.normal)],['Fastest win, hard',t(rec.fast.hard)],['Best survival wave',Math.max(rec.wave,sv.best||0)]].map(([a,b])=>`<div class="row"><span>${a}</span><b>${b}</b></div>`).join('')}
- <b>Achievements</b>${ACH.map(([k,n])=>`<div class="row${rec.ach[k]?'':' dim'}"><span>${n}${(c=>c?' · '+c[0]:'')(Object.values(COLORS).find(c=>c[4]==k))}</span><b>${rec.ach[k]?'✓':'locked'}</b></div>`).join('')}
+ <b>Achievements</b>${ACH.map(([k,n])=>`<div class="row${rec.ach[k]?'':' dim'}"><span>${n}${(c=>c?' · '+c[0]:'')(Object.values(COLORS).find(c=>c[4]==k))}</span><b>${rec.ach[k]?'✓':(q=>q?Math.min(q[0],q[1])+' / '+q[1]:'locked')({kills:[rec.kills,500],facs:[Object.keys(rec.facs).length,3],wave:[rec.wave,10],camp:[[1,2,3,4,5].filter(i=>rec.ach['m'+i]).length,5]}[k])}</b></div>`).join('')}
  <b>Army color</b><div class="sw">${Object.entries(COLORS).map(([k,c])=>{const open=!c[4]||rec.ach[c[4]];return`<button data-c="${k}" class="${rec.color==k?'on':''}${open?'':' dim'}" style="border-color:${c[2]}">${c[0]}${open?'':' 🔒'}</button>`}).join('')}</div>
  <button data-x="close">Back</button></div>`;panel.hidden=false}
-panel.addEventListener('input',e=>{if(e.target.dataset.blur){SF_BLUR=e.target.value/100;const b=e.target.parentNode.querySelector('b');if(b)b.textContent=e.target.value+'%';try{localStorage.setItem('sf_blur4',SF_BLUR)}catch(err){}return}const k=e.target.dataset.k;if(!k)return;SET[k]=e.target.value/100;if(k=='look'||k=='speed'){const b=e.target.parentNode.querySelector('b');if(b)b.textContent=e.target.value+'%'}keep_('sf_set',SET);apply()});
+panel.addEventListener('input',e=>{if(e.target.dataset.fx2){const k=e.target.dataset.fx2,q=e.target.value/100;if(k=='detail')SF_DETAIL=q;else SF_TRAIL=q;const b=e.target.parentNode.querySelector('b');if(b)b.textContent=e.target.value+'%';try{localStorage.setItem('sf_'+k,q)}catch(err){}return}if(e.target.dataset.blur){SF_BLUR=e.target.value/100;const b=e.target.parentNode.querySelector('b');if(b)b.textContent=e.target.value+'%';try{localStorage.setItem('sf_blur4',SF_BLUR)}catch(err){}return}const k=e.target.dataset.k;if(!k)return;SET[k]=e.target.value/100;if(k=='look'||k=='speed'){const b=e.target.parentNode.querySelector('b');if(b)b.textContent=e.target.value+'%'}keep_('sf_set',SET);apply()});
 panel.addEventListener('change',e=>{if(e.target.dataset.k)sfx(e.target.dataset.k=='unit'?'hsel':'ui',1,0)});
 panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.t){SET[d.t]=!SET[d.t];keep_('sf_set',SET);apply();if(d.t=='nofog'){updateFog();fogDirty=true;paintFog()}return settings()}
@@ -5242,8 +5253,14 @@ if(document.head&&document.head.appendChild){const c=document.createElement('sty
 return(win,title,sub,rows,buttons)=>`<div class="endPlate ${win?'win':'lose'}">${['tl','tr','bl','br'].map(claw).join('')}<div class="endHead">${crest(win)}<h2>${title}</h2><p>${sub}</p></div><div class="endBody"><div class="endRows">${rows.map(([a,b,w])=>`<div class="row${w?' won':''}"><span>${a}</span><b>${b}</b></div>`).join('')}</div>${buttons}</div></div>`})();
 const report=el('div','sfReport','sfp');report.hidden=true;
 const fresh=()=>({kills:0,lost:0,ore:0,aether:0,made:0,done:false});let MS=sv.ms=fresh(),seenU=new WeakSet(),overAt=0,hits=[],flashes=[];window.SF_HITS=()=>hits;
-function finishMatch(){const win=over=='Victory',t=clock,unlocked=[];const give=k=>{const h=ACH.find(a=>a[0]==k);if(h&&!rec.ach[k]){rec.ach[k]=1;unlocked.push(h[1])}};
- rec.games++;rec.kills+=MS.kills;if(win){rec.wins++;rec.facs[FAC]=1;if(mode!='surv'){if(!rec.fast[level]||t<rec.fast[level])rec.fast[level]=t;give('win');if(level=='hard')give('hard');if(t<720)give('fast')}}
+/* progress is banked while you play, so leaving a match part way keeps it */
+function bank(){if(!MS||MS.done||!running||mode=='tut'||mode=='deep'||inDemo())return;const more=MS.kills-(MS.banked||0),wave=mode=='surv'?sv.wave||0:0;if(more<=0&&wave<=rec.wave)return;
+ if(more>0){rec.kills+=more;MS.banked=MS.kills}rec.wave=Math.max(rec.wave,wave);
+ for(const[k,met]of[['kills',rec.kills>=500],['wave',rec.wave>=10]])if(met&&!rec.ach[k]){rec.ach[k]=1;const n=ACH.find(a=>a[0]==k)[1];(MS.unlocked||(MS.unlocked=[])).push(n);say('Achievement unlocked: '+n)}
+ keep_('sf_rec',rec)}
+setInterval(bank,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='hidden')bank()});window.addEventListener('pagehide',bank);window.SF_BANK=bank;
+function finishMatch(){const win=over=='Victory',t=clock,unlocked=(MS.unlocked||[]).slice();const give=k=>{const h=ACH.find(a=>a[0]==k);if(h&&!rec.ach[k]){rec.ach[k]=1;unlocked.push(h[1])}};
+ rec.games++;rec.kills+=MS.kills-(MS.banked||0);MS.banked=MS.kills;if(win){rec.wins++;rec.facs[FAC]=1;if(mode!='surv'){if(!rec.fast[level]||t<rec.fast[level])rec.fast[level]=t;give('win');if(level=='hard')give('hard');if(t<720)give('fast')}}
  /* campaign: which mission was just won, and how hard it was */
  if(win&&mode=='camp'&&window.SF_CAMP){const {n,diff}=SF_CAMP.info();give('m'+n);if(diff=='Brutal')give('brutal');if(rec.ach.m1&&rec.ach.m2&&rec.ach.m3&&rec.ach.m4&&rec.ach.m5)give('camp')}
  if(mode=='surv')rec.wave=Math.max(rec.wave,sv.wave||0);if(rec.kills>=500)give('kills');if(Object.keys(rec.facs).length>=3)give('facs');if(rec.wave>=10)give('wave');keep_('sf_rec',rec);
@@ -7191,7 +7208,7 @@ window.SF_LAG=lagOffset;
 /* flames, lightning and blades replace the ordinary tracer */
 {const old=drive;drive=function(e,dt){const n=shots.length;old(e,dt);const k=kit();if(!k||shots.length==n)return;const st=KIT[k].style;if(!st)return;const q=shots[shots.length-1];target={x:q.b.x,y:q.b.y,u:q.b.type?q.b:null,t:performance.now()};bolt=[];
  if(st=='melee'||st=='bolt')shots.length=n}}
-const point=()=>{const u=aimed||look.lock;if(u)return{x:u.x,y:alt(u)+u.r,z:u.y,g:u.y};const R=Math.max(pov.rng,40);return{x:pov.x+Math.cos(yaw)*R,y:6,z:pov.y+Math.sin(yaw)*R}};
+const point=()=>{const u=aimed||look.lock;if(u)return{x:u.x,y:centreY(u),z:u.y,g:u.y};const R=Math.max(pov.rng,40);return{x:pov.x+Math.cos(yaw)*R,y:6,z:pov.y+Math.sin(yaw)*R}};
 /* ---- the sniper scope: the tube and glass are painted once per screen size, the readouts live ---- */
 let scopeArt=null;
 /* the Brood looks down a living eye: chitin plates, a ring of fangs, veined membrane and hooked sight lines */
@@ -7281,7 +7298,7 @@ function drawScope(v,W2,H2){const key=v.w+'x'+v.h+'f'+fac();if(!scopeArt||scopeA
  const deg=((Math.round(yaw*180/Math.PI)+90)%360+360)%360;
  x.fillText(u?'TARGET  '+Math.round(dist(pov,u)/10)+'m':'RANGING  --',W2,H2+R*.74);
  x.fillStyle=fac()==1?'#c4ff8a':'#a8fff0';x.fillText('BEARING '+String(deg).padStart(3,'0')+'°   ·   2.4×',W2,H2+R*.74+13);
- if(u){const k=Math.max(0,u.hp/u.max),bw=R*.5;x.shadowBlur=0;x.fillStyle='#000a';x.fillRect(W2-bw/2,H2-R*.62,bw,5);x.fillStyle=hpCol(k);x.fillRect(W2-bw/2,H2-R*.62,bw*k,5)}
+ if(u&&!SET.nobars){const k=Math.max(0,u.hp/u.max),bw=R*.5;x.shadowBlur=0;x.fillStyle='#000a';x.fillRect(W2-bw/2,H2-R*.62,bw,5);x.fillStyle=hpCol(k);x.fillRect(W2-bw/2,H2-R*.62,bw*k,5)}
  x.restore()}
 /* ---- floor vents burn with the flamer's recipe, as particles in the world so walls and weapons hide them ---- */
 const VENTART={};
@@ -7362,9 +7379,9 @@ const shrouded=(alpha)=>{const t=fire.b,r=Math.max(pov.r,9),h=alt(pov),d=Math.hy
  const top=proj(pov.x,h+3.1*r,pov.y),foot=proj(pov.x,h,pov.y);if(pts.length<6||top.x<-900||foot.x<-900)return;
  /* walk the root forward until it sits just under the top of the helmet */
  const goal=top.y+(foot.y-top.y)*.14;let D=r,a=null;for(;D<=r*16;D+=r*.5){a=proj(pov.x+ux*D,h+r*1.8,pov.y+uy*D);if(a.x>-900&&a.y<=goal)break}
- const far=Math.max(d,D+r*7),b=proj(pov.x+ux*far,t.type?alt(t)+t.r:12,pov.y+uy*far);if(!a||a.x<-900||b.x<-900)return;
+ const far=Math.max(d,D+r*7),b=proj(pov.x+ux*far,t.type?centreY(t):12,pov.y+uy*far);if(!a||a.x<-900||b.x<-900)return;
  const s=view(),o=hull(pts);x.save();x.beginPath();x.rect(-50,-50,s.w+100,s.h+100);o.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.clip('evenodd');FIRE(a,b,fac(),alpha,false,true);x.restore()};
-const burn=()=>{if(!fire||!pov||pov!==fire.u)return;const age=(performance.now()-fire.t)/1000,hold=Math.max(.34,(pov.cd||.3)+.1);if(age>hold)return;if(!headIn)return shrouded(Math.min(1,(hold-age)/.14));const a=nozzle();if(!a)return;const t=fire.b,b=proj(t.x,t.type?alt(t)+t.r:12,t.y);if(b.x<-900)return;
+const burn=()=>{if(!fire||!pov||pov!==fire.u)return;const age=(performance.now()-fire.t)/1000,hold=Math.max(.34,(pov.cd||.3)+.1);if(age>hold)return;if(!headIn)return shrouded(Math.min(1,(hold-age)/.14));const a=nozzle();if(!a)return;const t=fire.b,b=proj(t.x,t.type?centreY(t):12,t.y);if(b.x<-900)return;
  const cut=behind();FIRE(a,b,fac(),Math.min(1,(hold-age)/.14),headIn);if(cut)x.restore()};
 {const old=drive;drive=function(e,dt){const n=shots.length;old(e,dt);if(e!==pov||e.type!='f'||shots.length==n)return;const q=shots[shots.length-1];fire={u:e,b:q.b.type?q.b:{x:q.b.x,y:q.b.y},t:performance.now()};shots.length=n}}
 window.SF_FX=()=>{if(pov&&pov.type=='f')burn();const k=kit();if(!k||k=='f')return;const s=KIT[k],v=view(),W2=v.w/2,H2=v.h/2,age=target?(performance.now()-target.t)/1000:9;
@@ -7372,7 +7389,7 @@ window.SF_FX=()=>{if(pov&&pov.type=='f')burn();const k=kit();if(!k||k=='f')retur
  const m=window.SF_MUZZLE&&SF_MUZZLE(pov);if(!m)return;const a=proj(m.x,m.y,m.z);
  if(s.style=='arc'){const p=point(),b=proj(p.x,p.y,p.z),lift=Math.min(v.h*.3,160);x.save();x.strokeStyle='#ffb03a';x.lineWidth=2.5;x.setLineDash([7,9]);x.lineDashOffset=-performance.now()/40;x.beginPath();x.moveTo(a.x,a.y);x.quadraticCurveTo((a.x+b.x)/2,Math.min(a.y,b.y)-lift,b.x,b.y);x.stroke();x.setLineDash([]);
   x.beginPath();for(let i=0;i<=24;i++){const an=i/24*6.2832,q=proj(p.x+Math.cos(an)*26,2,p.z+Math.sin(an)*26);i?x.lineTo(q.x,q.y):x.moveTo(q.x,q.y)}x.fillStyle='#ffb03a33';x.fill();x.stroke();x.restore();return}
- if(!target||age>.34)return;const t=target.u,b=proj(target.x,t?alt(t)+t.r:12,target.y);
+ if(!target||age>.34)return;const t=target.u,b=proj(target.x,t?centreY(t):12,target.y);
  x.save();x.globalCompositeOperation='lighter';
  // Jump trooper and Ironclad out of arm's reach: blade waves and a ground shockwave
  if((k=='j'||k=='i')&&!(made[fac()+k]||{}).blade){const q=age/.34,col=FXC[fac()].slash;x.lineCap='round';x.strokeStyle=col;x.fillStyle=col;
@@ -11528,7 +11545,7 @@ function paint(){const live=running&&!document.body.classList.contains('inmenu')
   const X=off?(right>0?v.w-46:46):q.x,Y=off?v.h*.52-n_*58:Math.max(70,Math.min(v.h-120,q.y));
   x.fillStyle='#14080add';x.beginPath();x.arc(X,Y,17,0,7);x.fill();x.strokeStyle=u.helped?'#5dff7a':'#ff3a2a';x.lineWidth=4;x.beginPath();x.arc(X,Y,17,-1.571,-1.571+6.283*(u.helped?u.rv:u.down/DIFFS[L.diff].bleed));x.stroke();
   x.fillStyle='#fff';x.fillRect(X-2.5,Y-9,5,18);x.fillRect(X-9,Y-2.5,18,5);x.font='bold 11px system-ui';x.textAlign='center';x.fillText(u.helped?'REVIVING':(off?(right>0?'DOWN ▶ ':'◀ DOWN '):unitName(u)+' · ')+Math.ceil(u.down)+'s',X,Y+32)}
- for(const m of L.marks)ring(m.x,m.y,MIS.boss.slam,MIS.boss.col,MIS.boss.col+'33');for(const q of targets()){const p=proj(q.x,96,q.y);if(p.x>0&&p.x<v.w&&p.y>0&&pov&&dist(q,pov)<700&&sight(pov,q)){x.font='bold 11px Cinzel,serif';x.textAlign='center';x.fillStyle='#ffd45a';x.shadowColor='#000';x.shadowBlur=4;x.fillText(q.quarry,p.x,p.y-8);x.fillStyle='#000a';x.fillRect(p.x-30,p.y-4,60,4);x.fillStyle='#ff5a3a';x.fillRect(p.x-30,p.y-4,60*q.hp/q.max,4);x.shadowBlur=0}}for(const v_ of ventMesh)if(v_.warn&&pov&&dist(v_,pov)<500)ring(v_.x,v_.y,42,'#ff9a38');
+ for(const m of L.marks)ring(m.x,m.y,MIS.boss.slam,MIS.boss.col,MIS.boss.col+'33');for(const q of targets()){const p=proj(q.x,96,q.y);if(p.x>0&&p.x<v.w&&p.y>0&&pov&&dist(q,pov)<700&&sight(pov,q)){x.font='bold 11px Cinzel,serif';x.textAlign='center';x.fillStyle='#ffd45a';x.shadowColor='#000';x.shadowBlur=4;x.fillText(q.quarry,p.x,p.y-8);if(!SET.nobars){x.fillStyle='#000a';x.fillRect(p.x-30,p.y-4,60,4);x.fillStyle='#ff5a3a';x.fillRect(p.x-30,p.y-4,60*q.hp/q.max,4)}x.shadowBlur=0}}for(const v_ of ventMesh)if(v_.warn&&pov&&dist(v_,pov)<500)ring(v_.x,v_.y,42,'#ff9a38');
  const g=goal();if(g&&pov){const p=proj(g.x,90,g.y),a=Math.atan2(g.y-pov.y,g.x-pov.x)-yaw,off=Math.atan2(Math.sin(a),Math.cos(a));let px=p.x,py=p.y;if(px<30||px>v.w-30||Math.abs(off)>1.2){px=off>0?v.w-34:34;py=v.h*.4}py=Math.max(150,Math.min(v.h*.6,py));
   x.fillStyle='#ffc24a';x.strokeStyle='#000';x.lineWidth=2;x.beginPath();x.moveTo(px,py-9);x.lineTo(px+8,py);x.lineTo(px,py+9);x.lineTo(px-8,py);x.closePath();x.fill();x.stroke();x.font='bold 10px system-ui';x.textAlign='center';x.fillStyle='#fff';x.fillText(Math.round(dist(g,pov)/10)+'m',px,py+21)}
  /* the underground map, drawn over the open-field one */
@@ -11826,7 +11843,7 @@ function ready(el_,what){chime();flash(el_);window.SF_LASTREADY=what}
 {const old=reset;reset=function(){mend.clear();was=new WeakMap();cool=new WeakMap();strikes=[];return old.apply(this,arguments)}}
 window.SF_MEND=mend;
 })();
-{const SF_VERSION=287,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
+{const SF_VERSION=290,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
 css.textContent='#sfVer{position:fixed;z-index:60;right:calc(env(safe-area-inset-right,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 8px);display:none;pointer-events:none;padding:3px 9px;border:1px solid #ffc24a88;border-radius:9px;background:#0d090ad9;color:#ffd98a;font:bold 12px Cinzel,serif}body.inmenu #sfVer{display:block}';
 if(document.head){document.head.appendChild(css);document.body.appendChild(el)}}
 /* scenery slider */
@@ -12636,5 +12653,34 @@ b.innerHTML='<svg viewBox="0 0 40 40" width="40" height="40" style="display:bloc
 document.body.appendChild(b);const a=b.firstChild;
 b.onclick=e=>{e.stopPropagation();camRot=0};
 const old=draw;draw=function(){old.apply(this,arguments);const on=running&&!over&&!paused&&!pov&&Math.abs(camRot)>.02,d=on?'block':'none';if(b.style.display!==d)b.style.display=d;if(on&&a&&a.style)a.style.transform='rotate('+camRot+'rad)'}})();
+</script>
+<script>
+/* detail layer and motion trails: strengths from Settings */
+var SF_DETAIL=(()=>{try{const v=parseFloat(localStorage.getItem('sf_detail'));return v>=0&&v<=1.5?v:.6}catch(e){return .6}})(),
+    SF_TRAIL=(()=>{try{const v=parseFloat(localStorage.getItem('sf_trail'));return v>=0&&v<=1.5?v:.6}catch(e){return .6}})();
+{const old=renderScene;renderScene=function(){if(post&&post.fin.uniforms.detailAmt)post.fin.uniforms.detailAmt.value=SF_DETAIL;old()}}
+/* a flat overlay that follows the models: smears behind moving units, streaks behind shots and arcs on melee swings.
+   Positions are remembered on the ground, so scrolling or turning the view never smears anything */
+(()=>{const past=new WeakMap(),born=new WeakMap();
+window.SF_TRAILS=function(v){const amt=SF_TRAIL;window.SF_TRAILN=0;if(!amt||pov||!running||(window.SF_LOAD||0)>=2)return;
+ const on=p=>p.x>-60&&p.x<v.w+60&&p.y>-60&&p.y<v.h+60;let n=0;x.save();x.lineCap='round';
+ for(const e of E){if(!e.sp||e.hp<=0||e.inside!=null||foeOf(0,e.own)&&!visAt(e))continue;let h=past.get(e);if(!h)past.set(e,h=[]);
+  const last=h[h.length-1];if(last&&(Math.hypot(e.x-last.x,e.y-last.y)>70||clock<last.t))h.length=0;
+  if(!h.length||clock>h[h.length-1].t)h.push({x:e.x,y:e.y,t:clock});while(h.length>1&&clock-h[0].t>.26)h.shift();
+  const y=alt(e)+e.r*1.1,p=proj(e.x,y,e.y);if(!on(p))continue;const rim=proj(e.x+e.r*.7,y,e.y+e.r*.7),w=Math.max(3,Math.hypot(rim.x-p.x,rim.y-p.y));
+  /* a swing arc in front of a close-range fighter */
+  if(e.flash>0&&e.dmg&&e.rng<70){const k=Math.min(1,1-e.flash/.14),a0=(e.a||0)-1.25,a1=a0+2.5*Math.min(1,k*1.35),R=e.r+14;
+   for(let i=0;i<7;i++){const q=j=>{const a=a1-(a1-a0)*j/7*.75;return proj(e.x+Math.cos(a)*R,y,e.y+Math.sin(a)*R)},f=q(i),t=q(i+1);x.globalAlpha=Math.min(1,.8*amt*(1-i/7)*(1-k*.6));x.strokeStyle='#fff4dc';x.lineWidth=Math.max(1,w*.5*(1-i/8));x.beginPath();x.moveTo(f.x,f.y);x.lineTo(t.x,t.y);x.stroke()}n++}
+  if(h.length<2||n>70)continue;const o=h[0],span=clock-o.t,dx=o.x-e.x,dy=o.y-e.y,gone=Math.hypot(dx,dy);if(span<=0||gone/span<16)continue;
+  const len=Math.min(70,gone*1.9*amt),ux=dx/gone,uy=dy/gone,head=proj(e.x+ux*e.r*.6,y,e.y+uy*e.r*.6),tail=proj(e.x+ux*(e.r*.6+len),y,e.y+uy*(e.r*.6+len)),vx=tail.x-head.x,vy=tail.y-head.y,l=Math.hypot(vx,vy);if(l<3)continue;
+  const nx=-vy/l,ny=vx/l,g=x.createLinearGradient(head.x,head.y,tail.x,tail.y);if(g){g.addColorStop(0,'rgba(232,226,214,.55)');g.addColorStop(1,'rgba(232,226,214,0)')}
+  x.fillStyle=g||'rgba(232,226,214,.25)';x.globalAlpha=Math.min(1,.75*amt);
+  for(const[off,half,far]of[[0,.34,1],[.72,.16,.7],[-.72,.16,.7]]){const sx=head.x+nx*w*off,sy=head.y+ny*w*off;x.beginPath();x.moveTo(sx+nx*w*half,sy+ny*w*half);x.lineTo(sx+vx*far,sy+vy*far);x.lineTo(sx-nx*w*half,sy-ny*w*half);x.fill()}n++}
+ /* shots: a bright head racing to the target with a fading tail */
+ for(const s of shots){const a=s.a,b=s.b;if(!a||!b||!a.sp||a.rng<70||!visAt(a)&&!visAt(b))continue;let t0=born.get(s);if(t0===undefined)born.set(s,t0=clock);const k=Math.min(1,(clock-t0)/.16+.35),k0=Math.max(0,k-.55);
+  const ya=alt(a)+a.r*1.5,yb=(b.sp?alt(b):14)+(b.r||10),at=q=>proj(a.x+(b.x-a.x)*q,ya+(yb-ya)*q,a.y+(b.y-a.y)*q),f=at(k0),t=at(k);if(!on(f)&&!on(t))continue;
+  const g=x.createLinearGradient(f.x,f.y,t.x,t.y);if(g){g.addColorStop(0,'rgba(255,190,110,0)');g.addColorStop(1,'rgba(255,244,214,.95)')}
+  x.strokeStyle=g||'#ffd9a0';x.lineWidth=2.4;x.globalAlpha=Math.min(1,amt);x.beginPath();x.moveTo(f.x,f.y);x.lineTo(t.x,t.y);x.stroke();if(++n>110)break}
+ x.restore();x.globalAlpha=1;window.SF_TRAILN=n}})();
 </script>
 </body></html>
