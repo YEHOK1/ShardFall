@@ -11843,7 +11843,7 @@ function ready(el_,what){chime();flash(el_);window.SF_LASTREADY=what}
 {const old=reset;reset=function(){mend.clear();was=new WeakMap();cool=new WeakMap();strikes=[];return old.apply(this,arguments)}}
 window.SF_MEND=mend;
 })();
-{const SF_VERSION=290,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
+{const SF_VERSION=291,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
 css.textContent='#sfVer{position:fixed;z-index:60;right:calc(env(safe-area-inset-right,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 8px);display:none;pointer-events:none;padding:3px 9px;border:1px solid #ffc24a88;border-radius:9px;background:#0d090ad9;color:#ffd98a;font:bold 12px Cinzel,serif}body.inmenu #sfVer{display:block}';
 if(document.head){document.head.appendChild(css);document.body.appendChild(el)}}
 /* scenery slider */
@@ -12652,7 +12652,20 @@ b.style.cssText='position:fixed;left:calc(env(safe-area-inset-left,0px) + 8px);t
 b.innerHTML='<svg viewBox="0 0 40 40" width="40" height="40" style="display:block;margin:auto"><path d="M20 5 26 21H14Z" fill="#ff5a4a"/><path d="M20 35 14 21H26Z" fill="#d8d0c4"/><text x="20" y="19" text-anchor="middle" font="bold 8px system-ui" fill="#fff">N</text></svg>';
 document.body.appendChild(b);const a=b.firstChild;
 b.onclick=e=>{e.stopPropagation();camRot=0};
-const old=draw;draw=function(){old.apply(this,arguments);const on=running&&!over&&!paused&&!pov&&Math.abs(camRot)>.02,d=on?'block':'none';if(b.style.display!==d)b.style.display=d;if(on&&a&&a.style)a.style.transform='rotate('+camRot+'rad)'}})();
+/* it takes the free spot nearest the gatherer buttons, clear of every button, panel and the map */
+const S_=46,G=8;let next=0;
+function taken(){const W_=innerWidth,H_=innerHeight,out=[];
+ for(const q of document.querySelectorAll('button,#top,#xp,#dock,#tools,#sfGather,#sfSel,#sfInfo,#cap,#hide,#msg,#stats')){if(q===b)continue;const r=q.getBoundingClientRect();
+  if(r.width<8||r.height<8||r.right<=0||r.bottom<=0||r.left>=W_||r.top>=H_||r.width>W_*.96&&r.height>H_*.5)continue;
+  const st=getComputedStyle(q);if(st.visibility=='hidden'||st.opacity==='0')continue;out.push(r)}
+ const m=window.SF_HUD&&SF_HUD.map;if(m){const cx=m.x+MW/2,cy=m.y+H*MW/W/2;out.push({left:cx-MR-6,right:cx+MR+6,top:cy-MR-6,bottom:cy+MR+6})}
+ return out}
+function place(){const W_=innerWidth,H_=innerHeight,list=taken(),g=document.getElementById('sfGather'),q=g&&!g.hidden&&g.getBoundingClientRect(),ax=q&&q.width?q.left:8,ay=q&&q.width?q.top-S_-G:H_*.4;
+ let best=null,bd=1e9;for(let y=G;y<=H_-S_-G;y+=6)for(let x_=G;x_<=W_-S_-G;x_+=6){const d=Math.hypot(x_-ax,y-ay);if(d>=bd)continue;
+  if(list.some(r=>x_<r.right+G&&x_+S_>r.left-G&&y<r.bottom+G&&y+S_>r.top-G))continue;best=[x_,y];bd=d}
+ if(best){b.style.left=best[0]+'px';b.style.top=best[1]+'px'}}
+const old=draw;draw=function(){old.apply(this,arguments);const on=running&&!over&&!paused&&!pov&&Math.abs(camRot)>.02,d=on?'block':'none';if(b.style.display!==d){b.style.display=d;next=0}if(!on)return;
+ if(a&&a.style)a.style.transform='rotate('+camRot+'rad)';const now=performance.now();if(now>next){next=now+250;try{place()}catch(e){console.error(e)}}}})();
 </script>
 <script>
 /* detail layer and motion trails: strengths from Settings */
