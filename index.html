@@ -1565,12 +1565,9 @@ envOverlay(v);wildOverlay(v);
 overlayExtras();
 for(const e of E)if(!e.own&&e.bt>0){const q=cancelAt(e);x.fillStyle='#7a2228';x.strokeStyle='#e6dccb';x.lineWidth=1.5;x.beginPath();x.arc(q.x,q.y,12,0,7);x.fill();x.stroke();x.beginPath();x.moveTo(q.x-4,q.y-4);x.lineTo(q.x+4,q.y+4);x.moveTo(q.x+4,q.y-4);x.lineTo(q.x-4,q.y+4);x.stroke()}
 {const f=miniOff();x.save();x.translate(f.x,f.y);if(pov){const cx=v.w-MW/2-6,cy=6+H*MW/W/2;x.translate(cx,cy);x.scale(PK,PK);x.translate(-cx,-cy)}}
-const mw=MW,sc=mw/W,mx=v.w-mw-6;const ccx=mx+mw/2,ccy=6+H*sc/2;x.save();x.beginPath();x.arc(ccx,ccy,MR,0,7);x.fillStyle='#061209e6';x.fill();x.clip();x.fillStyle='#000a';x.fillRect(mx,6,mw,H*sc);x.fillStyle='#263532';x.fillRect(mx,6+(H/2-RW)*sc,mw,RW*2*sc);
+const mw=MW,sc=mw/W,mx=v.w-mw-6;const ccx=mx+mw/2,ccy=6+H*sc/2;x.save();x.beginPath();x.arc(ccx,ccy,MR,0,7);x.fillStyle='#061209e6';x.fill();x.clip();x.fillStyle='#000';x.fillRect(mx,6,mw,H*sc);if(window.SF_MAPART)x.drawImage(SF_MAPART(),mx,6,mw,H*sc);
 miniExtras(mx,sc);
-for(const e of E){if(e.type=='bug'||foeOf(0,e.own)&&!visAt(e))continue;x.fillStyle=CSS[e.own];x.fillRect(mx+e.x*sc-1,6+e.y*sc-1,3,3)}
-x.fillStyle=CORE.mini;x.beginPath();x.arc(mx+W/2*sc,6+H/2*sc,150*sc,0,7);x.fill();x.fillStyle=CORE.mini2;x.beginPath();x.arc(mx+W/2*sc,6+H/2*sc,60*sc,0,7);x.fill();
-x.fillStyle='#6a6260';for(const [a,b,r] of CLIFFS)x.fillRect(mx+(a-r)*sc,6+(b-r)*sc,2*r*sc,2*r*sc);
-x.fillStyle='#9fc4ff';for(const k of A)if(k.n>0)x.fillRect(mx+k.x*sc-2,6+k.y*sc-2,4,4);
+mapThings(mx,sc);
 x.strokeStyle='#fff';x.lineWidth=1;if(!pov)x.strokeRect(mx+(cam.x-v.w*zoom*.4)*sc,6+(cam.y-v.h*zoom*.45)*sc,v.w*zoom*.8*sc,v.h*zoom*.8*sc);x.restore();x.beginPath();x.arc(ccx,ccy,MR,0,7);x.strokeStyle='#4dff88';x.lineWidth=3;x.shadowColor='#4dff88';x.shadowBlur=14;x.stroke();x.stroke();x.shadowBlur=0;x.restore();
 if(pov&&!document.body.classList.contains('cine')){const cx=v.w/2,cy=v.h*(body1?.5:.42);
 if(headIn&&!gun){const kick=pov.flash>0?12:0,gx=v.w*.6,gy=v.h+kick;x.fillStyle='#1c1a1e';x.strokeStyle='#6e675e';x.lineWidth=2;x.beginPath();x.moveTo(gx-8,gy-v.h*.24);x.lineTo(gx+14,gy-v.h*.25);x.lineTo(gx+62,gy);x.lineTo(gx-18,gy);x.closePath();x.fill();x.stroke();x.fillStyle=brood(pov.own)?'#8cff4a':graft(pov.own)?'#3affd8':'#ffc24a';x.fillRect(gx,gy-v.h*.19,7,v.h*.09);
@@ -3918,24 +3915,30 @@ if(typeof addEventListener=='function')addEventListener('pagehide',save);
 let ultra=false,ultraSet=0,SF_ULF=0;
 const phone=()=>typeof matchMedia=='function'&&!!(matchMedia('(pointer:coarse)')||{}).matches;
 function applyUltra(){ultraSet=ultra?1:0;
- const size=ultra?(phone()?2048:4096):(phone()?1024:2048);
+ /* phones get Ultra's light and colour, never its extra memory: same shadow map, same resolution */
+ const size=phone()?1024:ultra?4096:2048;
  if(sun.shadow.mapSize.x!==size){sun.shadow.mapSize.set(size,size);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
  if(post){post.fin.uniforms.bloomAmt.value=ultra?1.5:.9;post.fin.uniforms.aoAmt.value=ultra?.58:.38;if(post.fin.uniforms.ultraAmt)post.fin.uniforms.ultraAmt.value=ultra?1:0}window.SF_ULTRA=ultra;
- const sharp=ultra?Math.min(devicePixelRatio||1,phone()?2.25:2.5):ratio0;if(ratio!==sharp){ratio=sharp;R.setPixelRatio(ratio)}
+ if(!phone()){const sharp=ultra?Math.min(devicePixelRatio||1,2.5):ratio0;if(ratio!==sharp){ratio=sharp;R.setPixelRatio(ratio)}}
  shine();if(R.shadowMap)R.shadowMap.needsUpdate=true}
 /* metals mirror the sky more, and everything catches a little more of it in the rain */
 function shine(){const wet=ultra&&(weather=='rain'||weather=='storm');for(const m of Object.values(mats)){if(!m)continue;const metal=m.metalness>.45;m.envMapIntensity=ultra?(metal?1.9:wet?1.6:1.15):1}}
 function setUltra(v){if(v&&(!post||SF_SAFE||GFXERR))return say('Ultra graphics are not available on this device');
- ultra=v;try{localStorage.setItem('sf_ultra',v?'1':'0')}catch(e){}
+ ultra=v;try{localStorage.setItem('sf_ultra2',v?'1':'0')}catch(e){}ultraMark(v);
  if(v){if(!HD)setHD(true);postOff=false;slowFor=0;if(R.shadowMap&&!R.shadowMap.enabled){R.shadowMap.enabled=true;if(S.traverse)S.traverse(o=>{if(o.material)o.material.needsUpdate=true})}}
  else{postOff=phone()||postOff;gov.t=gov.n=gov.level=0}
  applyUltra();$('hd').textContent=v?'Ultra':HD?'HD on':'HD off'}
 /* the button switches HD on and off; the Ultra step was removed because it cost too much speed for too little */
 $('hd').onclick=()=>{if(GFXERR)return say('HD graphics stopped: '+GFXERR.split('\n')[0].slice(0,110));setHD(!HD);if(HD)govRestore();say((HD?'HD graphics on':'HD graphics off')+(gov.fps?' · '+gov.fps+' fps':''))};
-{const old=govern;govern=function(){if(ultra){gov.prev=performance.now();return}old()}}
+{const old=govern;govern=function(){if(ultra&&!phone()){gov.prev=performance.now();return}old()}}
 {const old=renderScene;renderScene=function(){old();if(ultra&&(postOff||!HD)){setUltra(false);say('Ultra was too heavy for this device, so it was turned off')}}}
-{const old=gfxFrame;gfxFrame=function(dt){old(dt);if(!ultra)return;if(R.shadowMap)R.shadowMap.needsUpdate=!phone()||(SF_ULF^=1)==1;if((ultraSet+=dt)>2){ultraSet=1;shine()}}}
-setTimeout(()=>{let want=false;try{want=localStorage.getItem('sf_ultra')=='1'}catch(e){}if(want&&post&&!SF_SAFE&&!GFXERR)setUltra(true)},1500);
+{const old=gfxFrame;gfxFrame=function(dt){old(dt);if(!ultra)return;if(R.shadowMap&&!phone())R.shadowMap.needsUpdate=true;if((ultraSet+=dt)>2){ultraSet=1;shine()}}}
+/* Ultra is on unless switched off. A flag stays raised while it runs on screen: a crash never lowers it, so the next start knows to fall back */
+function ultraMark(v){try{v&&!document.hidden?localStorage.setItem('sf_ultra_live','1'):localStorage.removeItem('sf_ultra_live')}catch(e){}}
+let ultraCrashed=false;try{if(localStorage.getItem('sf_ultra_live')=='1'){ultraCrashed=true;localStorage.setItem('sf_ultra2','0');localStorage.removeItem('sf_ultra_live')}}catch(e){}
+if(typeof addEventListener=='function'){addEventListener('pagehide',()=>ultraMark(false));addEventListener('pageshow',()=>ultraMark(ultra));addEventListener('webglcontextlost',()=>{if(ultra)try{localStorage.setItem('sf_ultra2','0')}catch(e){}},true)}
+document.addEventListener&&document.addEventListener('visibilitychange',()=>ultraMark(ultra));
+setTimeout(()=>{let want=true;try{want=localStorage.getItem('sf_ultra2')!='0'}catch(e){}if(ultraCrashed)say('Ultra HD was turned off because the game closed unexpectedly');if(want&&HD&&post&&!SF_SAFE&&!GFXERR)setUltra(true)},1500);
 /* ---------- which models are flesh and which are machines ---------- */
 {const old=build;build=function(e){const was=hiOrg;hiOrg=brood(e.own)&&e.type!='S'||'abdEFGy'.includes(e.type);try{return old(e)}finally{hiOrg=was}}
 /* ---------- join any part that was drawn apart from its body ---------- */
@@ -5020,7 +5023,7 @@ const hubHtml=()=>`<div class="hubWrap"><button data-hub="camp" class="card hubB
 ${card('data-m="tut"',MODE_NAMES.tut,ABOUT.tut)}</div>`;
 const card=(attr,name,sub,on)=>`<button ${attr} class="card${on?' on':''}"><strong>${name}</strong>${sub?`<small>${sub}</small>`:''}</button>`;
 /* ----- the field manual ----- */
-const NOTE={h:'Mines bloodstone and carries it home.',p:'Draws moonlight from wells for heroes and upgrades.',t:'Cheap front-line fighter.',H:'Unarmed. Heals the most hurt friend nearby and follows wounded units.',s:'Slower, far tougher infantry.',m:'Long-range artillery. Weak up close.',w:'Flies over lakes and walls.',x:'Picks off targets from long range.',f:'Burns enemies at short range.',j:'Jumps over obstacles.',
+const NOTE=window.SF_NOTE={h:'Mines bloodstone and carries it home.',p:'Draws moonlight from wells for heroes and upgrades.',t:'Cheap front-line fighter.',H:'Unarmed. Heals the most hurt friend nearby and follows wounded units.',s:'Slower, far tougher infantry.',m:'Long-range artillery. Weak up close.',w:'Flies over lakes and walls.',x:'Picks off targets from long range.',f:'Burns enemies at short range.',j:'Jumps over obstacles.',
  r:'Unique unit from a captured Ossuary.',i:'Unique unit from a captured Foundry.',v:'Unique flyer from a captured Storm aerie.',c:'Your leader. Upgrade it for new powers.',z:'Hero fighter paid for with moonlight.',q:'Hero support that heals nearby allies.',k:'Super unit: huge and hard-hitting.',l:'Flying super unit.',n:'Super unit that crushes foes up close.',
  hive:'Your base. Lose it and you are out.',throne:'Unlocks your leader.',g:'Unlocks advanced units and upgrades.',u:'Defence tower that fires on enemies.',o:'Extra drop-off point for harvesters.',wall:'Blocks enemy movement.',frost:'Tower that slows enemies.',mortar:'Lobs heavy shells at long range.',flak:'Fast anti-air tower.'};
 NOTE.ark='Shardloop only. Your walking base: it trains units and lets you build beside it. Press Base to select it, then tap to move. Lose it and the run ends.';
@@ -5169,7 +5172,7 @@ function apply(){document.body.classList.toggle('lefty',SET.lefty);document.body
 const onoff=v=>v?'on':'off';
 function settings(){const slider=(k,n)=>`<label><span>${n}</span><input type="range" min="0" max="100" data-k="${k}" value="${Math.round(SET[k]*100)}"></label>`;
  panel.innerHTML=`<h2>SETTINGS</h2><div>${slider('fx','Effects')}${slider('unit','Unit replies')}${slider('amb','Ambience')}<label><span style="white-space:nowrap">Game speed <b>${Math.round((SET.speed||1)*100)}%</b></span><input type="range" min="50" max="200" step="25" data-k="speed" value="${Math.round((SET.speed||1)*100)}"></label><label><span style="white-space:nowrap">Look speed <b>${Math.round((SET.look||1)*100)}%</b></span><input type="range" min="30" max="200" step="10" data-k="look" value="${Math.round((SET.look||1)*100)}"></label><label><span>Motion blur <b>${Math.round(SF_BLUR*100)}%</b></span><input type="range" min="0" max="300" step="10" data-blur="1" value="${Math.round(SF_BLUR*100)}"></label>
- <button data-t="shake">Screen shake: ${onoff(SET.shake)}</button><button data-t="grit">Gritty overlay: ${onoff(SET.grit)}</button><button data-t="mac">Mac trackpad controls: ${onoff(SET.mac)}</button>${SET.mac?'<p style="font:12px/1.5 system-ui;margin:0;text-align:left">Two fingers: move the map · Pinch: zoom · Click and drag: select units · Double-click: select that type · Click: move or attack<br>A army · B base (or walking base) · C unit cam · T tools · F strikes, then 1–4 to pick · Enter: confirm a build or strike · Esc cancel or deselect · P pause<br>In unit cam: WASD move · drag or arrows aim · click or Space fire · Q E R powers (1 2 3 too, outside Underdeep) · Z scope · V body cam · C exit<br>Underdeep: 1–4 switch squad member</p>':''}
+ <button data-t="shake">Screen shake: ${onoff(SET.shake)}</button><button data-t="grit">Gritty overlay: ${onoff(SET.grit)}</button><button data-t="mac">Mac trackpad controls: ${onoff(SET.mac)}</button>${SET.mac?'<p style="font:12px/1.5 system-ui;margin:0;text-align:left">Two fingers: move the map · Pinch: zoom · Click and drag: select units · Double-click: select that type · Click: move or attack · Hover a build button: what it is<br>A army · B base (or walking base) · C unit cam · T tools · F strikes, then 1–4 to pick · Enter: confirm a build or strike · Esc cancel or deselect · P pause<br>In unit cam: WASD move · drag or arrows aim · click or Space fire · Q E R powers (1 2 3 too, outside Underdeep) · Z scope · V body cam · C exit<br>Underdeep: 1–4 switch squad member</p>':''}
  <button data-t="scen">Scenery slider: ${onoff(SET.scen)}</button><button data-t="lefty">Left-handed sticks: ${onoff(SET.lefty)}</button><button data-t="auto">Auto performance: ${onoff(SET.auto)}</button>
  <button data-x="ultra">Ultra HD: ${onoff(window.SF_ULTRA)}</button><button data-x="fps">Frame rate readout: ${onoff(($('stats')||{style:{}}).style.display=='block')}</button><button data-x="hd">${$('hd').textContent}</button><button data-x="mute">${$('mute').textContent}</button>${fromGame?'':'<button data-x="intro">Watch the opening</button>'}<button data-x="close">Back</button></div>`;panel.hidden=false}
 /* 10. records, achievements, colours */
@@ -7404,10 +7407,10 @@ const paintLoupe=()=>{const D_=seat(),d=Math.min(devicePixelRatio||1,2),k=D_/SPA
   const PX=wx=>D_/2+(wx-at_.x)*k,PY=wy=>D_/2+(wy-at_.y)*k,disc=(wx,wy,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(PX(wx),PY(wy),r,0,7);g.fill()},
    slab=(wx,wy,ww,hh,col)=>{g.fillStyle=col;g.fillRect(PX(wx),PY(wy),ww*k,hh*k)};
   g.setTransform(d,0,0,d,0,0);g.fillStyle='#030805';g.fillRect(0,0,D_,D_);
-  slab(0,0,W,H,'#2b3a2c');slab(0,H/2-RW,W,RW*2,'#33504e');
+  if(window.SF_MAPART)g.drawImage(SF_MAPART(),PX(0),PY(0),W*k,H*k);else{slab(0,0,W,H,'#2b3a2c');slab(0,H/2-RW,W,RW*2,'#33504e');
   for(const [a,b,r] of LAKES)disc(a,b,r*k,'#2f6472');for(const [a,b,r] of PITS)disc(a,b,r*k,'#0b0a0a');
   for(const [a,b,r] of CLIFFS)disc(a,b,r*k,'#6a6260');for(const [a,b,rw,rh] of RUINS)slab(a,b,rw,rh,'#7b7268');
-  disc(W/2,H/2,150*k,CORE.mini);disc(W/2,H/2,60*k,CORE.mini2);
+  disc(W/2,H/2,150*k,CORE.mini);disc(W/2,H/2,60*k,CORE.mini2);}
   g.drawImage(miniCv,PX(0),PY(0),FW*FC*k,FH*FC*k);                                  /* fog of war */
   for(const n of A)if(n.n>0){g.fillStyle='#9fc4ff';const px=PX(n.x),py=PY(n.y);g.beginPath();g.moveTo(px,py-5);g.lineTo(px+4,py);g.lineTo(px,py+5);g.lineTo(px-4,py);g.fill()}
   for(const s of CAPS){const px=PX(s.x),py=PY(s.y);g.fillStyle=s.own<0?'#fff':CSS[s.own];g.strokeStyle='#000';g.lineWidth=1.5;g.beginPath();g.moveTo(px,py-9);g.lineTo(px+9,py);g.lineTo(px,py+9);g.lineTo(px-9,py);g.closePath();g.fill();g.stroke()}
@@ -8753,6 +8756,7 @@ after('Fight',
   S('Tap <b>Army</b>.',()=>UI(()=>$('k_all')),()=>picked().length>1||!loot.includes(tut.loot)),
   S('Tap <b>the ground on the power-up</b>. A unit walking over it collects it.',()=>picked().length||E.some(u=>!u.own&&u.dest)?AT(tut.loot,8,30):UI(()=>$('k_all'),'Tap <b>Army</b> again.'),()=>!loot.includes(tut.loot))),
  L(3,'Know your enemy','Tap things before you fight them.',()=>{clear();tHome()},
+  R('<b>Press and hold</b> a build button, or hover over it with a mouse, to read what it is before you buy.'),
   R('<b>Tap any unit or building</b>, yours, an ally\'s or an enemy\'s, to read about it. Fighters and towers list what they are <b>strong and weak</b> against.'),
   R('Buildings <b>show damage</b> as they weaken. A medic\'s healing shows on the unit it is mending.')));
 after('Unit cam',
@@ -11693,7 +11697,7 @@ function ready(el_,what){chime();flash(el_);window.SF_LASTREADY=what}
 {const old=reset;reset=function(){mend.clear();was=new WeakMap();cool=new WeakMap();strikes=[];return old.apply(this,arguments)}}
 window.SF_MEND=mend;
 })();
-{const SF_VERSION=275,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
+{const SF_VERSION=277,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
 css.textContent='#sfVer{position:fixed;z-index:60;right:calc(env(safe-area-inset-right,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 8px);display:none;pointer-events:none;padding:3px 9px;border:1px solid #ffc24a88;border-radius:9px;background:#0d090ad9;color:#ffd98a;font:bold 12px Cinzel,serif}body.inmenu #sfVer{display:block}';
 if(document.head){document.head.appendChild(css);document.body.appendChild(el)}}
 /* scenery slider */
@@ -11940,7 +11944,7 @@ const swap=(g,e,level)=>{const w=q=>{if(q.isMesh&&q.userData.fused==1){if(!level
     if(h&&level>=2){let u=ultra.get(lo);if(u){ultra.delete(lo);ultra.set(lo,u)}else if(budget>0){budget-=2;u=hiGeo(h,STATION?0:e.r*.017,e.r,19);ultra.set(lo,u)}if(u){h=u;q.userData.u=u}
      if(level==3&&u){let t=peak.get(lo);if(!t&&budget>0&&u.index.array.length<=270000){budget-=3;t=hiGeo(u,STATION?0:e.r*.007,e.r,43);peak.set(lo,t)}if(t){peak.delete(lo);peak.set(lo,t);h=t}}}
     if(h){q.userData.lo=lo;q.geometry=h}}}(q.children||[]).forEach(w)};w(g)};
-window.SF_CLOSEUP=dt=>{wait-=dt;if(wait>0)return;wait=.15;budget=3;const want=new Map(),ul=!!window.SF_ULTRA,load=window.SF_LOAD||0;
+window.SF_CLOSEUP=dt=>{wait-=dt;if(wait>0)return;wait=.15;budget=3;const want=new Map(),ul=!!window.SF_ULTRA&&!phone(),load=window.SF_LOAD||0;
  /* small parts are skipped when zoomed far out, or when frames are dropping */
  const slim=!pov&&(load>=1||(!ul&&typeof zoom!='undefined'&&zoom>1.35));if(slim!==lean){lean=slim;for(const g of merged.values())lod(g)}
  const at=pov||(typeof zoom!='undefined'&&zoom<(ul?.95:.8)?cam:null);
@@ -12169,4 +12173,90 @@ body.grit #c{filter:saturate(.6) contrast(1.22) sepia(.2) brightness(.95)}
 document.head.appendChild(css);o.parentNode.insertBefore(layer,o);
 document.body.classList.toggle('grit',!!SET.grit);
 })();
+
+/* ---------- build buttons explain themselves: hover with a mouse, hold with a finger ---------- */
+(()=>{
+const bar=$('bar');if(!bar||!bar.addEventListener||!document.head||!document.body.appendChild)return;
+const css=document.createElement('style');css.textContent=`#bar button,#capTrain{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#sfTip{position:fixed;z-index:70;width:min(250px,calc(100vw - 16px));box-sizing:border-box;padding:9px 11px 10px;pointer-events:none;background:linear-gradient(#1c1210f7,#0b0708f7);border:1px solid #c8923a;border-radius:8px;box-shadow:0 0 0 1px #000,0 8px 22px #000d,0 0 14px #c8923a55;color:#e6dccb;font:12px/1.4 system-ui;text-align:left}
+#sfTip[hidden]{display:none}#sfTip b{display:block;font:700 13px Cinzel,Georgia,serif;letter-spacing:1.5px;color:#ffd98a;margin-bottom:3px}#sfTip .st{color:#9fe0ff;margin-top:5px;font-size:11px}#sfTip .vs{color:#c9bba6;margin-top:4px;font-size:11px}#sfTip .no{color:#ff8a70;margin-top:4px;font-size:11px}`;
+document.head.appendChild(css);
+const tip=document.createElement('div');tip.id='sfTip';tip.hidden=true;document.body.appendChild(tip);
+const UPTEXT={U_h:'Your Gatherers and Censers mine 25% faster per level.',U_w:'Raises the damage of every unit you own.',U_a:'Raises the toughness of every unit you own.',U_as:'Unlocks the card ability for your small units.',U_am:'Unlocks the card ability for your medium units.',U_ah:'Unlocks the card ability for your heavy units.'};
+let shown=null,timer=0,start=null,swallow=false,away=0;
+const key=a=>a=='g'?'gate':a=='u'?'spire':a;
+function text(b){const a=b.dataset.a,type=key(a),f=facOf(0),parts=(b.h||b.innerHTML||'').split(/<br\s*\/?>/i),name=(parts[0]||b.textContent||'').replace(/<[^>]+>/g,''),state=(parts[1]||'').replace(/<[^>]+>/g,'').trim();
+ let body='',stats='',vs='';
+ if(typeof UPG!='undefined'&&UPG[a]){const [k]=UPG[a],lv=(tech[0]&&tech[0][k])||0;
+  if(k=='b'){const u=BASEUP[f][Math.min(2,lv)];body=lv>=3?'Your base is fully upgraded.':u[0]+': '+u[1]}
+  else if(k=='l')body='Strengthens your leader'+(lv<3?': '+LPERKS[f][lv]:', fully upgraded')+'.';
+  else{body=UPTEXT[a]||(ABCOST[k]?'Unlocks card abilities.':'Improves your army.');if(ABCOST[k])try{body+=' '+abUnits(k,f).join(', ')+'.'}catch(e){}}}
+ else{const N=window.SF_NOTE||{},q=D[type]||{},au=q.aether||q.ae||q.mo||0;body=N[a]||N[type]||'';
+  stats=[q.cost?'◆'+q.cost:'',au?'✦'+au:'',q.hp?'HP '+q.hp:'',q.dmg?'Damage '+q.dmg:'',q.rng&&q.dmg?'Range '+q.rng:'',typeof TIME!='undefined'&&TIME[type]?TIME[type]+'s':''].filter(Boolean).join('  ·  ');
+  if(window.SF_COUNTER)try{vs=SF_COUNTER.line(type)}catch(e){}}
+ const need=/^(Needs|Capture|Deployed|Built)/.test(state)?state:'';
+ return'<b>'+name+'</b>'+(body?'<div>'+body+'</div>':'')+(stats?'<div class="st">'+stats+'</div>':'')+(vs?'<div class="vs">'+vs+'</div>':'')+(need?'<div class="no">'+need+'</div>':'')}
+function show(b){if(!b||!b.dataset.a||b.hidden)return;shown=b;tip.innerHTML=text(b);tip.hidden=false;
+ const r=b.getBoundingClientRect(),box=bar.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight,top=Math.min(r.top,box.top);
+ let x=r.left+r.width/2-w/2,y=top-h-10;if(y<6){y=Math.max(6,Math.min(innerHeight-h-6,r.top));x=r.left-w-10;if(x<6)x=r.right+10}
+ tip.style.left=Math.max(8,Math.min(innerWidth-w-8,x))+'px';tip.style.top=y+'px'}
+function hide(){clearTimeout(timer);clearTimeout(away);shown=null;tip.hidden=true}
+const btn=e=>e.target&&e.target.closest&&e.target.closest('button');
+bar.addEventListener('pointerover',e=>{if(e.pointerType!='mouse')return;const b=btn(e);if(!b||b===shown)return;clearTimeout(timer);timer=setTimeout(()=>show(b),200)});
+bar.addEventListener('pointerout',e=>{if(e.pointerType!='mouse')return;const b=btn(e);if(b&&e.relatedTarget&&b.contains(e.relatedTarget))return;hide()});
+bar.addEventListener('pointerdown',e=>{if(e.pointerType=='mouse'){hide();return}const b=btn(e);hide();swallow=false;if(!b)return;start={x:e.clientX,y:e.clientY};
+ timer=setTimeout(()=>{swallow=true;show(b);try{navigator.vibrate&&navigator.vibrate(12)}catch(err){}},420)});
+bar.addEventListener('pointermove',e=>{if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>10){start=null;if(!swallow)clearTimeout(timer)}});
+/* the card lingers a moment after the finger lifts, long enough to read */
+const up=()=>{start=null;if(shown&&swallow){away=setTimeout(hide,3500)}else clearTimeout(timer)};
+bar.addEventListener('pointerup',up);bar.addEventListener('pointercancel',()=>{start=null;if(!shown)clearTimeout(timer);else away=setTimeout(hide,3500)});
+bar.addEventListener('contextmenu',e=>e.preventDefault());
+/* a long press reads, it never orders */
+bar.addEventListener('click',e=>{if(swallow){swallow=false;e.stopPropagation();e.preventDefault()}},true);
+document.addEventListener('pointerdown',e=>{if(shown&&!(bar.contains&&bar.contains(e.target)))hide()},true);
+$('tabs')&&$('tabs').addEventListener&&$('tabs').addEventListener('click',hide);
+{const old=draw;draw=function(){old.apply(this,arguments);if(shown&&(shown.hidden||document.body.classList.contains('nomenu')||document.body.classList.contains('inmenu')||pov||!running))hide()}}
+window.SF_TIP={show,hide,el:tip};
+})();
+/* ---------- the map paints itself as the fog lifts: ground, heights, water, bridges and obstacles ---------- */
+(()=>{
+const LOOK={ashen:[[58,44,38],'#b8481a','#4a3328'],station:[[46,52,62],'#2aa0c8','#78808c'],jungle:[[34,66,38],'#1f7a6a','#5a4a34'],frost:[[150,172,188],'#4a8ab8','#7a6250'],dune:[[170,136,86],'#2a8a90','#7a5a34'],marsh:[[46,64,50],'#2f6a52','#6a6a58']};
+let art=null,sig='';
+function paint(){const S_=3,w=MW*S_,h=Math.max(1,Math.round(H*MW/W*S_)),k=w/W,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext&&c.getContext('2d');if(!g||!g.fillRect)return c;
+ const [base,water,plank]=LOOK[MAP]||LOOK.ashen,step=W/120,lift=(px,py)=>{try{const v=terrH(px,py);return isFinite(v)?v:0}catch(e){return 0}};
+ const noise=(i,j)=>{const q=Math.sin(i*127.1+j*311.7)*43758.5453;return q-Math.floor(q)};
+ /* ground with hill shading: higher is lighter, slopes facing away from the sun fall dark, blocked ground reads as rock */
+ for(let j=0;j*step<H;j++)for(let i=0;i*step<W;i++){const px=i*step+step/2,py=j*step+step/2,y0=lift(px,py),slope=(y0-lift(px-step,py-step));
+  let l=1+y0/260+Math.max(-.45,Math.min(.35,slope/34))+(noise(i,j)-.5)*.16;
+  const rock=Math.abs(py-H/2)>=RW&&blocked(px,py,1);if(rock)l*=.66;
+  g.fillStyle='rgb('+base.map((v,n)=>Math.max(0,Math.min(255,Math.round(v*l+(rock?[16,12,10][n]:0))))).join(',')+')';g.fillRect(i*step*k,j*step*k,step*k+1,step*k+1)}
+ const disc=(a,b,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(a*k,b*k,Math.max(1,r*k),0,7);g.fill()},slab=(a,b,ww,hh,col)=>{g.fillStyle=col;g.fillRect(a*k,b*k,Math.max(1,ww*k),Math.max(1,hh*k))};
+ slab(0,H/2-RW-14,W,RW*2+28,'rgba(0,0,0,.45)');slab(0,H/2-RW,W,RW*2,water);slab(0,H/2-RW*.25,W,RW*.18,'rgba(255,255,255,.16)');
+ for(const bx of BRIDGES){slab(bx-66,H/2-RW-26,132,RW*2+52,'#14100d');slab(bx-52,H/2-RW-22,104,RW*2+44,plank);for(let y=-RW-14;y<RW+18;y+=34)slab(bx-52,H/2+y,104,9,'rgba(0,0,0,.35)')}
+ for(const [a,b,r] of LAKES){disc(a,b,r+14,'rgba(0,0,0,.4)');disc(a,b,r,MAP=='frost'?'#b8d8ea':water);disc(a-r*.25,b-r*.25,r*.35,'rgba(255,255,255,.18)')}
+ for(const [a,b,r] of PITS){disc(a,b,r+10,MAP=='dune'?'#c8a060':'#3a2a20');disc(a,b,r*.8,'#0a0706')}
+ for(const [a,b,r] of LAVA){disc(a,b,r+6,'#5a1604');disc(a,b,r*.75,'#ff7a1c')}
+ for(const [a,b,rw,rh] of RUINS){slab(a+14,b+14,rw,rh,'rgba(0,0,0,.45)');slab(a,b,rw,rh,'#8a8074');slab(a+rw*.2,b+rh*.2,rw*.6,rh*.6,'#4a423c')}
+ try{for(const [a,b,rw,rh] of CITY){slab(a+22,b+22,rw,rh,'rgba(0,0,0,.5)');slab(a,b,rw,rh,'#6a7484');slab(a+12,b+12,rw-24,rh-24,'#3a424e');for(let x_=a+24;x_<a+rw-20;x_+=34)slab(x_,b+rh/2-5,12,10,'#7ae0ff')}}catch(e){}
+ for(const [a,b,r] of ROCKS){disc(a+12,b+12,r,'rgba(0,0,0,.5)');disc(a,b,r,'#6a625a');disc(a-r*.3,b-r*.3,r*.45,'#9a9086')}
+ for(const [a,b,r] of CLIFFS){disc(a+12,b+12,r,'rgba(0,0,0,.5)');disc(a,b,r,MAP=='frost'?'#c4d6e2':'#6a605a');disc(a-r*.25,b-r*.25,r*.4,'rgba(255,255,255,.22)')}
+ for(const [a,b,r] of MONOS){slab(a-r,b-r*2,r*1.4,r*3,'#15100f');slab(a-r*.4,b-r*1.6,r*.4,r*2,'#c8503a')}
+ disc(W/2,H/2,168,'rgba(0,0,0,.5)');disc(W/2,H/2,150,CORE.mini);disc(W/2,H/2,60,CORE.mini2);
+ return c}
+window.SF_MAPART=()=>{const s=[MAP,W,H,LAKES.length,CLIFFS.length,RUINS.length,ROCKS.length,PITS.length,LAKES[0]&&LAKES[0][0],CLIFFS[0]&&CLIFFS[0][0]].join();if(!art||s!==sig){sig=s;try{art=paint()}catch(e){console.error(e);art=document.createElement('canvas')}}return art};
+})();
+/* everything standing on the map, drawn as small emblems: bases, towers, fighters, flyers, leaders, resources and beasts */
+function mapThings(mx,sc){const at=(p)=>[mx+p.x*sc,6+p.y*sc],known=p=>seen[fi(p.x,p.y)];
+ const poly=(pts,fill,edge)=>{x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fillStyle=fill;x.fill();if(edge){x.lineWidth=.8;x.strokeStyle=edge;x.stroke()}};
+ const gem=(p,r,fill)=>{const[a,b]=at(p);poly([[a,b-r],[a+r*.75,b],[a,b+r],[a-r*.75,b]],fill,'#000')};
+ for(const k of K)if(k.n>0&&known(k))gem(k,2.6,'#ff9a3a');for(const k of A)if(k.n>0&&known(k))gem(k,2.6,'#8ac4ff');
+ for(const m of MACH)if(known(m)){const[a,b]=at(m);x.fillStyle='#000';x.fillRect(a-2,b-2,4,4);x.fillStyle=m.own>=0?CSS[m.own]:(MACHINE[m.k]||[0,'#ccc'])[1];x.fillRect(a-1.2,b-1.2,2.4,2.4)}
+ for(const e of E){if(e.hp<=0||e.inside!=null||foeOf(0,e.own)&&!visAt(e))continue;const[a,b]=at(e),col=CSS[e.own]||'#d8c8a8';
+  if(!e.sp){if(e.type=='hive'){x.fillStyle='#000';x.fillRect(a-4,b-4,8,8);x.fillStyle=col;x.fillRect(a-3,b-3,6,6);x.fillStyle='#fff';x.fillRect(a-1,b-1,2,2)}
+   else if(e.dmg)poly([[a,b-3.4],[a+3,b+2.4],[a-3,b+2.4]],col,'#000');else{x.fillStyle='#000';x.fillRect(a-2.6,b-2.6,5.2,5.2);x.fillStyle=col;x.fillRect(a-1.8,b-1.8,3.6,3.6)}continue}
+  if(e.own==9){x.fillStyle='#c8b090';x.fillRect(a-.9,b-.9,1.8,1.8);continue}
+  if('czqkln'.includes(e.type)){poly([[a,b-3.8],[a+3.4,b],[a,b+3.8],[a-3.4,b]],col,'#ffe08a');continue}
+  if(flies(e)){poly([[a,b-2.8],[a+3,b+2],[a,b+.6],[a-3,b+2]],col,'#000');continue}
+  x.beginPath();x.arc(a,b,e.r>13?2.2:1.5,0,7);x.fillStyle=col;x.fill();x.lineWidth=.6;x.strokeStyle='#000';x.stroke()}
+ for(const p of loot)if(known(p)){const[a,b]=at(p);x.fillStyle=Math.sin(clock*8)>0?'#fff':'#ffe08a';x.fillRect(a-1,b-1,2,2)}}
 </script></body></html>
