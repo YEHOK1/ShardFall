@@ -393,7 +393,7 @@ const DIFF={easy:{inc:.5,think:3,first:480,every:210,size:4,towers:1,workers:3,s
 normal:{inc:.9,think:1.5,first:300,every:140,size:7,towers:3,workers:5,speed:1,hero:450,sup:720,cap:50},
 hard:{inc:1.25,think:.8,first:220,every:110,size:10,towers:4,workers:6,speed:1.2,hero:300,sup:510,cap:65}};
 let level='normal',running=false,brain;
-const SET=(()=>{const d={fx:1,unit:1,amb:1,shake:true,lefty:false,auto:true};try{Object.assign(d,JSON.parse(localStorage.getItem('sf_set')||'{}'))}catch(e){}return d})();
+const SET=(()=>{const d={fx:1,unit:1,amb:1,shake:true,lefty:false,auto:true,grit:false};try{Object.assign(d,JSON.parse(localStorage.getItem('sf_set')||'{}'))}catch(e){}return d})();
 const solo=()=>mode=='surv'||mode=='tut'||mode=='camp'||mode=='loop'||mode=='deep';
 const MODES={deep:[0,1],loop:[0,1],tut:[0,1],surv:[0,1],duel:[0,1],camp:[0,1],ffa3:[0,1,2],ffa4:[0,1,2,3],two:[0,1,1,0],solo:[0,1,1,1],three:[0,1,1,0,0,1]};
 let mode='duel',TEAM=MODES.duel,brains=[],dead=[];
@@ -5165,11 +5165,11 @@ const el=(tag,id,cls)=>{const d=document.createElement(tag);if(id)d.id=id;if(cls
 /* 1. settings */
 const panel=el('div','sfPanel','sfp');panel.hidden=true;
 let fromGame=false;window.SF_INGAME_SETTINGS=()=>{fromGame=$('paused').hidden;if(fromGame)$('pause').click();settings()};
-function apply(){document.body.classList.toggle('lefty',SET.lefty);document.body.classList.toggle('scen',!!SET.scen);try{if(snd.beds)for(const b of Object.values(snd.beds))b.g.gain.value=b.v*SET.amb}catch(e){}}
+function apply(){document.body.classList.toggle('lefty',SET.lefty);document.body.classList.toggle('scen',!!SET.scen);document.body.classList.toggle('grit',!!SET.grit);try{if(snd.beds)for(const b of Object.values(snd.beds))b.g.gain.value=b.v*SET.amb}catch(e){}}
 const onoff=v=>v?'on':'off';
 function settings(){const slider=(k,n)=>`<label><span>${n}</span><input type="range" min="0" max="100" data-k="${k}" value="${Math.round(SET[k]*100)}"></label>`;
  panel.innerHTML=`<h2>SETTINGS</h2><div>${slider('fx','Effects')}${slider('unit','Unit replies')}${slider('amb','Ambience')}<label><span style="white-space:nowrap">Game speed <b>${Math.round((SET.speed||1)*100)}%</b></span><input type="range" min="50" max="200" step="25" data-k="speed" value="${Math.round((SET.speed||1)*100)}"></label><label><span style="white-space:nowrap">Look speed <b>${Math.round((SET.look||1)*100)}%</b></span><input type="range" min="30" max="200" step="10" data-k="look" value="${Math.round((SET.look||1)*100)}"></label><label><span>Motion blur <b>${Math.round(SF_BLUR*100)}%</b></span><input type="range" min="0" max="300" step="10" data-blur="1" value="${Math.round(SF_BLUR*100)}"></label>
- <button data-t="shake">Screen shake: ${onoff(SET.shake)}</button><button data-t="mac">Mac trackpad controls: ${onoff(SET.mac)}</button>${SET.mac?'<p style="font:12px/1.5 system-ui;margin:0;text-align:left">Two fingers: move the map · Pinch: zoom · Click and drag: select units · Click: move or attack<br>A army · B base · C unit cam · F strikes · P pause · Esc deselect<br>In unit cam: WASD move · drag or arrows aim · click or Space fire · 1 2 3 powers · V body cam · C exit</p>':''}
+ <button data-t="shake">Screen shake: ${onoff(SET.shake)}</button><button data-t="grit">Gritty overlay: ${onoff(SET.grit)}</button><button data-t="mac">Mac trackpad controls: ${onoff(SET.mac)}</button>${SET.mac?'<p style="font:12px/1.5 system-ui;margin:0;text-align:left">Two fingers: move the map · Pinch: zoom · Click and drag: select units · Click: move or attack<br>A army · B base · C unit cam · F strikes · P pause · Esc deselect<br>In unit cam: WASD move · drag or arrows aim · click or Space fire · 1 2 3 powers · V body cam · C exit</p>':''}
  <button data-t="scen">Scenery slider: ${onoff(SET.scen)}</button><button data-t="lefty">Left-handed sticks: ${onoff(SET.lefty)}</button><button data-t="auto">Auto performance: ${onoff(SET.auto)}</button>
  <button data-x="ultra">Ultra HD: ${onoff(window.SF_ULTRA)}</button><button data-x="fps">Frame rate readout: ${onoff(($('stats')||{style:{}}).style.display=='block')}</button><button data-x="hd">${$('hd').textContent}</button><button data-x="mute">${$('mute').textContent}</button>${fromGame?'':'<button data-x="intro">Watch the opening</button>'}<button data-x="close">Back</button></div>`;panel.hidden=false}
 /* 10. records, achievements, colours */
@@ -11609,7 +11609,7 @@ function ready(el_,what){chime();flash(el_);window.SF_LASTREADY=what}
 {const old=reset;reset=function(){mend.clear();was=new WeakMap();cool=new WeakMap();strikes=[];return old.apply(this,arguments)}}
 window.SF_MEND=mend;
 })();
-{const SF_VERSION=272,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
+{const SF_VERSION=273,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
 css.textContent='#sfVer{position:fixed;z-index:60;right:calc(env(safe-area-inset-right,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 8px);display:none;pointer-events:none;padding:3px 9px;border:1px solid #ffc24a88;border-radius:9px;background:#0d090ad9;color:#ffd98a;font:bold 12px Cinzel,serif}body.inmenu #sfVer{display:block}';
 if(document.head){document.head.appendChild(css);document.body.appendChild(el)}}
 /* scenery slider */
@@ -12064,5 +12064,24 @@ function start(){if(MAP!='ashen'){ss('sf_intro_back',MAP);ss('sf_intro_play','1'
 window.SF_INTRO={start,stop,state:()=>({on:I.on,i:I.i,st:I.st,box:!!I.box,cam:I.cam})};
 if(ss('sf_intro_play')){ss('sf_intro_play',null);gate()}
 else if(!ls(KEY)&&!String(window.name).startsWith('sf')&&!/^#camp/.test(location.hash||'')){const t=$('mTitle');if(t&&!t.hidden&&!running)start()}
+})();
+
+/* ---------- the opening film's gritty grade, worn in play when switched on in Settings ---------- */
+(()=>{
+const o=document.getElementById&&document.getElementById('o');if(!o||!o.parentNode||!o.parentNode.insertBefore||!document.head)return;
+const layer=document.createElement('div'),grain=document.createElement('i'),css=document.createElement('style');layer.id='grit';layer.appendChild(grain);
+let tile='';try{const c=document.createElement('canvas');c.width=c.height=160;const g=c.getContext('2d'),d=g.createImageData(160,160);
+ for(let i=0;i<d.data.length;i+=4){const light=Math.random()<.5,v=light?225:0;d.data[i]=v;d.data[i+1]=light?205:0;d.data[i+2]=light?175:0;d.data[i+3]=Math.random()*(light?34:62)}
+ g.putImageData(d,0,0);tile=c.toDataURL()}catch(e){}
+/* only still pictures and cheap slides: nothing here is redrawn each frame */
+css.textContent=`#grit{display:none;position:absolute;inset:0;overflow:hidden;pointer-events:none}body.grit #grit{display:block}
+body.grit #c{filter:saturate(.6) contrast(1.22) sepia(.2) brightness(.95)}
+#grit i{position:absolute;inset:-160px;background:url(${tile});animation:gritMove .5s steps(1) infinite;will-change:transform}
+@keyframes gritMove{0%{transform:translate(0,0)}25%{transform:translate(-57px,31px)}50%{transform:translate(43px,-66px)}75%{transform:translate(-22px,-41px)}}
+#grit::before{content:'';position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse farthest-corner at 50% 48%,rgba(52,28,10,.08) 38%,rgba(8,3,1,.34) 72%,rgba(0,0,0,.74))}
+#grit::after{content:'';position:absolute;top:0;bottom:0;left:0;width:1px;z-index:2;background:linear-gradient(transparent,rgba(235,220,190,.35) 30%,rgba(235,220,190,.12) 70%,transparent);animation:gritLine 3.7s steps(1) infinite}
+@keyframes gritLine{0%{transform:translateX(18vw);opacity:1}6%{opacity:0}31%{transform:translateX(77vw);opacity:.8}36%{opacity:0}68%{transform:translateX(52vw);opacity:.6}72%{opacity:0}}`;
+document.head.appendChild(css);o.parentNode.insertBefore(layer,o);
+document.body.classList.toggle('grit',!!SET.grit);
 })();
 </script></body></html>
