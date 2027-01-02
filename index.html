@@ -1559,7 +1559,7 @@ if(!(pov&&HD))for(const [a,b] of LAMPS){const p=proj(a,37,b);if(p.x>-40&&p.x<v.w
 if(!(pov&&HD))for(let i=0;i<9;i++){const p=proj((i*397+clock*(9+i%3*4))%(W+300)-150,8,(i*571)%H);haze(p.x,p.y,130,'#6d77741c','#6d777400')}
 
 if(!(pov&&HD))VENTS.forEach(([a,b],i)=>{const on=(clock+i*2)%6<2,p=proj(a,2,b),q=x.createRadialGradient(p.x,p.y,0,p.x,p.y,on?55:25);if(q){q.addColorStop(0,on?'#a6ff4daa':'#a6ff4d44');q.addColorStop(1,'#a6ff4d00');x.fillStyle=q;x.fillRect(p.x-60,p.y-60,120,120)}});
-for(const e of E){if(foeOf(0,e.own)&&!visAt(e)||headIn&&e===pov)continue;const p=proj(e.x,HT[e.type]||32,e.y),col=CSS[e.own];if(HD&&(e.hp<e.max||sel.includes(e))){const k=Math.max(0,e.hp/e.max);e.hpT=e.hpT===undefined||e.hpT<k?k:Math.max(k,e.hpT-.012);hpBar(p.x,p.y,k,col,e.sp?30:44,e.hpT)}else if(e.hp<e.max||sel.includes(e)){x.fillStyle='#000a';x.fillRect(p.x-14,p.y,28,4);x.fillStyle=col;x.fillRect(p.x-18,p.y,3,4);x.fillStyle=hpCol(e.hp/e.max);x.fillRect(p.x-14,p.y,28*Math.max(0,e.hp/e.max),4)}
+for(const e of E){if(foeOf(0,e.own)&&!visAt(e)||headIn&&e===pov)continue;/* the locked target already wears its bar on the reticle or in the scope */if(pov&&e===look.lock&&!document.body.classList.contains('cine'))continue;const p=proj(e.x,HT[e.type]||32,e.y),col=CSS[e.own];if(HD&&(e.hp<e.max||sel.includes(e))){const k=Math.max(0,e.hp/e.max);e.hpT=e.hpT===undefined||e.hpT<k?k:Math.max(k,e.hpT-.012);hpBar(p.x,p.y,k,col,e.sp?30:44,e.hpT)}else if(e.hp<e.max||sel.includes(e)){x.fillStyle='#000a';x.fillRect(p.x-14,p.y,28,4);x.fillStyle=col;x.fillRect(p.x-18,p.y,3,4);x.fillStyle=hpCol(e.hp/e.max);x.fillRect(p.x-14,p.y,28*Math.max(0,e.hp/e.max),4)}
 if(sel.includes(e)){x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();for(let i=0;i<=20;i++){const q=proj(e.x+Math.cos(i*.314)*(e.r+8),2,e.y+Math.sin(i*.314)*(e.r+8));x.lineTo(q.x,q.y)}x.stroke()}}
 envOverlay(v);wildOverlay(v);
 overlayExtras();
@@ -1578,7 +1578,7 @@ if(pov.flash>0){x.fillStyle='#ffd27acc';x.beginPath();x.arc(gx+3,gy-v.h*.27,14,0
 look.rx=look.rx===null?tx:look.rx+(tx-look.rx)*k;look.ry=look.ry===null?ty:look.ry+(ty-look.ry)*k;const rx=look.rx,ry=look.ry,col=aimed?'#ff4a3a':on?'#ffc24a':'#e6dccbcc';
 if(window.SF_FX)SF_FX();if(!(window.SF_RETICLE&&SF_RETICLE(rx,ry,col))){x.strokeStyle=col;x.lineWidth=2;x.beginPath();x.arc(rx,ry,aimed?11:8,0,7);x.moveTo(rx-18,ry);x.lineTo(rx-6,ry);x.moveTo(rx+6,ry);x.lineTo(rx+18,ry);x.stroke();}
 if(on){const s=22+Math.sin(clock*8)*2;x.beginPath();for(const [a,b] of[[-1,-1],[1,-1],[1,1],[-1,1]]){x.moveTo(rx+a*s,ry+b*(s-9));x.lineTo(rx+a*s,ry+b*s);x.lineTo(rx+a*(s-9),ry+b*s)}x.stroke();
-x.fillStyle='#000a';x.fillRect(rx-22,ry-s-10,44,4);x.fillStyle=hpCol(t.hp/t.max);x.fillRect(rx-22,ry-s-10,44*Math.max(0,t.hp/t.max),4)}}
+if(!window.SF_SCOPED){x.fillStyle='#000a';x.fillRect(rx-22,ry-s-10,44,4);x.fillStyle=hpCol(t.hp/t.max);x.fillRect(rx-22,ry-s-10,44*Math.max(0,t.hp/t.max),4)}}}
 x.font='12px system-ui';x.textAlign='center';x.fillStyle='#fff';x.fillText(aimed?'Locked':look.lock?'Move closer':'',cx,nameY())}
 if(box){const w=box.b.x-box.a.x,h=box.b.y-box.a.y;x.fillStyle='#7dffb022';x.fillRect(box.a.x,box.a.y,w,h);x.strokeStyle='#9dffc4';x.strokeRect(box.a.x,box.a.y,w,h)}
 if(ping&&clock-ping.t<.7){const p=proj(ping.x,2,ping.y),r=18*(1-(clock-ping.t)/.7)+4;x.strokeStyle=ping.red?'#ff4a3a':'#9dffc4';x.lineWidth=2;x.beginPath();x.ellipse(p.x,p.y,r,r*.6,0,0,7);x.stroke()}
@@ -3870,7 +3870,7 @@ const GUIDE=()=>[['Opening build',['Train 3 to 4 '+tn('h')+'s first','Add a '+tn
 ['Counters',['Flyers: Flak towers','Swarms: '+tn('f')+' splash and Mortar','Tough targets: '+tn('x')+' from long range, behind a front line','Rushing enemies: Walls and Frost towers']],
 ['Your faction',[FAC==1?'Each '+tn('t')+' order hatches two, weaker but great for surrounding':FAC==2?'Use gene drops and nerve storm to start fights on your terms':'Sturdy troopers: hold ground and let artillery work']],
 ['Money',['Spend it. A large bank means a smaller army','Sell buildings you no longer need for half back','Cancel while building for a full refund']],
-['Survival',['A boss comes every 10th wave','Pick perks that match what is killing you','Rebuild towers in the rest between waves']]];
+['Survival',['A boss comes every 10th wave','Pick perks that match what is killing you','Rebuild towers in the rest between waves']],['Enemy commanders',['Butcher or Stalker: tower up early and guard your workers','Warden or Glutton: expand and contest sites before they do','Zealot: marksmen behind a front line for the giants']],['Shardloop',['Keep the walking base behind your army','Take relics that fix your weak spot']],['Underdeep',['Lead with the sturdy fighters and keep the healer behind','Clear the area before a revive','Save powers for bosses']]];
 const tcss=document.createElement('style');tcss.textContent='#tut .th{display:block;font-weight:bold;color:#ffc24a;font-size:12px}#tut .tw{display:block;color:#b9ada0;font-size:12px;margin-top:4px}#tut button{display:inline-block;width:auto;margin:6px 3px 0;vertical-align:middle}#tutMenu{position:fixed;z-index:60;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:12px}#tutMenu[hidden]{display:none}#tutMenu>div{width:100%;max-width:420px;max-height:100%;overflow:auto;background:#0d090a;border:1px solid #7a2228;border-radius:12px;padding:12px;color:#e6dccb;font:13px system-ui}#tutMenu button{display:block;width:100%;margin:6px 0;min-height:40px}#tutMenu h4{margin:12px 0 4px;color:#ffc24a}#tutMenu ul{margin:0;padding-left:18px}';
 document.head&&document.head.appendChild(tcss);
 const tmenu=document.createElement('div');tmenu.id='tutMenu';tmenu.hidden=true;document.body.appendChild(tmenu);
@@ -5169,7 +5169,7 @@ function apply(){document.body.classList.toggle('lefty',SET.lefty);document.body
 const onoff=v=>v?'on':'off';
 function settings(){const slider=(k,n)=>`<label><span>${n}</span><input type="range" min="0" max="100" data-k="${k}" value="${Math.round(SET[k]*100)}"></label>`;
  panel.innerHTML=`<h2>SETTINGS</h2><div>${slider('fx','Effects')}${slider('unit','Unit replies')}${slider('amb','Ambience')}<label><span style="white-space:nowrap">Game speed <b>${Math.round((SET.speed||1)*100)}%</b></span><input type="range" min="50" max="200" step="25" data-k="speed" value="${Math.round((SET.speed||1)*100)}"></label><label><span style="white-space:nowrap">Look speed <b>${Math.round((SET.look||1)*100)}%</b></span><input type="range" min="30" max="200" step="10" data-k="look" value="${Math.round((SET.look||1)*100)}"></label><label><span>Motion blur <b>${Math.round(SF_BLUR*100)}%</b></span><input type="range" min="0" max="300" step="10" data-blur="1" value="${Math.round(SF_BLUR*100)}"></label>
- <button data-t="shake">Screen shake: ${onoff(SET.shake)}</button><button data-t="grit">Gritty overlay: ${onoff(SET.grit)}</button><button data-t="mac">Mac trackpad controls: ${onoff(SET.mac)}</button>${SET.mac?'<p style="font:12px/1.5 system-ui;margin:0;text-align:left">Two fingers: move the map · Pinch: zoom · Click and drag: select units · Click: move or attack<br>A army · B base · C unit cam · F strikes · P pause · Esc deselect<br>In unit cam: WASD move · drag or arrows aim · click or Space fire · 1 2 3 powers · V body cam · C exit</p>':''}
+ <button data-t="shake">Screen shake: ${onoff(SET.shake)}</button><button data-t="grit">Gritty overlay: ${onoff(SET.grit)}</button><button data-t="mac">Mac trackpad controls: ${onoff(SET.mac)}</button>${SET.mac?'<p style="font:12px/1.5 system-ui;margin:0;text-align:left">Two fingers: move the map · Pinch: zoom · Click and drag: select units · Double-click: select that type · Click: move or attack<br>A army · B base (or walking base) · C unit cam · T tools · F strikes, then 1–4 to pick · Enter: confirm a build or strike · Esc cancel or deselect · P pause<br>In unit cam: WASD move · drag or arrows aim · click or Space fire · Q E R powers (1 2 3 too, outside Underdeep) · Z scope · V body cam · C exit<br>Underdeep: 1–4 switch squad member</p>':''}
  <button data-t="scen">Scenery slider: ${onoff(SET.scen)}</button><button data-t="lefty">Left-handed sticks: ${onoff(SET.lefty)}</button><button data-t="auto">Auto performance: ${onoff(SET.auto)}</button>
  <button data-x="ultra">Ultra HD: ${onoff(window.SF_ULTRA)}</button><button data-x="fps">Frame rate readout: ${onoff(($('stats')||{style:{}}).style.display=='block')}</button><button data-x="hd">${$('hd').textContent}</button><button data-x="mute">${$('mute').textContent}</button>${fromGame?'':'<button data-x="intro">Watch the opening</button>'}<button data-x="close">Back</button></div>`;panel.hidden=false}
 /* 10. records, achievements, colours */
@@ -7114,7 +7114,7 @@ if(document.head&&document.head.appendChild){const css=document.createElement('s
  return at+'{position:absolute;pointer-events:auto;right:calc(env(safe-area-inset-right,0px) + 30px);bottom:calc(env(safe-area-inset-bottom,0px) + 134px);width:80px;height:80px;min-height:80px;min-width:0;padding:0;border:0;border-radius:50%;font-size:0;color:transparent;background:'+art('#5fe8d4','#04232a','#d8fff6')+' center/100% 100% no-repeat;filter:drop-shadow(0 3px 4px #000c) drop-shadow(0 0 7px #3affd888);z-index:6}'
   +at+'.on{background-image:'+art('#ffd27a','#3a1404','#fff3d0')+';filter:drop-shadow(0 3px 4px #000c) drop-shadow(0 0 12px #ffb02e)}'+at+':active{transform:scale(.9)}'+at+'[hidden]{display:none}'})();document.head.appendChild(css);$('hud').appendChild(zoomBtn)}
 zoomBtn.setAttribute('aria-label','Scope');
-const setScope=v=>{zoomBtn.setAttribute('aria-label',v?'Unscope':'Scope');scoped=v;window.SF_ZOOM=v?.42:1;zoomBtn.textContent=v?'Unscope':'Scope';zoomBtn.classList.toggle('on',v)};
+const setScope=v=>{zoomBtn.setAttribute('aria-label',v?'Unscope':'Scope');scoped=v;window.SF_SCOPED=v;window.SF_ZOOM=v?.42:1;zoomBtn.textContent=v?'Unscope':'Scope';zoomBtn.classList.toggle('on',v)};
 zoomBtn.onclick=()=>setScope(!scoped);
 function show(k){const id=k?fac()+k:'';if(id!==now){if(now&&made[now])for(const q of[made[now].a,made[now].b])if(q)q.visible=false;now=id;shot=0;last=pov?pov.wait:0;
   if(id&&!(id in made)){const d=unitKit(fac(),k);made[id]=d?{a:mesh(d.main),b:d.off?mesh(d.off):null,tip:d.tip}:null;if(d)made[id].mid=fac()==1&&'tvqxf'.includes(k);if(d&&k=='w'){const P_=d.main.pos;let i_=0;for(let i=3;i<P_.length;i+=3)if(P_[i+1]>P_[i_+1])i_=i;made[id].tip=[P_[i_],P_[i_+1],P_[i_+2]]}if(d&&k=='f'){const P_=d.main.pos,near_=[];for(let i=0;i<P_.length;i+=3)if(P_[i+2]<d.tip[2]+9&&Math.abs(P_[i]-d.tip[0])<4&&Math.abs(P_[i+1]-d.tip[1])<4)near_.push([P_[i],P_[i+1],P_[i+2]]);const skip=Math.max(1,Math.floor(near_.length/420));made[id].rim=near_.filter((_,i)=>i%skip==0)}if(d){gun.add(made[id].a);if(made[id].b)gun.add(made[id].b)}}}
@@ -7204,6 +7204,27 @@ function broodGlass(g,w,h,R){const cx=w/2,cy=h/2,T=6.2832,rn=i=>{const q=Math.si
   for(let i=1;i<=3;i++){const p=P(14+i*(R*.55-14)/4,0);disc(p,3,'rgba(0,0,0,.65)');disc(p,1.9,'#c4ff8a')}}
  g.font='9px system-ui';g.textAlign='left';
  for(let i=1;i<=4;i++){const y=cy+R*(.1+i*.11),hw=16-i*2.4;curve([cx-hw,y-4],[cx,y+3],[cx+hw,y-4],2.8,'rgba(0,0,0,.6)');curve([cx-hw,y-4],[cx,y+3],[cx+hw,y-4],1.1,'#c4ff8a');g.fillStyle='#c4ff8a';g.fillText(String(i*2),cx+hw+5,y)}
+ /* ---- the finer anatomy ---- */
+ g.lineCap='round';
+ /* iris: fine fibres and a ragged amber collarette, kept out of the middle so the shot stays clear */
+ for(let i=0;i<150;i++){const a=i*T/150+rn(i+200)*.04,r0=R*(.62+rn(i+201)*.16),p=at(a,r0),e=at(a+(rn(i+202)-.5)*.07,R*.94);curve(p,at(a+(rn(i+203)-.5)*.09,(r0+R*.94)/2),e,.5+rn(i+204)*1.1,i%3?'rgba(170,215,60,'+(.1+rn(i+205)*.16)+')':'rgba(240,170,40,'+(.12+rn(i+205)*.2)+')')}
+ for(let i=0;i<64;i++){const a=i*T/64,b=(i+1)*T/64;curve(at(a,R*(.64+rn(i+300)*.04)),at((a+b)/2,R*(.6+rn(i+301)*.09)),at(b,R*(.64+rn((i+1)%64+300)*.04)),1,'rgba(226,190,70,.28)')}
+ for(let i=0;i<46;i++){const p=at(rn(i+400)*T,R*(.7+rn(i+401)*.24));disc(p,.8+rn(i+402)*2.2,'rgba(40,20,4,.38)')}
+ /* wet light on the cornea */
+ g.beginPath();g.arc(cx,cy,R*.87,3.55,4.35);g.lineWidth=R*.055;g.strokeStyle='rgba(235,255,210,.1)';g.stroke();g.beginPath();g.arc(cx,cy,R*.9,3.65,4.15);g.lineWidth=R*.014;g.strokeStyle='rgba(255,255,245,.32)';g.stroke();g.beginPath();g.arc(cx,cy,R*.84,.55,1.0);g.lineWidth=R*.02;g.strokeStyle='rgba(255,215,150,.14)';g.stroke();
+ disc(at(3.75,R*.76),R*.022,'rgba(255,255,240,.4)');disc(at(3.9,R*.8),R*.009,'rgba(255,255,240,.35)');
+ /* plate ridges, pores and a row of thorns round the lid */
+ for(let i=0;i<18;i++){const a=i*T/18;for(let k=1;k<4;k++)curve(at(a+.06,R+4+k*5),at(a+.24,R+7+k*6),at(a+.42,R+4+k*5),1,'rgba(0,0,0,.45)');for(let k=0;k<7;k++)disc(at(a+rn(i*9+k)*.42,R+6+rn(i*7+k+50)*17),.7+rn(i+k)*1.2,k%3?'rgba(0,0,0,.5)':'rgba(230,180,110,.35)');
+  shape([at(a-.045,R+22),at(a+.035,R+42+rn(i+500)*10),at(a+.075,R+23)],'#6a4a28');curve(at(a-.02,R+24),at(a+.01,R+33),at(a+.035,R+42+rn(i+500)*10),1,'rgba(245,215,150,.6)')}
+ /* tendons knotting round the socket */
+ for(let i=0;i<9;i++){const a=i*T/9+.2,p=at(a,R+31),m=at(a+.36,R+52),e=at(a+.7,R+30);curve(p,m,e,7,'#2a0f0a');curve(p,m,e,4,'#6a261c');curve(p,at(a+.36,R+49),e,1.2,'rgba(255,170,140,.4)');disc(p,5,'#4a1a12');disc(p,2,'#a8503a')}
+ /* lesser eyes set in the lid */
+ for(let i=0;i<4;i++){const a=i*1.5708+.35,p=at(a,R+15);disc(p,10,'#2a1408');disc(p,8,'#5a3418');let e=g.createRadialGradient(p[0]-2,p[1]-2,1,p[0],p[1],6.5);e.addColorStop(0,'#fbffb0');e.addColorStop(.55,'#b8d030');e.addColorStop(1,'#4a5a08');disc(p,6.5,e);
+  g.beginPath();g.ellipse?g.ellipse(p[0],p[1],1.5,5,a,0,T):g.arc(p[0],p[1],1.6,0,T);g.fillStyle='#120802';g.fill();disc([p[0]-2.2,p[1]-2.4],1.3,'rgba(255,255,255,.85)')}
+ /* mucus strung across the rim */
+ for(let i=0;i<7;i++){const a=rn(i+600)*T,b=a+.34+rn(i+601)*.3,m=at((a+b)/2,R*(.86+rn(i+602)*.06));curve(at(a,R),m,at(b,R),1.4,'rgba(210,235,160,.22)');disc([(m[0]+(at(a,R)[0]+at(b,R)[0])/2)/2,(m[1]+(at(a,R)[1]+at(b,R)[1])/2)/2],2.2,'rgba(220,245,170,.35)')}
+ /* graduations scratched into the inner ring */
+ for(let i=0;i<72;i++){const a=i*T/72,l=i%9?4:9;g.beginPath();const p=at(a,R-9),e=at(a,R-9-l);g.moveTo(p[0],p[1]);g.lineTo(e[0],e[1]);g.lineWidth=1;g.strokeStyle=i%9?'rgba(196,255,138,.32)':'rgba(196,255,138,.75)';g.stroke()}
  g.lineCap='butt'}
 function scopeGlass(w,h){const d=Math.min(devicePixelRatio||1,2),c=document.createElement('canvas');c.width=Math.round(w*d);c.height=Math.round(h*d);const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);
  const cx=w/2,cy=h/2,R=Math.min(w,h)*.44,T=6.2832;
@@ -7231,6 +7252,12 @@ function scopeGlass(w,h){const d=Math.min(devicePixelRatio||1,2),c=document.crea
  return c}
 function drawScope(v,W2,H2){const key=v.w+'x'+v.h+'f'+fac();if(!scopeArt||scopeArt.key!==key)scopeArt={key,c:scopeGlass(v.w,v.h)};
  const R=Math.min(v.w,v.h)*.44,t=performance.now()/1000,u=aimed||look.lock,col=u?'#ff5a3a':fac()==1?'#c4ff8a':'#a8fff0';x.save();x.drawImage(scopeArt.c,0,0,v.w,v.h);
+ if(fac()==1){const T_=6.2832,beat=Math.pow(Math.max(0,Math.sin(t*3.1)),6);x.save();
+  /* the socket breathes, sap runs round it and the lesser eyes blink */
+  x.beginPath();x.arc(W2,H2,R-2+beat*2,0,T_);x.lineWidth=2+beat*3;x.strokeStyle=u?'rgba(255,90,60,'+(.35+beat*.4)+')':'rgba(150,255,80,'+(.18+beat*.4)+')';x.stroke();
+  for(let i=0;i<5;i++){const a=t*(.25+i*.04)+i*1.9;x.beginPath();x.arc(W2+Math.cos(a)*(R+1),H2+Math.sin(a)*(R+1),1.6+beat,0,T_);x.fillStyle='rgba(220,255,150,.8)';x.fill()}
+  for(let i=0;i<4;i++){const a=i*1.5708+.35,ph=(t+i*1.37)%4.3;if(ph<.16){x.beginPath();x.arc(W2+Math.cos(a)*(R+15),H2+Math.sin(a)*(R+15),7,0,T_);x.fillStyle='#4a2a12';x.fill()}}
+  x.restore()}
  x.strokeStyle=col;x.fillStyle=col;x.lineWidth=1.5;x.beginPath();x.arc(W2,H2,2,0,6.2832);x.fill();
  /* brackets close in when something is under the glass */
  const s=u?11:17+Math.sin(t*2)*1.5;x.globalAlpha=u?1:.55;for(let i=0;i<4;i++){const a=.785+i*1.5708;x.beginPath();x.arc(W2,H2,s,a-.35,a+.35);x.stroke()}x.globalAlpha=1;
@@ -8130,7 +8157,13 @@ document.addEventListener('keydown',e=>{if(!mc_on()||!running||over||e.metaKey||
  if(paused)return;
  if(pov){if(/^(Key[WASD]|Arrow)/.test(c)){e.preventDefault();mc_held.add(c);mc_sticks()}
   else if(c=='Space'){e.preventDefault();if(!e.repeat){firing=tapShot=true}}
-  else if(/^Digit[123]$/.test(c))pwPlayer(+c[5]-1);else if(c=='KeyV')mc_tap('bodyCam');else if(c=='KeyC'||c=='Escape'){mc_held.clear();povOff()}return}
+  /* Underdeep already uses the number keys to switch squad members, so powers sit on Q E R there */
+  else if(/^Key[QER]$/.test(c))pwPlayer('QER'.indexOf(c[3]));else if(/^Digit[123]$/.test(c)){if(mode!='deep')pwPlayer(+c[5]-1)}else if(c=='KeyZ')mc_tap('scopeBtn');else if(c=='KeyV')mc_tap('bodyCam');else if((c=='KeyC'||c=='Escape')&&mode!='deep'){mc_held.clear();povOff()}return}
+ const mc_wheel=()=>{const w=$('wheel');return w&&!w.hidden?w:null};
+ if(/^Digit[1234]$/.test(c)&&mc_wheel())return mc_tap('w'+(+c[5]-1));
+ if(c=='Enter'){e.preventDefault();if(window.SF_XP&&window.SF_AIM&&SF_XP.armed()>=0&&SF_AIM.btn())return SF_AIM.btn().click();const b=document.querySelector('#sfPlace:not([hidden]) button');if(b)b.click();return}
+ if(c=='KeyT')return mc_tap('hide');
+ if(c=='Escape'&&window.SF_XP&&SF_XP.armed&&SF_XP.armed()>=0){SF_XP.arm(-1);return say('Strike cancelled')}
  if(/^Arrow/.test(c)){e.preventDefault();const s=70*zoom;cam.x+=c=='ArrowLeft'?-s:c=='ArrowRight'?s:0;cam.y+=c=='ArrowUp'?-s:c=='ArrowDown'?s:0;clamp()}
  else if(c=='KeyA')mc_tap('k_all');else if(c=='KeyB')mc_tap('k_base');else if(c=='KeyC')mc_tap('k_cam');else if(c=='KeyF')mc_tap('strikeBtn');
  else if(c=='Escape'){const w=$('wheel');if(w&&!w.hidden){w.hidden=true;return}if(place){place=null}else sel=[];menu()}
@@ -8703,10 +8736,61 @@ L(6,'Other ways to play','',null,
  S('<b>Crownfall</b>: hold the hill alone to score. 180 points wins.',()=>null),
  S('<b>Convoy War</b>: escort your siege crawlers, or destroy theirs.',()=>null),
  S('<b>Survival</b>: hold out against waves. <b>Shardloop</b>: fight through random areas with a walking base.',()=>null)),
-L(6,'You are ready','Open Chapters for the Strategy guide: build orders and counters.',null,
+L(7,'You are ready','Open Chapters for the Strategy guide: build orders and counters.',null,
  S('Start with workers, add a tower, build a forge, expand, then attack with everything. Press Next to finish.',()=>null))];
 
-CHAPTERS.length=0;CHAPTERS.push('Basics','Economy','Army control','Defense and fighting','Tech and territory','Powers and unit cam','Beyond the basics');
+/* ---- the newer lessons, slotted into their chapters ---- */
+{const after=(title,...more)=>{const i=BOOK.findIndex(l=>l.t==title);BOOK.splice(i<0?BOOK.length-1:i+1,0,...more)};
+const R=say=>S(say,()=>null),troops=()=>{clear();tHome();if(fighters().filter(u=>u.type=='t').length<3)tSpawn('t',0,3,90,-150);calm();const u=fighters().find(q=>q.type=='t');look(u)};
+after('Unit cards',
+ L(2,'Select one kind','Double-tap picks every unit of that type on screen.',troops,
+  S('<b>Double-tap</b> one of your troopers, two quick taps.',()=>AT(fighters().find(u=>u.type=='t'),14,28),()=>picked().length>1&&picked().every(u=>u.type=='t')),
+  S('Tap <b>one trooper</b> twice slowly and the selection clears. Press Next.',()=>AT(fighters().find(u=>u.type=='t'),14,28))),
+ L(2,'Drag a box','Use a box to grab exactly the units you want.',troops,
+  S('<b>Press and hold</b> the ground beside your troopers until it says drag, then <b>drag a box</b> over them.',()=>({drag:1}),()=>picked().length>1,{on:()=>{sel=[];menu()}})));
+after('Fight',
+ L(3,'Power-ups','Wild creatures can drop gold, moonlight or a power-up: heal, rage or speed.',()=>{stock();const army=fighters().concat(mine('h')),clearOf=p=>!army.some(u=>dist(u,p)<u.r+90)&&!blocked(p.x,p.y,16);let p=spot(230,-240);for(let i=0;i<40&&!clearOf(p);i++)p=spot(Math.cos(i*.9)*(210+i*5),Math.sin(i*.9)*(210+i*5));tut.loot={x:p.x,y:p.y,k:'heal',t:1e9};loot.push(tut.loot);look(tut.loot)},
+  S('Tap <b>Army</b>.',()=>UI(()=>$('k_all')),()=>picked().length>1||!loot.includes(tut.loot)),
+  S('Tap <b>the ground on the power-up</b>. A unit walking over it collects it.',()=>picked().length||E.some(u=>!u.own&&u.dest)?AT(tut.loot,8,30):UI(()=>$('k_all'),'Tap <b>Army</b> again.'),()=>!loot.includes(tut.loot))),
+ L(3,'Know your enemy','Tap things before you fight them.',()=>{clear();tHome()},
+  R('<b>Tap any unit or building</b>, yours, an ally\'s or an enemy\'s, to read about it. Fighters and towers list what they are <b>strong and weak</b> against.'),
+  R('Buildings <b>show damage</b> as they weaken. A medic\'s healing shows on the unit it is mending.')));
+after('Unit cam',
+ L(5,'Fighting up close','What the screen tells you while you drive a fighter.',null,
+  R('A <b>hit marker</b> flashes when your shot lands. A <b>red arrow</b> points to whoever is hurting you.'),
+  R('Your three <b>powers</b> unlock as you level. Each has its own cooldown and chimes when ready.'),
+  R('Marksmen get a <b>scope button</b> above the right side of the screen. You can keep walking while the view changes.')));
+after('Drop ships and hazards',
+ L(6,'Six battlefields','Pick a map before each battle. Each fights differently.',null,
+  R('High ground is reached by <b>ramps</b>, and rivers are crossed on <b>bridges</b>.'),
+  R('<b>Ashen Wilds</b>: lava. <b>Station Ruins</b>: feral machines. <b>Alien Jungle</b>: lakes and beasts.'),
+  R('<b>Frozen Coast</b>: thin ice and blizzards. <b>Bone Sands</b>: quicksand. <b>Sunken Reliquary</b>: mire and gas.')),
+ L(6,'Enemy commanders','Each enemy plays its own way. The game names yours at the start.',null,
+  R('<b>The Butcher</b> attacks early but its troops are frail. <b>The Warden</b> builds towers and waits.'),
+  R('<b>The Glutton</b> expands and sends more waves. <b>The Stalker</b> hunts your workers. <b>The Zealot</b> brings giants early.')));
+const old=BOOK.findIndex(l=>l.t=='Other ways to play');if(old>=0)BOOK.splice(old,1);
+after('Enemy commanders',
+ L(7,'Campaign and Survival','Other ways to play from Choose your game.',null,
+  R('<b>Campaign</b>: six missions with base building and a boss, on Easy to Brutal.'),
+  R('<b>Survival</b>: hold out against waves, with a boss every 10th. Pick a perk between waves.')),
+ L(7,'Crownfall and Convoy War','Game types for skirmishes.',null,
+  R('<b>Crownfall</b>: a hill lands. Hold it alone to score a point a second. It moves every 60 points. 180 wins.'),
+  R('<b>Convoy War</b>: choose to escort siege crawlers to the enemy, or to destroy theirs.')),
+ L(7,'Shardloop','Random areas, one after another. Death ends the run.',null,
+  R('Your <b>walking base</b> trains units and lets you build beside it.'),
+  R('Press <b>Base</b> to select it. It shows as a <b>gold card</b>. Tap the ground to move it.'),
+  R('Clear the goal, take a <b>relic</b>, then choose the next gate. Lose the walking base and the run is over.')),
+ L(7,'Underdeep','Four fighters go underground, all in unit cam and body cam.',null,
+  R('You lead a squad of four. <b>Tap a squad card</b> to switch to that fighter. The others follow and fight.'),
+  R('A fighter who falls is only <b>down</b>. <b>Stand beside them</b> to revive them before time runs out, or they die.'),
+  R('Keep the <b>healer</b> close. Your squad levels up as you go.')),
+ L(7,'Saving and settings','Your game and your comfort.',()=>{clear()},
+  S('The <b>gear</b> opens Settings: sound, game speed, look speed, motion blur, screen shake, gritty overlay, left-handed sticks and Mac controls.',()=>({el:$('gearBtn')})),
+  R('Campaign, Shardloop and Underdeep <b>save as you play</b> and offer to resume. The main menu offers your saved match too.'),
+  R('On the main menu, <b>Units and structures</b> shows every model, including bosses. <b>Records</b> holds achievements and army colors.'),
+  R('<b>Watch the opening</b> is in Settings on the main menu.')));}
+
+CHAPTERS.length=0;CHAPTERS.push('Basics','Economy','Army control','Defense and fighting','Tech and territory','Powers and unit cam','Beyond the basics','Modes and menus');
 LESSONS.length=0;LESSONS.push(...BOOK);
 
 const startStep=()=>{const s=LESSONS[tut.i].steps[tut.k];tut.x=cam.x;tut.y=cam.y;tut.z=zoom;try{s.on&&s.on()}catch(e){console.error(e)}tut.x=cam.x;tut.y=cam.y;tut.fresh=2};
@@ -11609,7 +11693,7 @@ function ready(el_,what){chime();flash(el_);window.SF_LASTREADY=what}
 {const old=reset;reset=function(){mend.clear();was=new WeakMap();cool=new WeakMap();strikes=[];return old.apply(this,arguments)}}
 window.SF_MEND=mend;
 })();
-{const SF_VERSION=273,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
+{const SF_VERSION=275,el=document.createElement('div'),css=document.createElement('style');el.id='sfVer';el.textContent='Version '+SF_VERSION;
 css.textContent='#sfVer{position:fixed;z-index:60;right:calc(env(safe-area-inset-right,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 8px);display:none;pointer-events:none;padding:3px 9px;border:1px solid #ffc24a88;border-radius:9px;background:#0d090ad9;color:#ffd98a;font:bold 12px Cinzel,serif}body.inmenu #sfVer{display:block}';
 if(document.head){document.head.appendChild(css);document.body.appendChild(el)}}
 /* scenery slider */
@@ -12061,6 +12145,7 @@ function gate(){close_();const b=I.box=document.createElement('div');b.id='sfInt
  const go=el('button','',b,'TAP TO BEGIN'),no=el('button','',b,'Skip the opening');go.onclick=e=>{e.stopPropagation();roll_()};no.onclick=e=>{e.stopPropagation();stop()}}
 function start(){if(MAP!='ashen'){ss('sf_intro_back',MAP);ss('sf_intro_play','1');try{history.replaceState(null,'','#ashen')}catch(e){}location.reload();return}gate()}
 {const old=SF_MENU.play;SF_MENU.play=function(){if(I.box||I.on){ss('sf_intro_back',null);stop()}return old.apply(this,arguments)}}
+document.addEventListener&&document.addEventListener('keydown',e=>{if(!I.box)return;if(e.code=='Escape'){e.preventDefault();stop()}else if(!I.on&&(e.code=='Enter'||e.code=='Space')){e.preventDefault();roll_()}});
 window.SF_INTRO={start,stop,state:()=>({on:I.on,i:I.i,st:I.st,box:!!I.box,cam:I.cam})};
 if(ss('sf_intro_play')){ss('sf_intro_play',null);gate()}
 else if(!ls(KEY)&&!String(window.name).startsWith('sf')&&!/^#camp/.test(location.hash||'')){const t=$('mTitle');if(t&&!t.hidden&&!running)start()}
